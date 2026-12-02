@@ -71,7 +71,9 @@ internal fun UserProfile.keteranganIdentitas(): String =
     studyProgram?.takeIf { it.isNotBlank() } ?: stringResource(
         when (role) {
             UserRole.ADMIN -> R.string.admin_role_admin
+            UserRole.SATPAM -> R.string.admin_role_satpam
             UserRole.STAFF -> R.string.admin_role_staff
+            UserRole.DOSEN -> R.string.admin_role_dosen
             UserRole.USER -> R.string.home_role_mahasiswa
         }
     )

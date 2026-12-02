@@ -3,6 +3,7 @@ package org.umn.application_ketemu.data.auth
 import org.umn.application_ketemu.domain.repository.AuthErrorReason
 import org.umn.application_ketemu.domain.repository.AuthRepository
 import org.umn.application_ketemu.domain.repository.AuthResult
+import org.umn.application_ketemu.domain.repository.DataDaftar
 
 /**
  * Autentikasi dua lapis: Supabase lebih dulu, akun demo lokal sebagai cadangan.
@@ -28,13 +29,16 @@ class FallbackAuthRepository(
     }
 
     /** Pendaftaran selalu ke sumber utama; akun demo bersifat tetap. */
-    override suspend fun signUp(
-        fullName: String,
-        email: String,
-        nimNidn: String,
-        phone: String,
-        password: String
-    ): AuthResult = primary.signUp(fullName, email, nimNidn, phone, password)
+    override suspend fun signUp(pendaftaran: DataDaftar): AuthResult =
+        primary.signUp(pendaftaran)
+
+    /** Kode satpam hanya dikenal oleh server; fallback lokal tidak dipakai. */
+    override suspend fun masukSatpam(kode: String): AuthResult =
+        when (val hasil = primary.masukSatpam(kode)) {
+            is AuthResult.Failure ->
+                if (hasil.reason == AuthErrorReason.NETWORK) fallback.masukSatpam(kode) else hasil
+            else -> hasil
+        }
 
     override suspend fun sendPasswordReset(email: String): AuthResult {
         val result = primary.sendPasswordReset(email)

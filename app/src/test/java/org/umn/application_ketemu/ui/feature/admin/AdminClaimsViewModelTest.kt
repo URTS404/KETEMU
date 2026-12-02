@@ -59,7 +59,9 @@ class AdminClaimsViewModelTest {
         session.signIn(
             when (role) {
                 UserRole.USER -> DummyData.student
-                UserRole.STAFF -> DummyData.staff
+                UserRole.DOSEN -> DummyData.student.copy(role = UserRole.DOSEN)
+                UserRole.STAFF -> DummyData.staff.copy(role = UserRole.SATPAM)
+                UserRole.SATPAM -> DummyData.staff.copy(role = UserRole.SATPAM)
                 UserRole.ADMIN -> DummyData.staff.copy(role = UserRole.ADMIN)
             }
         )
@@ -220,7 +222,7 @@ class AdminClaimsViewModelTest {
 
         val reports = InMemoryReportRepository(DummyData.reports())
         val audit = InMemoryAuditLogRepository()
-        val session = SessionStore().apply { signIn(DummyData.staff) }
+        val session = SessionStore().apply { signIn(DummyData.staff.copy(role = UserRole.SATPAM)) }
         val viewModel = AdminClaimsViewModel(
             serverClaims,
             reports,

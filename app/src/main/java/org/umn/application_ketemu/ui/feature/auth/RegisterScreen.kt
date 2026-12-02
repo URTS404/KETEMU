@@ -4,13 +4,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -19,29 +22,43 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.umn.application_ketemu.R
+import org.umn.application_ketemu.domain.model.PilihanProfil
+import org.umn.application_ketemu.domain.model.UserRole
 
 /**
- * Halaman Pendaftaran Akun (fitur Register).
+ * Halaman Pendaftaran Akun.
  *
- * Validasi lokal (nama, email kampus, NIM, kata sandi) tetap dipertahankan.
- * Pendaftaran sesungguhnya lewat Supabase Auth; bila verifikasi email aktif,
- * pengguna diarahkan menunggu email konfirmasi.
+ * Alur mengikuti purwarupa KETEMU: kepala gradasi teal dengan tab Daftar/Masuk,
+ * formulir berkartu, pemilih peran (mahasiswa/dosen/staf), indikator kekuatan
+ * kata sandi, dan persetujuan Syarat & Ketentuan. Layar OTP tidak dipakai
+ * karena verifikasi email di project ini dimatikan.
  */
 @Composable
 fun RegisterScreen(
     viewModel: RegisterViewModel,
     onBack: () -> Unit,
+    onBukaSyarat: () -> Unit = {},
+    onMasukClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val sukses = uiState.sukses
+    if (sukses != null) {
+        LayarBerhasilMasuk(
+            user = sukses,
+            onLanjut = viewModel::selesaikan,
+            onGantiAkun = onMasukClick,
+            modifier = modifier
+        )
+        return
+    }
 
     Scaffold(
         modifier = modifier,
@@ -52,69 +69,106 @@ fun RegisterScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            TextButton(onClick = onBack) {
-                Text(stringResource(R.string.action_back))
-            }
-
-            Text(
-                text = stringResource(R.string.register_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = stringResource(R.string.register_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            AuthHeader(
+                tab = TabAuth.DAFTAR,
+                subjudul = "Registrasi Akun Sivitas Akademika",
+                onTabChange = { if (it == TabAuth.MASUK) onMasukClick() }
             )
 
-            if (uiState.isAwaitingEmailConfirmation) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+            Column(
+                modifier = Modifier.padding(horizontal = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(13.dp)
+            ) {
+                if (uiState.isAwaitingEmailConfirmation) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                        )
                     ) {
-                        Text(
-                            text = stringResource(R.string.register_await_email_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                        Text(
-                            text = stringResource(R.string.register_await_email_desc),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                "Cek email kampusmu",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "Pendaftaran berhasil. Buka tautan konfirmasi di email, lalu masuk kembali.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
                     }
+                    Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
+                        Text("Kembali ke halaman masuk")
+                    }
+                    return@Column
                 }
 
-                Button(
-                    onClick = onBack,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(R.string.register_back_to_login),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            } else {
+                Text(
+                    text = "Buat Akun Baru",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    text = "Gunakan email resmi kampus (.ac.id)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                PeranPilihan(
+                    terpilih = uiState.role,
+                    onPilih = viewModel::onRoleChange
+                )
+
                 OutlinedTextField(
                     value = uiState.fullName,
                     onValueChange = viewModel::onFullNameChange,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = MaterialTheme.shapes.small,
-                    label = { Text(stringResource(R.string.register_name_label)) },
-                    placeholder = { Text(stringResource(R.string.register_name_hint)) },
+                    shape = RoundedCornerShape(14.dp),
+                    label = { Text("Nama Lengkap") },
+                    placeholder = { Text("Raka Pratama") },
                     isError = uiState.error == RegisterError.NAME_EMPTY
+                )
+
+                if (uiState.butuhFakultas) {
+                    DropdownPilihan(
+                        label = "Fakultas",
+                        nilai = uiState.fakultas,
+                        pilihan = PilihanProfil.FAKULTAS,
+                        onPilih = viewModel::onFakultasChange,
+                        salah = uiState.error == RegisterError.FAKULTAS_EMPTY
+                    )
+                }
+                if (uiState.butuhPekerjaan) {
+                    DropdownPilihan(
+                        label = "Unit Kerja",
+                        nilai = uiState.pekerjaan,
+                        pilihan = PilihanProfil.PEKERJAAN,
+                        onPilih = viewModel::onPekerjaanChange,
+                        salah = uiState.error == RegisterError.PEKERJAAN_EMPTY
+                    )
+                }
+
+                OutlinedTextField(
+                    value = uiState.nimNidn,
+                    onValueChange = viewModel::onNimChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    label = { Text(PilihanProfil.labelIdentitas(uiState.role)) },
+                    placeholder = {
+                        Text(if (uiState.role == UserRole.USER) "2206081234" else "NIP / ID")
+                    },
+                    isError = uiState.error == RegisterError.NIM_EMPTY,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
 
                 OutlinedTextField(
@@ -122,9 +176,9 @@ fun RegisterScreen(
                     onValueChange = viewModel::onEmailChange,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = MaterialTheme.shapes.small,
-                    label = { Text(stringResource(R.string.login_email_label)) },
-                    placeholder = { Text(stringResource(R.string.login_email_hint)) },
+                    shape = RoundedCornerShape(14.dp),
+                    label = { Text("Email Kampus") },
+                    placeholder = { Text("nama@student.umn.ac.id") },
                     isError = uiState.error == RegisterError.EMAIL_EMPTY ||
                         uiState.error == RegisterError.NOT_CAMPUS_EMAIL ||
                         uiState.error == RegisterError.EMAIL_TAKEN,
@@ -132,34 +186,24 @@ fun RegisterScreen(
                 )
 
                 OutlinedTextField(
-                    value = uiState.nimNidn,
-                    onValueChange = viewModel::onNimChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.small,
-                    label = { Text(stringResource(R.string.register_nim_label)) },
-                    placeholder = { Text(stringResource(R.string.register_nim_hint)) },
-                    isError = uiState.error == RegisterError.NIM_EMPTY,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-
-                OutlinedTextField(
                     value = uiState.phone,
                     onValueChange = viewModel::onPhoneChange,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = MaterialTheme.shapes.small,
-                    label = { Text(stringResource(R.string.register_phone_label)) },
+                    shape = RoundedCornerShape(14.dp),
+                    label = { Text("Nomor HP (opsional)") },
+                    placeholder = { Text("81234567890") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
                 )
+
                 OutlinedTextField(
                     value = uiState.password,
                     onValueChange = viewModel::onPasswordChange,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = MaterialTheme.shapes.small,
-                    label = { Text(stringResource(R.string.register_password_label)) },
-                    isError = uiState.error == RegisterError.PASSWORD_TOO_SHORT,
+                    shape = RoundedCornerShape(14.dp),
+                    label = { Text("Kata Sandi") },
+                    isError = uiState.error == RegisterError.PASSWORD_WEAK,
                     visualTransformation = if (uiState.isPasswordVisible) {
                         VisualTransformation.None
                     } else {
@@ -169,23 +213,21 @@ fun RegisterScreen(
                     trailingIcon = {
                         TextButton(onClick = viewModel::onTogglePasswordVisibility) {
                             Text(
-                                text = stringResource(
-                                    if (uiState.isPasswordVisible) R.string.login_password_hide
-                                    else R.string.login_password_show
-                                ),
+                                text = if (uiState.isPasswordVisible) "Sembunyikan" else "Lihat",
                                 style = MaterialTheme.typography.labelSmall
                             )
                         }
                     }
                 )
+                BarKekuatanSandi(sandi = uiState.password)
 
                 OutlinedTextField(
                     value = uiState.confirmPassword,
                     onValueChange = viewModel::onConfirmPasswordChange,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    shape = MaterialTheme.shapes.small,
-                    label = { Text(stringResource(R.string.register_confirm_label)) },
+                    shape = RoundedCornerShape(14.dp),
+                    label = { Text("Ulangi Kata Sandi") },
                     isError = uiState.error == RegisterError.PASSWORD_MISMATCH,
                     visualTransformation = if (uiState.isPasswordVisible) {
                         VisualTransformation.None
@@ -195,24 +237,44 @@ fun RegisterScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
                 )
 
+                BarisSyarat(
+                    dicentang = uiState.termsAccepted,
+                    onUbah = viewModel::onTermsChange,
+                    onBukaSyarat = onBukaSyarat
+                )
+
                 uiState.error?.let { error ->
-                    Text(
-                        text = registerErrorMessage(error),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    PesanKesalahan(registerErrorMessage(error))
                 }
 
                 Button(
                     onClick = viewModel::onRegister,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = uiState.canSubmit
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    enabled = uiState.canSubmit,
+                    shape = RoundedCornerShape(18.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.register_button),
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                    if (uiState.isSubmitting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.height(20.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Text(
+                            text = "Daftar",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                TextButton(
+                    onClick = onMasukClick,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Sudah punya akun? Masuk di sini")
                 }
             }
         }
@@ -221,14 +283,17 @@ fun RegisterScreen(
 
 @Composable
 private fun registerErrorMessage(error: RegisterError): String = when (error) {
-    RegisterError.NAME_EMPTY -> stringResource(R.string.register_error_name)
-    RegisterError.EMAIL_EMPTY -> stringResource(R.string.register_error_email)
-    RegisterError.NOT_CAMPUS_EMAIL -> stringResource(R.string.register_error_domain)
-    RegisterError.NIM_EMPTY -> stringResource(R.string.register_error_nim)
-    RegisterError.PASSWORD_TOO_SHORT -> stringResource(R.string.register_error_password)
-    RegisterError.PASSWORD_MISMATCH -> stringResource(R.string.register_error_mismatch)
-    RegisterError.EMAIL_TAKEN -> stringResource(R.string.register_error_taken)
-    RegisterError.RATE_LIMITED -> stringResource(R.string.register_error_rate_limited)
-    RegisterError.NETWORK -> stringResource(R.string.register_error_network)
+    RegisterError.NAME_EMPTY -> "Nama lengkap wajib diisi."
+    RegisterError.EMAIL_EMPTY -> "Email kampus wajib diisi."
+    RegisterError.NOT_CAMPUS_EMAIL -> "Gunakan email kampus (@umn.ac.id atau @student.umn.ac.id)."
+    RegisterError.NIM_EMPTY -> "NIM/NIDN/NIP wajib diisi."
+    RegisterError.FAKULTAS_EMPTY -> "Pilih fakultasmu."
+    RegisterError.PEKERJAAN_EMPTY -> "Pilih unit kerjamu."
+    RegisterError.PASSWORD_WEAK ->
+        "Kata sandi minimal 8 karakter dan harus memuat huruf serta angka."
+    RegisterError.PASSWORD_MISMATCH -> "Kata sandi dan ulangannya belum sama."
+    RegisterError.TERMS_REQUIRED -> "Centang persetujuan Syarat & Ketentuan dulu."
+    RegisterError.EMAIL_TAKEN -> "Email ini sudah terdaftar. Coba masuk."
+    RegisterError.RATE_LIMITED -> "Terlalu banyak percobaan. Tunggu sebentar lagi."
+    RegisterError.NETWORK -> "Gagal menghubungi server. Periksa koneksi internetmu."
 }
-

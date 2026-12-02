@@ -255,7 +255,9 @@ private fun UserCard(
     val tones = rememberAdminTones()
     val roleTone = when (user.role) {
         UserRole.ADMIN -> tones.violet
+        UserRole.SATPAM -> tones.amber
         UserRole.STAFF -> tones.amber
+        UserRole.DOSEN -> tones.mint
         UserRole.USER -> tones.mint
     }
 

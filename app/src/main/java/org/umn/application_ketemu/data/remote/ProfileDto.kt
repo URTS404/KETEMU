@@ -22,6 +22,8 @@ internal data class ProfileDto(
     @SerialName("nim_nidn") val nimNidn: String? = null,
     val phone: String? = null,
     val role: String = "USER",
+    val fakultas: String? = null,
+    val pekerjaan: String? = null,
     @SerialName("is_verified") val isVerified: Boolean = false,
     @SerialName("is_banned") val isBanned: Boolean = false
 )

@@ -18,6 +18,15 @@ data class UserProfile(
      */
     val isBanned: Boolean = false,
     /**
+     * Fakultas (mahasiswa/dosen) atau unit kerja (staf). Dipakai formulir
+     * pendaftaran dan baris identitas di Beranda.
+     */
+    val fakultas: String? = null,
+
+    /** Unit kerja untuk peran STAFF, mis. "Kantin & Kafetaria". */
+    val pekerjaan: String? = null,
+
+    /**
      * Program studi / unit kerja untuk baris identitas di Beranda ("Nama • Prodi").
      * Opsional karena tabel `profiles` belum menyimpannya; bila kosong, UI
      * menampilkan label peran (Mahasiswa/Satpam/Admin) sebagai gantinya.

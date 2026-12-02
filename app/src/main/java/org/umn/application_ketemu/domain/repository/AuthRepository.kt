@@ -13,8 +13,31 @@ enum class AuthErrorReason {
     ACCOUNT_BLOCKED,
 
     /** Server menolak pendaftaran karena domain email di luar kampus. */
-    CAMPUS_DOMAIN_REQUIRED
+    CAMPUS_DOMAIN_REQUIRED,
+
+    /** Kode akses satpam tidak dikenali / sudah kedaluwarsa. */
+    KODE_SATPAM_INVALID
 }
+
+/**
+ * Data yang dikirim saat mendaftar.
+ *
+ * Dikumpulkan dalam satu objek supaya penambahan kolom identitas baru
+ * (fakultas, pekerjaan, kode satpam) tidak mengubah tanda tangan setiap
+ * implementasi [AuthRepository] dan setiap pemanggilnya.
+ */
+data class DataDaftar(
+    val fullName: String,
+    val email: String,
+    val nimNidn: String,
+    val phone: String,
+    val password: String,
+    val role: org.umn.application_ketemu.domain.model.UserRole =
+        org.umn.application_ketemu.domain.model.UserRole.USER,
+    val fakultas: String? = null,
+    val pekerjaan: String? = null,
+    val kodeSatpam: String? = null
+)
 
 /** Hasil operasi autentikasi. */
 sealed interface AuthResult {
@@ -38,13 +61,15 @@ sealed interface AuthResult {
 interface AuthRepository {
     suspend fun signIn(email: String, password: String): AuthResult
 
-    suspend fun signUp(
-        fullName: String,
-        email: String,
-        nimNidn: String,
-        phone: String,
-        password: String
-    ): AuthResult
+    suspend fun signUp(data: DataDaftar): AuthResult
+
+    /**
+     * Masuk memakai kode 10 karakter terbitan admin (akun satpam).
+     *
+     * Pemakaian pertama sebuah kode sekaligus mendaftarkan akun satpam yang
+     * emailnya diturunkan dari kode; pemakaian berikutnya hanya masuk.
+     */
+    suspend fun masukSatpam(kode: String): AuthResult
 
     suspend fun sendPasswordReset(email: String): AuthResult
 

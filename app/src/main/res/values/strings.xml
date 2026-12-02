@@ -264,7 +264,9 @@
     <string name="admin_section_summary">Ringkasan</string>
     <string name="admin_summary_scope">Semua laporan</string>
     <string name="admin_section_management">Pengelolaan</string>
-    <string name="admin_role_staff">Satpam</string>
+    <string name="admin_role_staff">Staf</string>
+    <string name="admin_role_satpam">Satpam</string>
+    <string name="admin_role_dosen">Dosen</string>
     <string name="admin_role_admin">Admin</string>
     <string name="admin_open">Buka Panel Admin</string>
     <string name="admin_open_hint">Terlihat untuk peran STAFF/ADMIN.</string>
@@ -482,6 +484,9 @@
     <string name="home_automatch_title">Pencarian aktif</string>
     <string name="home_automatch_desc">%1$d laporan aktif di kampus bisa kamu telusuri.</string>
     <string name="home_role_mahasiswa">Mahasiswa</string>
+    <string name="home_role_dosen">Dosen</string>
+    <string name="home_role_staf">Tenaga Kependidikan</string>
+    <string name="home_role_satpam">Satpam</string>
 
     <!-- ===== Beranda: auto-match, filter gedung, kartu laporan ===== -->
     <string name="home_automatch_badge">Auto-Match Ditemukan!</string>

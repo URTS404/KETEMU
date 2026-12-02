@@ -24,6 +24,7 @@ object AuthRoutes {
     const val LOGIN = "auth/login"
     const val REGISTER = "auth/register"
     const val FORGOT_PASSWORD = "auth/forgot_password"
+    const val SYARAT = "auth/syarat"
 }
 
 /**
@@ -54,6 +55,19 @@ fun AuthNavHost(modifier: Modifier = Modifier) {
         composable(AuthRoutes.REGISTER) {
             RegisterScreen(
                 viewModel = viewModel(factory = registerViewModelFactory(container)),
+                onBack = { navController.popBackStack() },
+                onBukaSyarat = { navController.navigate(AuthRoutes.SYARAT) },
+                onMasukClick = {
+                    navController.navigate(AuthRoutes.LOGIN) {
+                        popUpTo(AuthRoutes.LOGIN) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(AuthRoutes.SYARAT) {
+            org.umn.application_ketemu.ui.feature.auth.SyaratKetentuanScreen(
                 onBack = { navController.popBackStack() }
             )
         }

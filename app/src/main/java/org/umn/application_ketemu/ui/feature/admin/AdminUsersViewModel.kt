@@ -147,7 +147,9 @@ class AdminUsersViewModel(
      */
     private fun roleLabel(role: UserRole): String = when (role) {
         UserRole.USER -> "USER"
+        UserRole.DOSEN -> "DOSEN"
         UserRole.STAFF -> "STAFF"
+        UserRole.SATPAM -> "SATPAM"
         UserRole.ADMIN -> "ADMIN"
     }
 }

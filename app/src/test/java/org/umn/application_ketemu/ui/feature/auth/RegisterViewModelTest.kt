@@ -55,9 +55,12 @@ class RegisterViewModelTest {
         viewModel.onNimChange("00000067890")
         viewModel.onPasswordChange("rahasia123")
         viewModel.onConfirmPasswordChange("rahasia123")
+        viewModel.onFakultasChange("Fakultas Teknik & Informatika")
+        viewModel.onTermsChange(true)
         viewModel.onRegister()
 
         assertNull(viewModel.uiState.value.error)
+        viewModel.selesaikan()
         assertTrue(session.isLoggedIn.value)
         assertEquals("siti.aminah@student.umn.ac.id", session.currentUser.value.email)
         assertEquals("Siti Aminah", session.currentUser.value.fullName)
@@ -73,6 +76,8 @@ class RegisterViewModelTest {
         viewModel.onNimChange("00000067890")
         viewModel.onPasswordChange("rahasia123")
         viewModel.onConfirmPasswordChange("rahasia999")
+        viewModel.onFakultasChange("Fakultas Teknik & Informatika")
+        viewModel.onTermsChange(true)
         viewModel.onRegister()
 
         assertEquals(RegisterError.PASSWORD_MISMATCH, viewModel.uiState.value.error)
@@ -92,6 +97,8 @@ class RegisterViewModelTest {
         viewModel.onNimChange("00000012345")
         viewModel.onPasswordChange("rahasia123")
         viewModel.onConfirmPasswordChange("rahasia123")
+        viewModel.onFakultasChange("Fakultas Teknik & Informatika")
+        viewModel.onTermsChange(true)
         viewModel.onRegister()
 
         assertEquals(RegisterError.EMAIL_TAKEN, viewModel.uiState.value.error)
@@ -109,6 +116,8 @@ class RegisterViewModelTest {
         viewModel.onNimChange("00000067890")
         viewModel.onPasswordChange("rahasia123")
         viewModel.onConfirmPasswordChange("rahasia123")
+        viewModel.onFakultasChange("Fakultas Teknik & Informatika")
+        viewModel.onTermsChange(true)
         viewModel.onRegister()
 
         assertEquals(RegisterError.NETWORK, viewModel.uiState.value.error)
