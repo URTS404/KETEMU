@@ -3,6 +3,7 @@ package org.umn.application_ketemu.ui.feature.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,6 +91,10 @@ fun BerandaHeader(
     onOpenNotifications: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val dark = isSystemInDarkTheme()
+    val aksenHeader = if (dark) MaterialTheme.colorScheme.primary else BrandTealDark
+    val lembutHeader = if (dark) BrandTeal.copy(alpha = 0.22f) else BrandTealSoft
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -104,7 +109,7 @@ fun BerandaHeader(
             modifier = Modifier
                 .size(44.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(BrandTealSoft)
+                .background(lembutHeader)
                 .border(1.dp, BrandTeal.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
                 .padding(5.dp),
             contentAlignment = Alignment.Center
@@ -126,18 +131,18 @@ fun BerandaHeader(
                     fontFamily = org.umn.application_ketemu.ui.theme.BrandFontFamily,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 0.5.sp,
-                    color = BrandTealDark,
+                    color = aksenHeader,
                     maxLines = 1
                 )
                 Spacer(Modifier.width(6.dp))
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = BrandTealSoft
+                    color = lembutHeader
                 ) {
                     Text(
                         text = ".ac.id",
                         style = MaterialTheme.typography.labelSmall,
-                        color = BrandTealDeep,
+                        color = aksenHeader,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
@@ -156,14 +161,14 @@ fun BerandaHeader(
                 modifier = Modifier
                     .size(42.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(BrandTealSoft.copy(alpha = 0.7f))
+                    .background(if (dark) BrandTeal.copy(alpha = 0.22f) else BrandTealSoft.copy(alpha = 0.7f))
                     .clickable(onClick = onOpenNotifications),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.Notifications,
                     contentDescription = stringResource(R.string.home_notifications),
-                    tint = BrandTealDeep,
+                    tint = aksenHeader,
                     modifier = Modifier.size(21.dp)
                 )
             }
@@ -283,11 +288,14 @@ fun TipeTabs(
     onPilih: (ItemType?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val dark = isSystemInDarkTheme()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .background(BrandTealSoft.copy(alpha = 0.8f))
+            .background(
+                if (dark) BrandTeal.copy(alpha = 0.14f) else BrandTealSoft.copy(alpha = 0.8f)
+            )
             .border(1.dp, BrandTeal.copy(alpha = 0.16f), MaterialTheme.shapes.medium)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -296,7 +304,7 @@ fun TipeTabs(
             label = stringResource(R.string.home_tab_found),
             jumlah = jumlahTemuan,
             terpilih = aktif == ItemType.FOUND,
-            warnaTerpilih = BrandTealDark,
+            warnaTerpilih = if (dark) MaterialTheme.colorScheme.primary else BrandTealDark,
             onClick = { onPilih(ItemType.FOUND) },
             modifier = Modifier.weight(1f)
         )
@@ -304,7 +312,7 @@ fun TipeTabs(
             label = stringResource(R.string.home_tab_lost),
             jumlah = jumlahHilang,
             terpilih = aktif == ItemType.LOST,
-            warnaTerpilih = BrandOrange,
+            warnaTerpilih = if (dark) MaterialTheme.colorScheme.tertiary else BrandOrange,
             onClick = { onPilih(ItemType.LOST) },
             modifier = Modifier.weight(1f)
         )
@@ -320,10 +328,18 @@ private fun TabItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val dark = isSystemInDarkTheme()
     Row(
         modifier = modifier
             .clip(MaterialTheme.shapes.small)
-            .background(if (terpilih) MaterialTheme.colorScheme.surface else Color.Transparent)
+            .background(
+                if (terpilih) {
+                    if (dark) MaterialTheme.colorScheme.surfaceContainerHigh
+                    else MaterialTheme.colorScheme.surface
+                } else {
+                    Color.Transparent
+                }
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.Center,
@@ -339,7 +355,12 @@ private fun TabItem(
         Spacer(Modifier.width(6.dp))
         Surface(
             shape = RoundedCornerShape(10.dp),
-            color = if (terpilih) BrandTealSoft else MaterialTheme.colorScheme.surface
+            color = when {
+                terpilih && dark -> warnaTerpilih.copy(alpha = 0.22f)
+                terpilih -> BrandTealSoft
+                dark -> MaterialTheme.colorScheme.surfaceContainerHigh
+                else -> MaterialTheme.colorScheme.surface
+            }
         ) {
             Text(
                 text = jumlah.toString(),
@@ -371,17 +392,27 @@ fun AutoMatchBanner(
 
     val judul = kecocokan.laporanTemuan.title
     val lokasi = kecocokan.laporanTemuan.lastSeenLocation
-    // Spasi ditulis di kode, bukan di string resource: AAPT memangkas spasi
-    // di ujung nilai <string>, sehingga kalimat jadi menempel tanpa spasi.
+    // Satu string utuh dengan placeholder: spasi antar kata dijamin oleh nilai
+    // resource, lalu bagian judul & lokasi ditebalkan lewat posisi substring.
+    val teks = stringResource(R.string.home_automatch_found, judul, lokasi)
     val pesan = buildAnnotatedString {
-        append(stringResource(R.string.home_automatch_found_prefix).trimEnd())
-        append(' ')
-        withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) { append(judul) }
-        append(stringResource(R.string.home_automatch_found_middle).trim())
-        append(' ')
-        withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) { append(lokasi) }
-        append(' ')
-        append(stringResource(R.string.home_automatch_found_suffix).trimStart())
+        append(teks)
+        val awalJudul = teks.indexOf(judul)
+        if (awalJudul >= 0) {
+            addStyle(
+                SpanStyle(fontWeight = FontWeight.ExtraBold),
+                awalJudul,
+                awalJudul + judul.length
+            )
+        }
+        val awalLokasi = teks.lastIndexOf(lokasi)
+        if (awalLokasi >= 0) {
+            addStyle(
+                SpanStyle(fontWeight = FontWeight.ExtraBold),
+                awalLokasi,
+                awalLokasi + lokasi.length
+            )
+        }
     }
 
     Column(
