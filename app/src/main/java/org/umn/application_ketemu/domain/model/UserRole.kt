@@ -61,7 +61,7 @@ enum class UserRole {
 
     companion object {
         /** Peran yang bisa dipilih sendiri saat mendaftar (satpam lewat kode admin). */
-        val pilihanDaftar: List<UserRole> = listOf(USER, DOSEN, STAFF)
+        val pilihanDaftar: List<UserRole> = listOf(USER, DOSEN, STAFF, SATPAM)
 
         fun dariNama(nama: String?): UserRole =
             entries.firstOrNull { it.name.equals(nama, ignoreCase = true) } ?: USER

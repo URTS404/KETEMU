@@ -241,6 +241,8 @@ private fun UserInfo.metadataUserProfile(): UserProfile {
         id = id,
         fullName = fullName,
         email = email.orEmpty(),
+        fakultas = metadata?.stringValue("fakultas"),
+        pekerjaan = metadata?.stringValue("pekerjaan"),
         nimNidn = metadata?.stringValue("nim_nidn").orEmpty(),
         phone = metadata?.stringValue("phone").orEmpty(),
         role = UserRole.USER,

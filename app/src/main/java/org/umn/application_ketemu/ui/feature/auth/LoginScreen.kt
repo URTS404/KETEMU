@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,7 +35,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.umn.application_ketemu.R
 import org.umn.application_ketemu.core.util.KodeSatpam
 import org.umn.application_ketemu.ui.theme.BrandTeal
 import org.umn.application_ketemu.ui.theme.BrandTealDeep
@@ -79,11 +82,34 @@ fun LoginScreen(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            AuthHeader(
-                tab = TabAuth.MASUK,
-                subjudul = "Lost & Found Ekosistem Kampus",
-                onTabChange = { if (it == TabAuth.DAFTAR) onRegisterClick() }
-            )
+            // Hero: maskot besar, wordmark, dan tagline (purwarupa v2 layar Masuk)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 22.dp, bottom = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                androidx.compose.foundation.Image(
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.ic_ketemu_maskot),
+                    contentDescription = null,
+                    modifier = Modifier.size(96.dp)
+                )
+                Text(
+                    text = "KETEMU",
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontFamily = org.umn.application_ketemu.ui.theme.BrandFontFamily,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.5.sp
+                    ),
+                    color = BrandTeal
+                )
+                Text(
+                    text = "Temukan & Kembalikan Barang Kampus",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
 
             Column(
                 modifier = Modifier.padding(horizontal = 18.dp),

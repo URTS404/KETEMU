@@ -1,5 +1,6 @@
 package org.umn.application_ketemu.ui.feature.auth
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +18,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -74,8 +76,27 @@ fun RegisterScreen(
         ) {
             AuthHeader(
                 tab = TabAuth.DAFTAR,
-                subjudul = "Registrasi Akun Sivitas Akademika",
-                onTabChange = { if (it == TabAuth.MASUK) onMasukClick() }
+                subjudul = "Khusus lingkungan kampus terverifikasi (.ac.id)",
+                onTabChange = { if (it == TabAuth.MASUK) onMasukClick() },
+                aksi = {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            androidx.compose.ui.graphics.Color.White.copy(alpha = 0.45f)
+                        ),
+                        modifier = Modifier.clickable { viewModel.isiContoh() }
+                    ) {
+                        Text(
+                            text = "Isi Data Contoh",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = androidx.compose.ui.graphics.Color.White,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
+                }
             )
 
             Column(
@@ -112,7 +133,7 @@ fun RegisterScreen(
                 }
 
                 Text(
-                    text = "Buat Akun Baru",
+                    text = "Buat Akun Sivitas",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Black
                 )
@@ -140,24 +161,24 @@ fun RegisterScreen(
 
                 if (uiState.butuhFakultas) {
                     DropdownPilihan(
-                        label = "Fakultas",
+                        label = PilihanProfil.labelUnit(uiState.role),
                         nilai = uiState.fakultas,
-                        pilihan = PilihanProfil.FAKULTAS,
+                        pilihan = PilihanProfil.opsiUnit(uiState.role),
                         onPilih = viewModel::onFakultasChange,
                         salah = uiState.error == RegisterError.FAKULTAS_EMPTY
                     )
                 }
-                if (uiState.butuhPekerjaan) {
+                if (uiState.butuhPekerjaan || uiState.butuhKode) {
                     DropdownPilihan(
-                        label = "Unit Kerja",
+                        label = PilihanProfil.labelUnit(uiState.role),
                         nilai = uiState.pekerjaan,
-                        pilihan = PilihanProfil.PEKERJAAN,
+                        pilihan = PilihanProfil.opsiUnit(uiState.role),
                         onPilih = viewModel::onPekerjaanChange,
                         salah = uiState.error == RegisterError.PEKERJAAN_EMPTY
                     )
                 }
 
-                OutlinedTextField(
+                if (!uiState.butuhKode) OutlinedTextField(
                     value = uiState.nimNidn,
                     onValueChange = viewModel::onNimChange,
                     modifier = Modifier.fillMaxWidth(),
@@ -171,7 +192,34 @@ fun RegisterScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
 
-                OutlinedTextField(
+                if (uiState.butuhKode) {
+                    OutlinedTextField(
+                        value = org.umn.application_ketemu.core.util.KodeSatpam.tampilan(uiState.kodeSatpam),
+                        onValueChange = viewModel::onKodeSatpamChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        label = { Text("Kode Akses Satpam (10 karakter)") },
+                        placeholder = { Text("ab3d-ef5h-jk") },
+                        isError = uiState.error == RegisterError.KODE_SATPAM,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)
+                    )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = org.umn.application_ketemu.ui.theme.BrandOrangeSoft
+                    ) {
+                        Text(
+                            text = "Kode ini diberikan admin kampus. Pemakaian pertama sekaligus " +
+                                "mengaktifkan akun satpammu.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = androidx.compose.ui.graphics.Color(0xFF9A4D00),
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                }
+
+                if (!uiState.butuhKode) OutlinedTextField(
                     value = uiState.email,
                     onValueChange = viewModel::onEmailChange,
                     modifier = Modifier.fillMaxWidth(),
@@ -185,7 +233,7 @@ fun RegisterScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
                 )
 
-                OutlinedTextField(
+                if (!uiState.butuhKode) OutlinedTextField(
                     value = uiState.phone,
                     onValueChange = viewModel::onPhoneChange,
                     modifier = Modifier.fillMaxWidth(),
@@ -196,7 +244,7 @@ fun RegisterScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
                 )
 
-                OutlinedTextField(
+                if (!uiState.butuhKode) OutlinedTextField(
                     value = uiState.password,
                     onValueChange = viewModel::onPasswordChange,
                     modifier = Modifier.fillMaxWidth(),
@@ -219,9 +267,9 @@ fun RegisterScreen(
                         }
                     }
                 )
-                BarKekuatanSandi(sandi = uiState.password)
+                if (!uiState.butuhKode) BarKekuatanSandi(sandi = uiState.password)
 
-                OutlinedTextField(
+                if (!uiState.butuhKode) OutlinedTextField(
                     value = uiState.confirmPassword,
                     onValueChange = viewModel::onConfirmPasswordChange,
                     modifier = Modifier.fillMaxWidth(),
@@ -293,6 +341,7 @@ private fun registerErrorMessage(error: RegisterError): String = when (error) {
         "Kata sandi minimal 8 karakter dan harus memuat huruf serta angka."
     RegisterError.PASSWORD_MISMATCH -> "Kata sandi dan ulangannya belum sama."
     RegisterError.TERMS_REQUIRED -> "Centang persetujuan Syarat & Ketentuan dulu."
+    RegisterError.KODE_SATPAM -> "Kode tidak dikenali. Minta kode akses baru ke admin kampus."
     RegisterError.EMAIL_TAKEN -> "Email ini sudah terdaftar. Coba masuk."
     RegisterError.RATE_LIMITED -> "Terlalu banyak percobaan. Tunggu sebentar lagi."
     RegisterError.NETWORK -> "Gagal menghubungi server. Periksa koneksi internetmu."
