@@ -15,10 +15,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,9 +46,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.core.util.AturanSandi
+import org.umn.application_ketemu.domain.model.PilihanProfil
 import org.umn.application_ketemu.domain.model.UserRole
 import org.umn.application_ketemu.ui.theme.BrandFontFamily
 import org.umn.application_ketemu.ui.theme.BrandGold
+import org.umn.application_ketemu.ui.theme.BrandOrangeSoft
 import org.umn.application_ketemu.ui.theme.BrandOrange
 import org.umn.application_ketemu.ui.theme.BrandTeal
 import org.umn.application_ketemu.ui.theme.BrandTealDark
@@ -61,7 +70,8 @@ internal fun AuthHeader(
     tab: TabAuth,
     subjudul: String,
     onTabChange: (TabAuth) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    aksi: (@Composable () -> Unit)? = null
 ) {
     Box(
         modifier = modifier
@@ -119,6 +129,8 @@ internal fun AuthHeader(
                         color = Color.White.copy(alpha = 0.88f)
                     )
                 }
+                Spacer(Modifier.weight(1f))
+                aksi?.invoke()
             }
 
             Row(
@@ -155,8 +167,8 @@ internal fun AuthHeader(
 }
 
 /**
- * Pemilih peran pendaftaran. Satpam tidak didaftarkan sendiri: akunnya dibuat
- * admin lewat kode akses, jadi peran itu hanya muncul sebagai catatan.
+ * Pemilih peran bergaya grid 2x2: tiap kartu memuat ikon, nama peran, dan
+ * keterangan kolom identitas yang akan diminta (mengikuti purwarupa v2).
  */
 @Composable
 internal fun PeranPilihan(
@@ -164,44 +176,128 @@ internal fun PeranPilihan(
     onPilih: (UserRole) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = "Daftar sebagai",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            UserRole.pilihanDaftar.forEach { peran ->
-                val aktif = peran == terpilih
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable { onPilih(peran) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (aktif) BrandTealSoft else MaterialTheme.colorScheme.surface,
-                    border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        if (aktif) BrandTeal else MaterialTheme.colorScheme.outlineVariant
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = "Pilih Peran di Kampus",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            Surface(shape = RoundedCornerShape(50), color = BrandTealSoft) {
+                Text(
+                    text = terpilih.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = BrandTealDeep,
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                )
+            }
+        }
+
+        // Dua baris berisi dua kartu peran.
+        UserRole.pilihanDaftar.chunked(2).forEach { baris ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                baris.forEach { peran ->
+                    KartuPeran(
+                        peran = peran,
+                        terpilih = peran == terpilih,
+                        onPilih = { onPilih(peran) },
+                        modifier = Modifier.weight(1f)
                     )
+                }
+                if (baris.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+
+        if (terpilih == UserRole.SATPAM) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = BrandOrangeSoft,
+                border = androidx.compose.foundation.BorderStroke(1.dp, BrandOrange.copy(alpha = 0.38f))
+            ) {
+                Text(
+                    text = "Akun satpam dibuat admin. Masuk memakai kode akses 10 karakter " +
+                        "yang diberikan petugas pos.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF9A4D00),
+                    modifier = Modifier.padding(11.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun KartuPeran(
+    peran: UserRole,
+    terpilih: Boolean,
+    onPilih: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { onPilih() },
+        shape = RoundedCornerShape(16.dp),
+        color = if (terpilih) BrandTealSoft else MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(
+            if (terpilih) 2.dp else 1.dp,
+            if (terpilih) BrandTeal else MaterialTheme.colorScheme.outlineVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(if (terpilih) BrandTeal else Color.White),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = peran.labelSingkat,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (aktif) FontWeight.ExtraBold else FontWeight.Medium,
-                        color = if (aktif) BrandTealDeep else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    Icon(
+                        imageVector = ikonPeran(peran),
+                        contentDescription = null,
+                        tint = if (terpilih) Color.White else BrandTeal,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                if (terpilih) {
+                    Icon(
+                        imageVector = Icons.Filled.CheckCircle,
+                        contentDescription = null,
+                        tint = BrandTeal,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
+            Text(
+                text = peran.labelSingkat,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.ExtraBold,
+                color = BrandTealDeep
+            )
+            Text(
+                text = PilihanProfil.deskripsi(peran),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
-        Text(
-            text = "Petugas satpam tidak mendaftar di sini — masuk memakai kode akses 10 karakter dari admin.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
+}
+
+/** Ikon per peran, memakai ikon Material yang sudah tersedia di proyek. */
+internal fun ikonPeran(peran: UserRole) = when (peran) {
+    UserRole.USER -> Icons.Filled.School
+    UserRole.DOSEN -> Icons.Filled.MenuBook
+    UserRole.STAFF -> Icons.Filled.Work
+    UserRole.SATPAM -> Icons.Filled.Shield
+    UserRole.ADMIN -> Icons.Filled.AdminPanelSettings
 }
 
 /** Pemilih sederhana berupa kotak yang membuka daftar pilihan. */

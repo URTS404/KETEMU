@@ -32,7 +32,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.umn.application_ketemu.R
+import org.umn.application_ketemu.domain.model.PilihanProfil
 import org.umn.application_ketemu.domain.model.UserProfile
+import org.umn.application_ketemu.domain.model.UserRole
 import org.umn.application_ketemu.ui.theme.BrandFontFamily
 import org.umn.application_ketemu.ui.theme.BrandGold
 import org.umn.application_ketemu.ui.theme.BrandTeal
@@ -82,7 +84,7 @@ fun LayarBerhasilMasuk(
 
         Surface(shape = RoundedCornerShape(50), color = Color(0xFFD1FAE5)) {
             Text(
-                text = "AKUN AKTIF",
+                text = "TERVERIFIKASI",
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 1.sp,
@@ -92,7 +94,7 @@ fun LayarBerhasilMasuk(
         }
 
         Text(
-            text = "Selamat Datang di KETEMU!",
+            text = "Akun Sivitas Aktif!",
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontFamily = BrandFontFamily,
                 fontWeight = FontWeight.Black
@@ -101,7 +103,7 @@ fun LayarBerhasilMasuk(
             textAlign = TextAlign.Center
         )
         Text(
-            text = "Akunmu siap dipakai. Laporan yang kamu buat akan langsung terlihat oleh seluruh sivitas kampus.",
+            text = "Selamat datang, ${user.fullName}! Laporanmu langsung terlihat seluruh sivitas kampus.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -147,11 +149,7 @@ fun LayarBerhasilMasuk(
                         ),
                         color = Color.White
                     )
-                    Text(
-                        text = barisIdentitas(user),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.9f)
-                    )
+
                 }
 
                 Box(
@@ -161,19 +159,19 @@ fun LayarBerhasilMasuk(
                         .background(Color.White.copy(alpha = 0.22f))
                 )
 
-                Text(
-                    text = user.email,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.92f)
+                BarisKartu(
+                    label = PilihanProfil.labelIdentitas(user.role).substringBefore(" /"),
+                    nilai = user.nimNidn.ifBlank { "-" }
                 )
-                Text(
-                    text = if (user.phone.isBlank()) {
-                        "Nomor HP tidak dicantumkan — komunikasi lewat In-App Chat"
-                    } else {
-                        user.phone
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.78f)
+                BarisKartu(
+                    label = if (user.role == UserRole.STAFF) "Unit Kerja"
+                    else if (user.role == UserRole.SATPAM) "Pos Penjagaan" else "Fakultas",
+                    nilai = user.fakultas ?: user.pekerjaan ?: "-"
+                )
+                BarisKartu(label = "Email", nilai = user.email)
+                BarisKartu(
+                    label = "Nomor HP",
+                    nilai = user.phone.ifBlank { "Tidak diisi (In-App Chat)" }
                 )
             }
         }
@@ -201,7 +199,7 @@ fun LayarBerhasilMasuk(
             shape = RoundedCornerShape(18.dp)
         ) {
             Text(
-                text = "Masuk ke Beranda",
+                text = "Lanjut ke Beranda KETEMU",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -213,17 +211,30 @@ fun LayarBerhasilMasuk(
                 .height(48.dp),
             shape = RoundedCornerShape(18.dp)
         ) {
-            Text("Ganti akun", style = MaterialTheme.typography.labelLarge)
+            Text("Kembali ke Form Daftar", style = MaterialTheme.typography.labelLarge)
         }
     }
 }
 
-/** Baris identitas: NIM/NIDN/NIP • fakultas atau unit kerja. */
-private fun barisIdentitas(user: UserProfile): String {
-    val nomor = user.nimNidn.takeIf { it.isNotBlank() }
-    val satuan = user.fakultas?.takeIf { it.isNotBlank() }
-        ?: user.pekerjaan?.takeIf { it.isNotBlank() }
-    return listOfNotNull(nomor, satuan).joinToString(" • ").ifBlank { user.role.label }
+/** Satu baris label–nilai di kartu identitas sivitas. */
+@Composable
+private fun BarisKartu(label: String, nilai: String) {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.72f),
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = nilai,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1.4f)
+        )
+    }
 }
 
 /** Pembungkus kecil agar lebar kartu konsisten saat dipakai di layar lain. */

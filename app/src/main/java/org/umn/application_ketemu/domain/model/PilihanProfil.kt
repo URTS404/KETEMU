@@ -47,12 +47,47 @@ object PilihanProfil {
         )
     )
 
+    /** Pos penjagaan untuk peran SATPAM. */
+    val POS_SATPAM: List<String> = listOf(
+        "Pos Gerbang Utama",
+        "Pos Parkiran Motor Barat",
+        "Pos Gedung Rektorat",
+        "Pos Fakultas Teknik & Informatika",
+        "Pos Perpustakaan"
+    )
+
+    /** Keterangan singkat di kartu pemilih peran. */
+    fun deskripsi(role: UserRole): String = when (role) {
+        UserRole.USER -> "NIM & Fakultas"
+        UserRole.DOSEN -> "NIDN / Homebase"
+        UserRole.STAFF -> "NIP & Unit Kerja"
+        UserRole.SATPAM -> "ID Petugas & Pos"
+        UserRole.ADMIN -> "Pengelola sistem"
+    }
+
+    /** Label kolom unit yang harus dipilih untuk sebuah peran. */
+    fun labelUnit(role: UserRole): String = when (role) {
+        UserRole.USER -> "Fakultas"
+        UserRole.DOSEN -> "Fakultas / Homebase"
+        UserRole.STAFF -> "Unit Kerja"
+        UserRole.SATPAM -> "Pos Penjagaan"
+        UserRole.ADMIN -> "Unit"
+    }
+
+    /** Pilihan dropdown unit sesuai peran. */
+    fun opsiUnit(role: UserRole): List<String> = when (role) {
+        UserRole.USER, UserRole.DOSEN -> FAKULTAS
+        UserRole.STAFF -> PEKERJAAN
+        UserRole.SATPAM -> POS_SATPAM
+        UserRole.ADMIN -> PEKERJAAN
+    }
+
     /** Kolom identitas yang wajib diisi untuk sebuah peran. */
     fun labelIdentitas(role: UserRole): String = when (role) {
         UserRole.USER -> "NIM"
         UserRole.DOSEN -> "NIDN / NIP"
         UserRole.STAFF -> "NIP / ID Karyawan"
-        UserRole.SATPAM -> "ID Petugas"
+        UserRole.SATPAM -> "ID Petugas Keamanan"
         UserRole.ADMIN -> "ID Admin"
     }
 }

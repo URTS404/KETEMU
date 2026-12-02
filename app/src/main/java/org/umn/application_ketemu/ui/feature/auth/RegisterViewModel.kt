@@ -30,6 +30,7 @@ enum class RegisterError {
     PASSWORD_WEAK,
     PASSWORD_MISMATCH,
     TERMS_REQUIRED,
+    KODE_SATPAM,
     EMAIL_TAKEN,
     RATE_LIMITED,
     NETWORK
@@ -46,6 +47,8 @@ data class RegisterUiState(
     val role: UserRole = UserRole.USER,
     val fakultas: String? = null,
     val pekerjaan: String? = null,
+    /** Kode akses 10 karakter untuk peran satpam (tanpa email kampus). */
+    val kodeSatpam: String = "",
     val termsAccepted: Boolean = false,
     val isPasswordVisible: Boolean = false,
     val error: RegisterError? = null,
@@ -65,12 +68,21 @@ data class RegisterUiState(
     val butuhPekerjaan: Boolean
         get() = role == UserRole.STAFF
 
+    /** Satpam mendaftar dengan kode admin, bukan email + kata sandi. */
+    val butuhKode: Boolean
+        get() = role == UserRole.SATPAM
+
     val canSubmit: Boolean
-        get() = fullName.isNotBlank() && email.isNotBlank() && nimNidn.isNotBlank() &&
-            password.isNotBlank() && confirmPassword.isNotBlank() &&
-            AturanSandi.memadai(password) && termsAccepted && !isSubmitting &&
-            (!butuhFakultas || !fakultas.isNullOrBlank()) &&
-            (!butuhPekerjaan || !pekerjaan.isNullOrBlank())
+        get() = if (butuhKode) {
+            org.umn.application_ketemu.core.util.KodeSatpam.valid(kodeSatpam) &&
+                pekerjaan != null && termsAccepted && !isSubmitting
+        } else {
+            fullName.isNotBlank() && email.isNotBlank() && nimNidn.isNotBlank() &&
+                password.isNotBlank() && confirmPassword.isNotBlank() &&
+                AturanSandi.memadai(password) && termsAccepted && !isSubmitting &&
+                (!butuhFakultas || !fakultas.isNullOrBlank()) &&
+                (!butuhPekerjaan || !pekerjaan.isNullOrBlank())
+        }
 }
 
 /**
@@ -116,9 +128,15 @@ class RegisterViewModel(
         it.copy(
             role = role,
             fakultas = if (role == UserRole.USER || role == UserRole.DOSEN) it.fakultas else null,
-            pekerjaan = if (role == UserRole.STAFF) it.pekerjaan else null,
+            pekerjaan = if (role == UserRole.STAFF || role == UserRole.SATPAM) it.pekerjaan else null,
             error = null
         )
+    }
+
+    /** Kode satpam: dipangkas ke huruf kecil/angka, maksimal 10 karakter. */
+    fun onKodeSatpamChange(value: String) = _uiState.update {
+        it.copy(kodeSatpam = org.umn.application_ketemu.core.util.KodeSatpam.rapikan(value)
+            .take(org.umn.application_ketemu.core.util.KodeSatpam.PANJANG), error = null)
     }
 
     fun onFakultasChange(value: String) = _uiState.update { it.copy(fakultas = value, error = null) }
@@ -130,6 +148,40 @@ class RegisterViewModel(
 
     fun onRegister() {
         val state = _uiState.value
+
+        // Jalur satpam: kode admin adalah kredensialnya, jadi tidak ada
+        // email/kata sandi yang perlu divalidasi di sini.
+        if (state.butuhKode) {
+            val kode = state.kodeSatpam
+            val galat = when {
+                !org.umn.application_ketemu.core.util.KodeSatpam.valid(kode) -> RegisterError.KODE_SATPAM
+                state.pekerjaan.isNullOrBlank() -> RegisterError.PEKERJAAN_EMPTY
+                !state.termsAccepted -> RegisterError.TERMS_REQUIRED
+                else -> null
+            }
+            if (galat != null) {
+                _uiState.update { it.copy(error = galat) }
+                return
+            }
+            _uiState.update { it.copy(isSubmitting = true, error = null) }
+            viewModelScope.launch {
+                when (val hasil = authRepository.masukSatpam(kode)) {
+                    is AuthResult.Success -> _uiState.update {
+                        val user = hasil.user
+                        if (user != null) {
+                            it.copy(isSubmitting = false, sukses = user.copy(pekerjaan = state.pekerjaan))
+                        } else {
+                            it.copy(isSubmitting = false, error = RegisterError.NETWORK)
+                        }
+                    }
+
+                    is AuthResult.Failure -> _uiState.update {
+                        it.copy(isSubmitting = false, error = hasil.reason.toRegisterError())
+                    }
+                }
+            }
+            return
+        }
 
         val error = when {
             state.fullName.isBlank() -> RegisterError.NAME_EMPTY
@@ -184,6 +236,46 @@ class RegisterViewModel(
         }
     }
 
+    /**
+     * Mengisi formulir dengan data contoh sesuai peran aktif — mengikuti tombol
+     * "Isi Data Contoh" pada purwarupa, supaya demo di kelas tidak perlu
+     * mengetik panjang.
+     */
+    fun isiContoh() {
+        val state = _uiState.value
+        val unit = PilihanProfil.opsiUnit(state.role).firstOrNull()
+        _uiState.update {
+            it.copy(
+                fullName = when (state.role) {
+                    UserRole.DOSEN -> "Dr. Nadia Kusuma, M.Kom."
+                    UserRole.STAFF -> "Dimas Saputra"
+                    UserRole.SATPAM -> "Bambang Wijaya"
+                    else -> "Raka Pratama"
+                },
+                nimNidn = when (state.role) {
+                    UserRole.USER -> "2301040128"
+                    UserRole.DOSEN -> "0415088502"
+                    UserRole.STAFF -> "2021045"
+                    UserRole.SATPAM -> "14"
+                    else -> "0000000001"
+                },
+                fakultas = if (state.role == UserRole.USER || state.role == UserRole.DOSEN) unit else null,
+                pekerjaan = if (state.role == UserRole.STAFF || state.role == UserRole.SATPAM) unit else null,
+                email = when (state.role) {
+                    UserRole.USER -> "raka.pratama@student.umn.ac.id"
+                    UserRole.DOSEN -> "nadia.kusuma@umn.ac.id"
+                    UserRole.STAFF -> "dimas.saputra@umn.ac.id"
+                    else -> ""
+                },
+                phone = "8123456789",
+                password = "Ketemu#2026",
+                confirmPassword = "Ketemu#2026",
+                termsAccepted = true,
+                error = null
+            )
+        }
+    }
+
     /** Dipanggil tombol "Masuk ke Beranda" pada layar Berhasil Masuk. */
     fun selesaikan() {
         _uiState.value.sukses?.let(session::signIn)
@@ -193,8 +285,9 @@ class RegisterViewModel(
         AuthErrorReason.USER_ALREADY_EXISTS -> RegisterError.EMAIL_TAKEN
         AuthErrorReason.RATE_LIMITED -> RegisterError.RATE_LIMITED
         AuthErrorReason.CAMPUS_DOMAIN_REQUIRED -> RegisterError.NOT_CAMPUS_EMAIL
+        AuthErrorReason.KODE_SATPAM_INVALID -> RegisterError.KODE_SATPAM
         AuthErrorReason.INVALID_CREDENTIALS, AuthErrorReason.NETWORK,
-        AuthErrorReason.ACCOUNT_BLOCKED, AuthErrorReason.KODE_SATPAM_INVALID ->
+        AuthErrorReason.ACCOUNT_BLOCKED ->
             RegisterError.NETWORK
     }
 
