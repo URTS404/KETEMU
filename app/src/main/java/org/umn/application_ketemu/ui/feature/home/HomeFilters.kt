@@ -37,6 +37,11 @@ data class FilterBeranda(
     val status: ReportStatus? = null,
     val waktu: RentangWaktu = RentangWaktu.SEMUA,
     val pos: String? = null,
+    /**
+     * Gedung/area kampus yang dipilih pada dropdown di Beranda.
+     * Dicocokkan dengan awal [org.umn.application_ketemu.domain.model.Report.lastSeenLocation].
+     */
+    val gedung: String? = null,
     val urutan: Urutan = Urutan.TERBARU
 ) {
 
@@ -48,6 +53,7 @@ data class FilterBeranda(
             status != null,
             waktu != RentangWaktu.SEMUA,
             pos != null,
+            gedung != null,
             urutan != Urutan.TERBARU
         ).count { it }
 

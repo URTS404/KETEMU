@@ -61,6 +61,7 @@ import androidx.navigation.navArgument
 import kotlinx.coroutines.launch
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.data.dummy.DummyData
+import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.ui.LocalAppContainer
 import org.umn.application_ketemu.ui.MainViewModel
 import org.umn.application_ketemu.ui.components.OfflineBanner
@@ -224,7 +225,9 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                 KetemuBottomBar(
                     currentRoute = currentRoute,
                     onNavigate = { route -> navController.navigateToTopLevel(route) },
-                    onScanClick = { navController.navigate(KetemuRoutes.CREATE_REPORT) }
+                    onScanClick = {
+                        navController.navigate(KetemuRoutes.createReport(ItemType.FOUND))
+                    }
                 )
             }
         ) { innerPadding ->
@@ -247,8 +250,8 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         onReportClick = { reportId ->
                             navController.navigate(KetemuRoutes.reportDetail(reportId))
                         },
-                        onCreateReportClick = {
-                            navController.navigate(KetemuRoutes.CREATE_REPORT)
+                        onCreateReportClick = { jenis ->
+                            navController.navigate(KetemuRoutes.createReport(jenis))
                         },
                         onOpenNotifications = {
                             navController.navigate(KetemuRoutes.NOTIFICATIONS)
@@ -330,17 +333,33 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
 
                 composable(
                     route = KetemuRoutes.CREATE_REPORT,
+                    arguments = listOf(
+                        navArgument(KetemuRoutes.ARG_REPORT_TYPE) {
+                            type = NavType.StringType
+                            defaultValue = ItemType.LOST.name
+                        }
+                    ),
                     // Terasa seperti lembaran yang naik dari bawah.
                     enterTransition = { sheetEnter },
                     exitTransition = { navFadeOut },
                     popEnterTransition = { navFadeIn },
                     popExitTransition = { sheetPopExit }
-                ) {
+                ) { entry ->
+                    // Jenis dari Beranda ("Saya Kehilangan"/"Saya Menemukan")
+                    // langsung menjadi pilihan awal di formulir.
+                    val jenisAwal = entry.arguments
+                        ?.getString(KetemuRoutes.ARG_REPORT_TYPE)
+                        ?.let { nama ->
+                            ItemType.entries.firstOrNull { it.name == nama }
+                        }
+                        ?: ItemType.LOST
+
                     val viewModel: CreateReportViewModel = viewModel(
                         factory = createReportViewModelFactory(container)
                     )
                     CreateReportScreen(
                         viewModel = viewModel,
+                        initialType = jenisAwal,
                         onBack = { navController.popBackStack() },
                         onSaved = { navController.popBackStack() }
                     )

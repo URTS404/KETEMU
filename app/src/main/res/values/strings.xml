@@ -471,4 +471,29 @@
     <string name="filter_terapkan">Terapkan filter</string>
     <string name="filter_terapkan_hasil">Tampilkan %1$d laporan</string>
     <string name="claim_cancel">Batalkan pengajuan</string>
+    <!-- ===== Beranda gaya purwarupa KETEMU ===== -->
+    <string name="home_notifications">Notifikasi</string>
+    <string name="home_cta_lost_title">Saya Kehilangan</string>
+    <string name="home_cta_lost_subtitle">Lapor barang hilang</string>
+    <string name="home_cta_found_title">Saya Menemukan</string>
+    <string name="home_cta_found_subtitle">Foto, lapor, titip pos</string>
+    <string name="home_tab_found">Barang Ditemukan</string>
+    <string name="home_tab_lost">Barang Hilang</string>
+    <string name="home_automatch_title">Pencarian aktif</string>
+    <string name="home_automatch_desc">%1$d laporan aktif di kampus bisa kamu telusuri.</string>
+    <string name="home_role_mahasiswa">Mahasiswa</string>
+
+    <!-- ===== Beranda: auto-match, filter gedung, kartu laporan ===== -->
+    <string name="home_automatch_badge">Auto-Match Ditemukan!</string>
+    <string name="home_automatch_found_prefix">"Ada laporan "</string>
+    <string name="home_automatch_found_middle">" di "</string>
+    <string name="home_automatch_found_suffix">" yang cocok dengan laporan hilangmu."</string>
+    <string name="home_brand_name">KETEMU</string>
+    <string name="home_automatch_cta">Lihat Kecocokan</string>
+    <string name="home_automatch_dismiss">Tutup</string>
+    <string name="home_filter_building_all">Semua Gedung Kampus</string>
+    <string name="home_card_done">✓ Barang Telah Dikembalikan ke Pemilik</string>
+    <string name="home_card_see_my_report">Lihat Laporan Saya</string>
+    <string name="home_card_claim">Klaim Barang Ini</string>
+    <string name="home_card_see_lost">Saya Melihat Barang Ini</string>
 </resources>

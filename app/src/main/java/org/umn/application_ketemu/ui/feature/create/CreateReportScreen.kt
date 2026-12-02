@@ -65,7 +65,9 @@ fun CreateReportScreen(
     viewModel: CreateReportViewModel,
     onBack: () -> Unit,
     onSaved: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Jenis yang sudah terpilih saat formulir dibuka (dari hero CTA Beranda). */
+    initialType: ItemType = ItemType.LOST
 ) {
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
     val saveState by viewModel.saveState.collectAsStateWithLifecycle()
@@ -111,6 +113,7 @@ fun CreateReportScreen(
         ReportForm(
             isOnline = isOnline,
             isSubmitting = isSaving,
+            initialType = initialType,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
@@ -210,10 +213,11 @@ private data class SaveFeedbackContent(
 private fun ReportForm(
     isOnline: Boolean,
     isSubmitting: Boolean,
+    initialType: ItemType,
     onSubmit: (ReportDraft) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var type by rememberSaveable { mutableStateOf(ItemType.LOST) }
+    var type by rememberSaveable { mutableStateOf(initialType) }
     var title by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(ReportCategory.LAINNYA) }

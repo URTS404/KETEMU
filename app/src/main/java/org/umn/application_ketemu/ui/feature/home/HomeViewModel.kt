@@ -71,6 +71,43 @@ class HomeViewModel(
         .map { reports -> reports.count { it.syncStatus == SyncStatus.PENDING } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
+    /** Jumlah temuan yang tampil publik — dipakai tab "Barang Ditemukan". */
+    val jumlahTemuan: StateFlow<Int> = reportRepository.observeReports()
+        .map { reports -> reports.count { it.type == ItemType.FOUND && it.isPublished() } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /** Jumlah laporan kehilangan yang tampil publik — dipakai tab "Barang Hilang". */
+    val jumlahHilang: StateFlow<Int> = reportRepository.observeReports()
+        .map { reports -> reports.count { it.type == ItemType.LOST && it.isPublished() } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /**
+     * Daftar gedung/area yang muncul pada dropdown Beranda.
+     *
+     * Diturunkan dari lokasi laporan yang sudah publik supaya pilihan tidak
+     * pernah kosong atau menunjuk gedung yang tidak punya laporan sama sekali.
+     */
+    val gedungTersedia: StateFlow<List<String>> = reportRepository.observeReports()
+        .map { reports ->
+            reports
+                .filter { it.isPublished() }
+                .map { namaGedung(it.lastSeenLocation) }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .sorted()
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * Kecocokan otomatis untuk kartu di puncak Beranda: laporan kehilangan
+     * pengguna vs laporan temuan berkategori sama milik orang lain.
+     * `null` berarti belum ada yang bisa ditawarkan, dan kartunya disembunyikan.
+     */
+    val kecocokanOtomatis: StateFlow<KecocokanOtomatis?> =
+        combine(reportRepository.observeReports(), currentUser) { reports, user ->
+            cariKecocokanOtomatis(reports, user.id)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /**
      * Ringkasan angka untuk kartu sapaan: total laporan, yang siap diambil
      * (sudah di pos), dan yang masih menunggu sinkron. Dihitung di ViewModel
@@ -246,6 +283,8 @@ class HomeViewModel(
                 (isian.status == null || report.status == isian.status) &&
                 (batasWaktu == null || report.createdAt >= batasWaktu) &&
                 (isian.pos == null || report.pos?.name == isian.pos) &&
+                (isian.gedung == null ||
+                    report.lastSeenLocation.contains(isian.gedung, ignoreCase = true)) &&
                 (normal.isEmpty() ||
                     report.title.lowercase().contains(normal) ||
                     report.description.lowercase().contains(normal) ||

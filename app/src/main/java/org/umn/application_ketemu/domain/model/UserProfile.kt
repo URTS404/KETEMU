@@ -16,7 +16,13 @@ data class UserProfile(
      * Akun yang diblokir tidak boleh masuk sama sekali. Nilainya hanya boleh
      * diubah ADMIN, baik di aplikasi maupun lewat RLS di Supabase.
      */
-    val isBanned: Boolean = false
+    val isBanned: Boolean = false,
+    /**
+     * Program studi / unit kerja untuk baris identitas di Beranda ("Nama • Prodi").
+     * Opsional karena tabel `profiles` belum menyimpannya; bila kosong, UI
+     * menampilkan label peran (Mahasiswa/Satpam/Admin) sebagai gantinya.
+     */
+    val studyProgram: String? = null
 ) {
     /** Email harus memakai domain kampus, mis. @umn.ac.id (staf) atau @student.umn.ac.id (mahasiswa). */
     fun isCampusEmail(domain: String): Boolean {

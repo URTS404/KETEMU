@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Foreground ikon peluncur adaptif KETEMU.
+  Isinya maskot yang sama dengan ic_ketemu_maskot.xml (sumber: SVG purwarupa),
+  diskalakan 0,55x lalu diletakkan di tengah kanvas 108dp agar seluruh maskot
+  masuk ke dalam safe zone 66dp milik ikon adaptif (tidak terpotong di
+  peluncur berbentuk bulat, squircle, maupun kotak membulat).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:scaleX="0.55"
+        android:scaleY="0.55"
+        android:translateX="26.5"
+        android:translateY="24.3">
+
+        <!-- Bayangan bawah -->
+        <path
+            android:fillColor="#D5EEF2"
+            android:pathData="M34,102a18,3.5 0 1,0 36,0a18,3.5 0 1,0 -36,0z" />
+
+        <!-- Gagang kaca pembesar -->
+        <group
+            android:pivotX="29"
+            android:pivotY="82"
+            android:rotation="42">
+            <path
+                android:pathData="M23.5,73.5A5.5,5.5 0 0 1 34.5,73.5V88.5A5.5,5.5 0 0 1 23.5,88.5Z"
+                android:strokeColor="#1D8A99"
+                android:strokeWidth="4.5">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:type="linear"
+                        android:startX="50"
+                        android:startY="28"
+                        android:endX="50"
+                        android:endY="96">
+                        <item android:offset="0" android:color="#FDB813" />
+                        <item android:offset="1" android:color="#F7941D" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+        </group>
+
+        <!-- Badan kamera + pin lokasi -->
+        <path
+            android:pathData="M28,24H35L39,18H61L65,24H74C79.5,24 84,28.5 84,34V52C84,71 67,86 52,96C37,86 20,71 20,52V34C20,28.5 24.5,24 28,24Z"
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#1D8A99"
+            android:strokeWidth="4.5"
+            android:strokeLineJoin="round" />
+
+        <!-- Isi oranye-emas -->
+        <path android:pathData="M22.5,44H81.5V52C81.5,69.5 65.5,83.5 52,93C38.5,83.5 22.5,69.5 22.5,52V44Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="50"
+                    android:startY="28"
+                    android:endX="50"
+                    android:endY="96">
+                    <item android:offset="0" android:color="#FDB813" />
+                    <item android:offset="1" android:color="#F7941D" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- Flash -->
+        <path
+            android:fillColor="#1D8A99"
+            android:pathData="M71,33a3,3 0 1,0 6,0a3,3 0 1,0 -6,0z" />
+
+        <!-- Lensa -->
+        <path
+            android:pathData="M33.5,49a18.5,18.5 0 1,0 37,0a18.5,18.5 0 1,0 -37,0z"
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#1D8A99"
+            android:strokeWidth="4" />
+        <path
+            android:fillColor="#1D8A99"
+            android:pathData="M40,49a12,12 0 1,0 24,0a12,12 0 1,0 -24,0z" />
+        <path
+            android:fillColor="#134E57"
+            android:pathData="M46,49a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M45.2,45a2.8,2.8 0 1,0 5.6,0a2.8,2.8 0 1,0 -5.6,0z" />
+        <path
+            android:fillAlpha="0.8"
+            android:fillColor="#FFFFFF"
+            android:pathData="M54.1,52a1.4,1.4 0 1,0 2.8,0a1.4,1.4 0 1,0 -2.8,0z" />
+
+        <!-- Senyuman -->
+        <path
+            android:pathData="M43,72.5C46.5,76.5 57.5,76.5 61,72.5"
+            android:strokeColor="#1D8A99"
+            android:strokeLineCap="round"
+            android:strokeWidth="4" />
+    </group>
+</vector>

@@ -1,5 +1,7 @@
 package org.umn.application_ketemu.ui.navigation
 
+import org.umn.application_ketemu.domain.model.ItemType
+
 /**
  * Daftar rute navigasi aplikasi.
  *
@@ -13,7 +15,13 @@ object KetemuRoutes {
     const val PROFILE = "profile"
     const val MESSAGE = "message"
     const val NOTIFICATIONS = "notifications"
-    const val CREATE_REPORT = "create_report"
+
+    /**
+     * Formulir laporan. Jenis laporan dibawa sebagai argumen supaya tombol
+     * "Saya Kehilangan"/"Saya Menemukan" di Beranda langsung membuka formulir
+     * dengan pilihan yang benar (purwarupa: modal per jenis).
+     */
+    const val CREATE_REPORT = "create_report?type={type}"
     const val REPORT_DETAIL = "report_detail/{reportId}"
     const val CONVERSATION = "conversation/{threadId}"
 
@@ -31,8 +39,12 @@ object KetemuRoutes {
 
     const val ARG_REPORT_ID = "reportId"
     const val ARG_THREAD_ID = "threadId"
+    const val ARG_REPORT_TYPE = "type"
 
     fun reportDetail(reportId: String): String = "report_detail/$reportId"
 
     fun conversation(threadId: String): String = "conversation/$threadId"
+
+    /** Rute formulir laporan dengan jenis yang sudah terpilih. */
+    fun createReport(type: ItemType): String = "create_report?type=${type.name}"
 }
