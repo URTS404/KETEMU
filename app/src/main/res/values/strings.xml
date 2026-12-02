@@ -485,9 +485,7 @@
 
     <!-- ===== Beranda: auto-match, filter gedung, kartu laporan ===== -->
     <string name="home_automatch_badge">Auto-Match Ditemukan!</string>
-    <string name="home_automatch_found_prefix">"Ada laporan "</string>
-    <string name="home_automatch_found_middle">" di "</string>
-    <string name="home_automatch_found_suffix">" yang cocok dengan laporan hilangmu."</string>
+    <string name="home_automatch_found">Ada laporan %1$s di %2$s yang cocok dengan laporan hilangmu.</string>
     <string name="home_brand_name">KETEMU</string>
     <string name="home_automatch_cta">Lihat Kecocokan</string>
     <string name="home_automatch_dismiss">Tutup</string>

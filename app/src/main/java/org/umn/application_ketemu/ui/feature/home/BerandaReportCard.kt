@@ -3,6 +3,7 @@ package org.umn.application_ketemu.ui.feature.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,7 +100,11 @@ fun BerandaReportCard(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(6.dp),
-                            color = BrandTealSoft
+                            color = if (isSystemInDarkTheme()) {
+                                BrandTeal.copy(alpha = 0.22f)
+                            } else {
+                                BrandTealSoft
+                            }
                         ) {
                             Text(
                                 text = report.category.label(),
@@ -107,7 +112,11 @@ fun BerandaReportCard(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = BrandTealDeep
+                                color = if (isSystemInDarkTheme()) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    BrandTealDeep
+                                }
                             )
                         }
                         Text(
@@ -234,6 +243,7 @@ private fun AksiKartu(
     }
 
     val milikSendiri = report.ownerId == currentUserId
+    val dark = androidx.compose.foundation.isSystemInDarkTheme()
     val label: Int
     val container: androidx.compose.ui.graphics.Color
     val content: androidx.compose.ui.graphics.Color
@@ -241,8 +251,8 @@ private fun AksiKartu(
     when {
         report.type == ItemType.FOUND && milikSendiri -> {
             label = R.string.home_card_see_my_report
-            container = BrandTealSoft
-            content = BrandTealDeep
+            container = if (dark) BrandTeal.copy(alpha = 0.20f) else BrandTealSoft
+            content = if (dark) MaterialTheme.colorScheme.primary else BrandTealDeep
         }
 
         report.type == ItemType.FOUND -> {
@@ -253,8 +263,8 @@ private fun AksiKartu(
 
         else -> {
             label = R.string.home_card_see_lost
-            container = BrandOrangeSoft
-            content = BrandOrange
+            container = if (dark) BrandOrange.copy(alpha = 0.20f) else BrandOrangeSoft
+            content = if (dark) MaterialTheme.colorScheme.tertiary else BrandOrange
         }
     }
 
