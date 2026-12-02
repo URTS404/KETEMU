@@ -3,6 +3,8 @@ package org.umn.application_ketemu.ui.feature.profile
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -59,7 +61,7 @@ import org.umn.application_ketemu.ui.components.InitialsAvatar
  * yang benar-benar dipakai aplikasi (bukan simulasi): pengguna bisa mematikan
  * kartu notifikasi di panel sistem tanpa kehilangan kotak masuk in-app.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(
     user: UserProfile,
@@ -219,12 +221,17 @@ fun ProfileScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // FlowRow: lima peran tidak muat satu baris di layar sempit, dan
+            // chip yang dipaksa muat membuat teks "ADMIN" pecah dua baris.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 UserRole.entries.forEach { role ->
                     FilterChip(
                         selected = user.role == role,
                         onClick = { onSwitchRole(role) },
-                        label = { Text(role.name) }
+                        label = { Text(role.name, maxLines = 1) }
                     )
                 }
             }

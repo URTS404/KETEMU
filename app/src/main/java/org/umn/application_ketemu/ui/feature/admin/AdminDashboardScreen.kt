@@ -23,6 +23,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.R
+import androidx.compose.ui.graphics.Color
+import org.umn.application_ketemu.domain.model.UserRole
+import org.umn.application_ketemu.ui.theme.BrandOrange
+import org.umn.application_ketemu.ui.theme.BrandTeal
 
 /**
  * Dashboard moderator: ringkasan angka + pintu masuk ke tiap alat kerja.
@@ -104,79 +108,111 @@ fun AdminDashboardScreen(
                 .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 28.dp)
         ) {
             AdminReveal(index = 0) {
-                AdminScreenHeader(
-                    title = stringResource(R.string.admin_title),
-                    subtitle = stringResource(R.string.admin_subtitle),
-                    roleLabel = roleLabel,
+                PanelHeader(
+                    judul = if (role == UserRole.SATPAM) "Panel Satpam" else "Panel Admin",
+                    peran = role,
+                    subjudul = if (role == UserRole.SATPAM) {
+                        "Operasional pos • alur lost & found"
+                    } else {
+                        "Semua pos kampus • ${state.totalReports} laporan"
+                    },
                     onBack = onBack
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Kisi 2x2: satpam melihat antrian kerjanya sendiri, admin melihat
+            // angka seluruh kampus. Semua nilai dari AdminDashboardUiState.
             AdminReveal(index = 1) {
-                AdminSectionHeader(
-                    title = stringResource(R.string.admin_section_summary),
-                    trailing = {
-                        Text(
-                            text = stringResource(R.string.admin_summary_scope),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                val kpi = if (role == UserRole.SATPAM) {
+                    listOf(
+                        KpiPanel(
+                            judul = "Menunggu verifikasi",
+                            nilai = state.pendingModeration.toString(),
+                            ikonRes = R.drawable.ic_admin_hourglass,
+                            petunjuk = "Validasi →",
+                            warnaIkon = BrandOrange,
+                            onClick = onOpenModeration
+                        ),
+                        KpiPanel(
+                            judul = "Barang di pos",
+                            nilai = state.inPos.toString(),
+                            ikonRes = R.drawable.ic_admin_archive,
+                            petunjuk = "Kelola →",
+                            warnaIkon = BrandTeal,
+                            onClick = onOpenModeration
+                        ),
+                        KpiPanel(
+                            judul = "Klaim menunggu",
+                            nilai = state.pendingClaims.toString(),
+                            ikonRes = R.drawable.ic_admin_clipboard_check,
+                            petunjuk = "Periksa →",
+                            warnaIkon = Color(0xFFDC2626),
+                            onClick = onOpenClaims
+                        ),
+                        KpiPanel(
+                            judul = "Siap diserahkan",
+                            nilai = state.readyForPickup.toString(),
+                            ikonRes = R.drawable.ic_admin_document,
+                            petunjuk = "Serahkan →",
+                            warnaIkon = Color(0xFF059669),
+                            onClick = onOpenModeration
                         )
-                    }
-                )
+                    )
+                } else {
+                    listOf(
+                        KpiPanel(
+                            judul = "Total laporan",
+                            nilai = state.totalReports.toString(),
+                            ikonRes = R.drawable.ic_admin_document,
+                            petunjuk = "Buka →",
+                            warnaIkon = BrandTeal,
+                            onClick = onOpenModeration
+                        ),
+                        KpiPanel(
+                            judul = "Klaim menunggu",
+                            nilai = state.pendingClaims.toString(),
+                            ikonRes = R.drawable.ic_admin_clipboard_check,
+                            petunjuk = "Cek →",
+                            warnaIkon = BrandOrange,
+                            onClick = onOpenClaims
+                        ),
+                        KpiPanel(
+                            judul = "Tingkat pengembalian",
+                            nilai = "${state.returnRate}%",
+                            ikonRes = R.drawable.ic_admin_history,
+                            petunjuk = "Arsip →",
+                            warnaIkon = Color(0xFF059669),
+                            onClick = onOpenModeration
+                        ),
+                        KpiPanel(
+                            judul = "Diarsipkan",
+                            nilai = state.archivedCount.toString(),
+                            ikonRes = R.drawable.ic_admin_archive,
+                            petunjuk = "Lihat →",
+                            warnaIkon = Color(0xFFDC2626),
+                            onClick = onOpenModeration
+                        )
+                    )
+                }
+                PanelKpiGrid(item = kpi)
             }
+
             Spacer(modifier = Modifier.height(12.dp))
 
             AdminReveal(index = 2) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AdminStatCard(
-                        count = state.pendingModeration,
-                        label = stringResource(R.string.admin_stat_moderation),
-                        iconRes = R.drawable.ic_admin_hourglass,
-                        tone = tones.mint,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(onClick = onOpenModeration)
-                    )
-                    AdminStatCard(
-                        count = state.pendingClaims,
-                        label = stringResource(R.string.admin_stat_claims),
-                        iconRes = R.drawable.ic_admin_clipboard_check,
-                        tone = tones.amber,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(onClick = onOpenClaims)
-                    )
-                }
+                PanelStatusRingkasan(counts = state.statusCounts)
             }
+
             Spacer(modifier = Modifier.height(12.dp))
+
             AdminReveal(index = 3) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AdminStatCard(
-                        count = state.archivedCount,
-                        label = stringResource(R.string.admin_stat_archived),
-                        iconRes = R.drawable.ic_admin_archive,
-                        tone = tones.slate,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(onClick = onOpenModeration)
-                    )
-                    AdminStatCard(
-                        count = state.totalReports,
-                        label = stringResource(R.string.admin_stat_total),
-                        iconRes = R.drawable.ic_admin_document,
-                        tone = tones.blue,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(onClick = onOpenModeration)
-                    )
-                }
+                PanelPeringatanMengendap(
+                    jumlah = state.staleCount,
+                    ambangHari = AdminDashboardUiState.STALE_HARI,
+                    onClick = onOpenModeration
+                )
             }
 
             Spacer(modifier = Modifier.height(28.dp))
