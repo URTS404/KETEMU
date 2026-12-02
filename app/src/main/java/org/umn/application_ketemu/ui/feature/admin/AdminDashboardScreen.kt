@@ -1,5 +1,6 @@
 package org.umn.application_ketemu.ui.feature.admin
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -136,14 +137,18 @@ fun AdminDashboardScreen(
                         label = stringResource(R.string.admin_stat_moderation),
                         iconRes = R.drawable.ic_admin_hourglass,
                         tone = tones.mint,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(onClick = onOpenModeration)
                     )
                     AdminStatCard(
                         count = state.pendingClaims,
                         label = stringResource(R.string.admin_stat_claims),
                         iconRes = R.drawable.ic_admin_clipboard_check,
                         tone = tones.amber,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(onClick = onOpenClaims)
                     )
                 }
             }
@@ -158,14 +163,18 @@ fun AdminDashboardScreen(
                         label = stringResource(R.string.admin_stat_archived),
                         iconRes = R.drawable.ic_admin_archive,
                         tone = tones.slate,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(onClick = onOpenModeration)
                     )
                     AdminStatCard(
                         count = state.totalReports,
                         label = stringResource(R.string.admin_stat_total),
                         iconRes = R.drawable.ic_admin_document,
                         tone = tones.blue,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(onClick = onOpenModeration)
                     )
                 }
             }

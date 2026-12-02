@@ -81,7 +81,9 @@ import org.umn.application_ketemu.ui.components.reportStatusLabel
 @Composable
 fun AdminModerationScreen(
     viewModel: AdminModerationViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onNavigate: (PanelTab) -> Unit = {},
+    onExitPanel: () -> Unit = {}
 ) {
     val queue by viewModel.queue.collectAsStateWithLifecycle()
     val allowed by viewModel.isAllowed.collectAsStateWithLifecycle()
@@ -111,6 +113,13 @@ fun AdminModerationScreen(
     }
 
     Scaffold(
+        bottomBar = {
+            PanelNavBar(
+                current = PanelTab.MODERASI,
+                onSelect = onNavigate,
+                onExitApp = onExitPanel
+            )
+        },
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { PesanSnackbarHost(hostState = snackbarHostState) }
     ) { padding ->
