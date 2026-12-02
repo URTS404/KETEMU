@@ -1,9 +1,7 @@
 -- ============================================================================
 --  0036 - Data master (fakultas / unit kerja / pos satpam) yang bisa diubah admin
 --
---  Berkas ini MENGGABUNGKAN 0035 + tabel data master, supaya cukup sekali
---  tempel di SQL Editor. Bagian 0035 diulang di sini dalam bentuk idempotent,
---  jadi aman dijalankan walau 0035 belum pernah dijalankan.
+--  Jalankan SETELAH db/0036a_enum_peran.sql (penambah nilai enum) berhasil.
 --
 --  Isi:
 --    1. enum user_role += DOSEN, SATPAM
@@ -14,13 +12,13 @@
 --    6. RLS: semua pengguna boleh membaca daftar aktif, hanya ADMIN yang
 --       boleh menambah/mengubah/menghapus
 --
---  PENTING: sengaja TANPA begin/commit karena `alter type ... add value`
---  tidak boleh berada dalam transaksi yang sama dengan pemakaian nilai barunya.
+--  Aman dijalankan berulang (idempotent).
 -- ============================================================================
 
 -- ---------- 1. Peran baru ----------
-alter type public.user_role add value if not exists 'DOSEN';
-alter type public.user_role add value if not exists 'SATPAM';
+--  Nilai DOSEN dan SATPAM sudah ditambahkan oleh 0036a. Jalankan berkas itu
+--  lebih dulu; ALTER TYPE tidak boleh berada di transaksi yang sama dengan
+--  pemakaian nilai barunya (ERROR 55P04).
 
 -- ---------- 2. Kolom identitas di profil ----------
 alter table public.profiles add column if not exists fakultas  text;
