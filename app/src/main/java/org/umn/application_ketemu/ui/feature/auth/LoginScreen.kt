@@ -1,14 +1,20 @@
 package org.umn.application_ketemu.ui.feature.auth
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -17,12 +23,14 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -31,9 +39,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.data.auth.TrialAccount
+import org.umn.application_ketemu.ui.theme.BrandFontFamily
+import org.umn.application_ketemu.ui.theme.BrandTeal
+import org.umn.application_ketemu.ui.theme.BrandTealDark
+import org.umn.application_ketemu.ui.theme.BrandTealDeep
+import org.umn.application_ketemu.ui.theme.BrandTealSoft
 
 /**
  * Halaman Login — pintu masuk closed-ecosystem kampus (PRD bagian Autentikasi).
@@ -170,26 +184,52 @@ fun LoginScreen(
 }
 
 /**
- * Identitas visual sementara: penanda kotak Teal berhuruf "K".
- * Akan diganti memakai berkas logo resmi pada tahap pengerjaan aset ikon.
+ * Identitas visual KETEMU: maskot di dalam kotak teal lembut, diikuti wordmark
+ * "KETEMU" + lencana ".ac.id" seperti pada purwarupa interaktif.
  */
 @Composable
 private fun BrandHeader() {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Image(
-            painter = painterResource(R.drawable.ketemu_logo),
-            contentDescription = stringResource(R.string.app_name),
-            modifier = Modifier.size(96.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(92.dp)
+                .clip(MaterialTheme.shapes.extraLarge)
+                .background(BrandTealSoft)
+                .border(1.dp, BrandTeal.copy(alpha = 0.25f), MaterialTheme.shapes.extraLarge)
+                .padding(12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(R.drawable.ic_ketemu_maskot),
+                contentDescription = stringResource(R.string.app_name),
+                modifier = Modifier.size(64.dp)
+            )
+        }
 
-        Text(
-            text = stringResource(R.string.login_title),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(top = 8.dp)
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.app_name).uppercase(),
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontFamily = BrandFontFamily,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.sp
+                ),
+                color = BrandTealDark
+            )
+            Spacer(Modifier.width(8.dp))
+            Surface(shape = RoundedCornerShape(8.dp), color = BrandTealSoft) {
+                Text(
+                    text = ".ac.id",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = BrandTealDeep,
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                )
+            }
+        }
+
         Text(
             text = stringResource(R.string.login_subtitle),
             style = MaterialTheme.typography.bodyMedium,
