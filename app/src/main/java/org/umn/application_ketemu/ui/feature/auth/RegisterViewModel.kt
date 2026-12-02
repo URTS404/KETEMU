@@ -236,46 +236,6 @@ class RegisterViewModel(
         }
     }
 
-    /**
-     * Mengisi formulir dengan data contoh sesuai peran aktif — mengikuti tombol
-     * "Isi Data Contoh" pada purwarupa, supaya demo di kelas tidak perlu
-     * mengetik panjang.
-     */
-    fun isiContoh() {
-        val state = _uiState.value
-        val unit = PilihanProfil.opsiUnit(state.role).firstOrNull()
-        _uiState.update {
-            it.copy(
-                fullName = when (state.role) {
-                    UserRole.DOSEN -> "Dr. Nadia Kusuma, M.Kom."
-                    UserRole.STAFF -> "Dimas Saputra"
-                    UserRole.SATPAM -> "Bambang Wijaya"
-                    else -> "Raka Pratama"
-                },
-                nimNidn = when (state.role) {
-                    UserRole.USER -> "2301040128"
-                    UserRole.DOSEN -> "0415088502"
-                    UserRole.STAFF -> "2021045"
-                    UserRole.SATPAM -> "14"
-                    else -> "0000000001"
-                },
-                fakultas = if (state.role == UserRole.USER || state.role == UserRole.DOSEN) unit else null,
-                pekerjaan = if (state.role == UserRole.STAFF || state.role == UserRole.SATPAM) unit else null,
-                email = when (state.role) {
-                    UserRole.USER -> "raka.pratama@student.umn.ac.id"
-                    UserRole.DOSEN -> "nadia.kusuma@umn.ac.id"
-                    UserRole.STAFF -> "dimas.saputra@umn.ac.id"
-                    else -> ""
-                },
-                phone = "8123456789",
-                password = "Ketemu#2026",
-                confirmPassword = "Ketemu#2026",
-                termsAccepted = true,
-                error = null
-            )
-        }
-    }
-
     /** Dipanggil tombol "Masuk ke Beranda" pada layar Berhasil Masuk. */
     fun selesaikan() {
         _uiState.value.sukses?.let(session::signIn)

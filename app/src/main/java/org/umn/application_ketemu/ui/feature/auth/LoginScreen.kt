@@ -248,34 +248,6 @@ fun LoginScreen(
                     }
                 }
 
-                if (uiState.mode == ModeMasuk.EMAIL && viewModel.trialAccounts.isNotEmpty()) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = BrandTealSoft
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                "Akun demo",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            viewModel.trialAccounts.forEach { akun ->
-                                Text(
-                                    text = "${akun.roleLabel} • ${akun.email}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = BrandTealDeep
-                                )
-                            }
-                        }
-                    }
-                }
-
                 TextButton(onClick = onRegisterClick, modifier = Modifier.fillMaxWidth()) {
                     Text("Belum punya akun? Daftar")
                 }
