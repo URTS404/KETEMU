@@ -54,12 +54,23 @@ fun loginViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
         }
     }
 
+fun adminMasterViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            org.umn.application_ketemu.ui.feature.admin.AdminMasterViewModel(
+                repository = container.masterOpsiRepository,
+                session = container.session
+            )
+        }
+    }
+
 fun registerViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
         initializer {
             RegisterViewModel(
                 session = container.session,
-                authRepository = container.authRepository
+                authRepository = container.authRepository,
+                masterOpsi = container.masterOpsiRepository
             )
         }
     }

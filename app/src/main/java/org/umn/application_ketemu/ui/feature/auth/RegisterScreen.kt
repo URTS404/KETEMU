@@ -129,7 +129,7 @@ fun RegisterScreen(
                     DropdownPilihan(
                         label = PilihanProfil.labelUnit(uiState.role),
                         nilai = uiState.fakultas,
-                        pilihan = PilihanProfil.opsiUnit(uiState.role),
+                        pilihan = uiState.opsiUnit,
                         onPilih = viewModel::onFakultasChange,
                         salah = uiState.error == RegisterError.FAKULTAS_EMPTY
                     )
@@ -138,7 +138,7 @@ fun RegisterScreen(
                     DropdownPilihan(
                         label = PilihanProfil.labelUnit(uiState.role),
                         nilai = uiState.pekerjaan,
-                        pilihan = PilihanProfil.opsiUnit(uiState.role),
+                        pilihan = uiState.opsiUnit,
                         onPilih = viewModel::onPekerjaanChange,
                         salah = uiState.error == RegisterError.PEKERJAAN_EMPTY
                     )

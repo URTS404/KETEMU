@@ -42,7 +42,8 @@ fun AdminDashboardScreen(
     onOpenClaims: () -> Unit,
     onOpenAudit: () -> Unit,
     onOpenUsers: () -> Unit,
-    onOpenKeys: () -> Unit
+    onOpenKeys: () -> Unit,
+    onOpenMaster: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val allowed by viewModel.isAllowed.collectAsStateWithLifecycle()
@@ -194,6 +195,16 @@ fun AdminDashboardScreen(
                         iconRes = R.drawable.ic_admin_users,
                         tone = tones.mint,
                         onClick = onOpenKeys
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                AdminReveal(index = 10) {
+                    AdminMenuRow(
+                        title = stringResource(R.string.admin_menu_master),
+                        subtitle = stringResource(R.string.admin_menu_master_desc),
+                        iconRes = R.drawable.ic_admin_users,
+                        tone = tones.amber,
+                        onClick = onOpenMaster
                     )
                 }
             }

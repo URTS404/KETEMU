@@ -27,7 +27,9 @@ import org.umn.application_ketemu.data.remote.SupabaseAuditLogRepository
 import org.umn.application_ketemu.data.remote.SupabaseClaimRepository
 import org.umn.application_ketemu.data.remote.SupabaseMatchRepository
 import org.umn.application_ketemu.data.remote.SupabaseNotificationRepository
+import org.umn.application_ketemu.data.remote.SupabaseMasterOpsiRepository
 import org.umn.application_ketemu.data.remote.SupabaseProvider
+import org.umn.application_ketemu.data.repository.MasterOpsiLokal
 import org.umn.application_ketemu.data.local.KetemuDatabase
 import org.umn.application_ketemu.data.repository.RoomReportRepository
 import org.umn.application_ketemu.data.remote.SupabaseChatRepository
@@ -50,6 +52,7 @@ import org.umn.application_ketemu.domain.repository.ClaimRepository
 import org.umn.application_ketemu.domain.repository.ConversationRepository
 import org.umn.application_ketemu.domain.repository.MatchRepository
 import org.umn.application_ketemu.domain.repository.NotificationRepository
+import org.umn.application_ketemu.domain.repository.MasterOpsiRepository
 import org.umn.application_ketemu.domain.repository.ReportRepository
 import org.umn.application_ketemu.domain.repository.ChatRepository
 import org.umn.application_ketemu.domain.repository.StaffKeyRepository
@@ -235,6 +238,19 @@ class AppContainer(context: Context) {
         SupabaseStaffKeyRepository(SupabaseProvider.client)
     } else {
         InMemoryStaffKeyRepository()
+    }
+
+    /**
+     * Data master pilihan identitas (fakultas / unit kerja / pos satpam).
+     *
+     * Dibaca dari tabel `master_opsi` supaya admin bisa menambah, mengubah, dan
+     * menghapus pilihan tanpa membangun ulang aplikasi. Saat Supabase belum
+     * dikonfigurasi (mode lokal), dipakai daftar bawaan di [MasterOpsiLokal].
+     */
+    val masterOpsiRepository: MasterOpsiRepository = if (SupabaseProvider.isConfigured) {
+        SupabaseMasterOpsiRepository(SupabaseProvider.client)
+    } else {
+        MasterOpsiLokal()
     }
 
     /**

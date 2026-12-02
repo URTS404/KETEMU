@@ -70,6 +70,7 @@ import org.umn.application_ketemu.ui.di.adminAuditViewModelFactory
 import org.umn.application_ketemu.ui.di.adminClaimsViewModelFactory
 import org.umn.application_ketemu.ui.di.adminDashboardViewModelFactory
 import org.umn.application_ketemu.ui.di.adminKeysViewModelFactory
+import org.umn.application_ketemu.ui.di.adminMasterViewModelFactory
 import org.umn.application_ketemu.ui.di.adminModerationViewModelFactory
 import org.umn.application_ketemu.ui.di.staffKeyViewModelFactory
 import org.umn.application_ketemu.ui.di.adminUsersViewModelFactory
@@ -447,7 +448,8 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         onOpenClaims = { navController.navigate(KetemuRoutes.ADMIN_CLAIMS) },
                         onOpenAudit = { navController.navigate(KetemuRoutes.ADMIN_AUDIT) },
                         onOpenUsers = { navController.navigate(KetemuRoutes.ADMIN_USERS) },
-                        onOpenKeys = { navController.navigate(KetemuRoutes.ADMIN_KEYS) }
+                        onOpenKeys = { navController.navigate(KetemuRoutes.ADMIN_KEYS) },
+                        onOpenMaster = { navController.navigate(KetemuRoutes.ADMIN_MASTER) }
                     )
                 }
 
@@ -510,6 +512,21 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         factory = adminUsersViewModelFactory(container)
                     )
                     AdminUsersScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = KetemuRoutes.ADMIN_MASTER,
+                    enterTransition = { pushEnter },
+                    exitTransition = { pushExit },
+                    popEnterTransition = { pushPopEnter },
+                    popExitTransition = { pushPopExit }
+                ) {
+                    val viewModel: org.umn.application_ketemu.ui.feature.admin.AdminMasterViewModel =
+                        viewModel(factory = adminMasterViewModelFactory(container))
+                    org.umn.application_ketemu.ui.feature.admin.AdminMasterScreen(
                         viewModel = viewModel,
                         onBack = { navController.popBackStack() }
                     )
