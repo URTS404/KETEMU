@@ -235,7 +235,7 @@ fun ReportDetailScreen(
  * Konfirmasi hapus laporan milik sendiri.
  *
  * Penghapusan bersifat permanen (baris di server ikut hilang beserta klaim dan
- * pencocokan yang menunjuknya), jadi selalu lewat dialog Ã¢â‚¬â€ bukan sekali tekan.
+ * pencocokan yang menunjuknya), jadi selalu lewat dialog — bukan sekali tekan.
  * Kasus pemakaiannya: salah kirim laporan, atau barang hilang sudah ditemukan
  * sendiri sehingga laporannya tidak perlu dicari lagi.
  */
@@ -490,7 +490,7 @@ private fun DetailContent(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = report.pos?.let { "${it.name} Ã‚Â· ${it.building}" }
+                    text = report.pos?.let { "${it.name} · ${it.building}" }
                         ?: report.lastSeenLocation,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -508,7 +508,7 @@ private fun DetailContent(
             }
 
             Text(
-                text = "Dilaporkan oleh ${report.ownerName} Ã‚Â· " +
+                text = "Dilaporkan oleh ${report.ownerName} · " +
                     RelativeTime.format(report.createdAt),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

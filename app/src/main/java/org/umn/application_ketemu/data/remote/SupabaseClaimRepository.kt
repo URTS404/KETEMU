@@ -132,7 +132,7 @@ class SupabaseClaimRepository(
     /**
      * Membatalkan pengajuan klaim sendiri dengan menghapus barisnya.
      *
-     * RLS (`claims_delete_own_pending`) menolak tanpa galat â€” hanya 0 baris â€”
+     * RLS (`claims_delete_own_pending`) menolak tanpa galat — hanya 0 baris —
      * sehingga hasilnya diperiksa lewat `select(id)` supaya ViewModel tidak
      * mengira klaim sudah batal padahal masih ada di server.
      */
