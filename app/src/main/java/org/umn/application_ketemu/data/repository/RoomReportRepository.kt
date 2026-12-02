@@ -82,8 +82,13 @@ class RoomReportRepository(
     /** Mencegah dua sinkronisasi berjalan bersamaan (mis. timer + jaringan pulih). */
     private val kunciSinkron = Mutex()
 
-    /** Penjaga agar perbaikan foto lama tidak diulang terus-menerus tiap sinkron. */
-    private var sudahPerbaikiFoto = false
+    /**
+     * Waktu percobaan terakhir mengunggah foto lama. Sebelumnya penjaganya
+     * boolean "sekali per proses", sehingga satu kegagalan (mis. saat offline)
+     * membuat foto tidak pernah dicoba lagi sampai aplikasi dibuka ulang.
+     * Sekarang dicoba lagi setiap [JEDA_PERBAIKAN_FOTO_MS].
+     */
+    private var percobaanFotoTerakhir = 0L
 
     init {
         scope.launch {
@@ -386,10 +391,13 @@ class RoomReportRepository(
             }
             runCatching { dorongAntrean() }
                 .onFailure { Log.e(TAG, "dorong antrean gagal: ${it.message}") }
-            runCatching { tarikDariServer() }
-                .onFailure { Log.e(TAG, "tarik laporan gagal: ${it.message}") }
+            // Unggah foto HARUS sebelum tarik: tarikDariServer menimpa cache lokal
+            // dengan isi server (yang mungkin photo_url-nya masih NULL), sehingga
+            // URI berkas lokal yang masih perlu diunggah bisa hilang.
             runCatching { perbaikiFotoLokal() }
                 .onFailure { Log.e(TAG, "perbaiki foto lokal gagal: ${it.message}") }
+            runCatching { tarikDariServer() }
+                .onFailure { Log.e(TAG, "tarik laporan gagal: ${it.message}") }
         }
     }
 
@@ -400,18 +408,19 @@ class RoomReportRepository(
      * berisi `content://`/`file://`. URI itu hanya hidup di perangkat pembuatnya,
      * sehingga pengguna lain (dan pengguna itu sendiri setelah cache dibersihkan)
      * melihat "Foto belum tersedia". Perbaikan hanya mungkin dilakukan oleh
-     * pemilik di perangkat yang masih bisa membaca berkasnya, jadi dijalankan
-     * sekali setiap aplikasi dibuka dan berhenti setelah satu putaran.
+     * pemilik di perangkat yang masih bisa membaca berkasnya, jadi dicoba ulang
+     * berkala (lihat [percobaanFotoTerakhir]) — bukan sekali per proses.
      */
     private suspend fun perbaikiFotoLokal(): Int {
-        val unggah = unggahFoto ?: return 0
-        if (sudahPerbaikiFoto) return 0
+        if (unggahFoto == null) return 0
+        val sekarang = System.currentTimeMillis()
+        if (sekarang - percobaanFotoTerakhir < JEDA_PERBAIKAN_FOTO_MS) return 0
+        percobaanFotoTerakhir = sekarang
 
         val pengguna = runCatching { client.auth.currentUserOrNull()?.id }.getOrNull()
         if (pengguna == null) return 0
 
         val baris = laporan.fotoLokalMilik(pengguna)
-        sudahPerbaikiFoto = true
         if (baris.isEmpty()) {
             Log.d(TAG, "perbaikiFoto: tidak ada foto lokal yang perlu diunggah")
             return 0
@@ -419,26 +428,60 @@ class RoomReportRepository(
 
         var berhasil = 0
         for (entri in baris) {
-            val uri = entri.photoUri ?: continue
-            val url = runCatching { unggah(uri) }
-                .onFailure { Log.w(TAG, "perbaikiFoto: ${entri.id} tidak bisa dibaca: ${it.message}") }
-                .getOrNull() ?: continue
-
-            runCatching {
-                client.postgrest.from(TABLE).update({ set("photo_url", url) }) {
-                    filter { eq("id", entri.id) }
-                }
-            }.onFailure {
-                Log.w(TAG, "perbaikiFoto: gagal menyimpan ${entri.id}: ${it.message}")
-                continue
-            }
-
-            runCatching { laporan.upsert(entri.copy(photoUri = url)) }
-            berhasil++
+            // Lewati laporan yang CREATE-nya masih mengantre: saat dikirim,
+            // kirim() sudah mengunggah fotonya sendiri sehingga tidak ada
+            // baris di server yang perlu diperbarui sekarang.
+            if (antrean.countFor(entri.id) > 0) continue
+            if (unggahDanSimpan(entri)) berhasil++
         }
 
         Log.d(TAG, "perbaikiFoto: $berhasil dari ${baris.size} foto lokal diunggah ulang")
         return berhasil
+    }
+
+    /**
+     * Mengunggah satu foto lokal laporan lalu menyimpan URL-nya ke **server** dan
+     * ke cache Room, supaya pemilik sendiri juga langsung melihat fotonya.
+     *
+     * Mengembalikan `true` bila URL berhasil disimpan di kedua sisi. Semua
+     * kegagalan ditelan (dicatat di log) — laporan tetap utuh tanpa foto,
+     * tidak boleh ada satu foto yang menggagalkan sinkronisasi laporan.
+     */
+    private suspend fun unggahDanSimpan(entri: ReportEntity): Boolean {
+        val url = unggahSaja(entri) ?: return false
+
+        val tersimpanDiServer = runCatching {
+            client.postgrest.from(TABLE).update({ set("photo_url", url) }) {
+                filter { eq("id", entri.id) }
+            }
+        }.onFailure {
+            Log.w(TAG, "simpan photo_url ${entri.id} gagal: ${it.message}")
+        }.isSuccess
+        return tersimpanDiServer
+    }
+
+    /**
+     * Mengunggah foto lokal satu laporan dan menyimpan URL hasilnya di cache
+     * Room saja (tanpa menyentuh server).
+     *
+     * Dipakai saat CREATE sedang dikirim: barisnya belum ada di server, jadi
+     * yang perlu diperbarui baru cache lokal — URL itu langsung ikut di payload
+     * INSERT sehingga pengguna lain menerima alamat yang bisa dibuka.
+     */
+    private suspend fun unggahSaja(entri: ReportEntity): String? {
+        val unggah = unggahFoto ?: return null
+        val uri = entri.photoUri?.takeIf { FotoLaporan.perluUnggah(it) } ?: return null
+
+        val url = runCatching { unggah(uri) }
+            .onFailure { Log.w(TAG, "unggahFoto ${entri.id} gagal: ${it.message}") }
+            .getOrNull()
+            ?.let { FotoLaporan.urlSiapKirim(it) }
+            ?: return null
+
+        runCatching { laporan.upsert(entri.copy(photoUri = url)) }
+            .onFailure { Log.w(TAG, "cache photo_url ${entri.id} gagal: ${it.message}") }
+        Log.d(TAG, "foto ${entri.id} terunggah sebelum dikirim")
+        return url
     }
 
     /**
@@ -448,7 +491,7 @@ class RoomReportRepository(
      * Mengembalikan jumlah foto yang berhasil diunggah.
      */
     suspend fun perbaikiFotoLokalSekarang(): Int {
-        sudahPerbaikiFoto = false
+        percobaanFotoTerakhir = 0
         return runCatching { perbaikiFotoLokal() }.getOrDefault(0)
     }
 
@@ -479,8 +522,14 @@ class RoomReportRepository(
     private suspend fun kirim(entri: OutboxEntity) {
         when (OutboxKind.valueOf(entri.kind)) {
             OutboxKind.CREATE_REPORT -> {
-                val isi = json.decodeFromString(LaporanPayload.serializer(), entri.payload)
-                client.postgrest.from(TABLE).insert(isi)
+                val mentah = json.decodeFromString(LaporanPayload.serializer(), entri.payload)
+                // Foto laporan offline masih berupa berkas di perangkat ini.
+                // Unggah dulu supaya yang masuk ke server adalah URL yang bisa
+                // dibuka semua pengguna; bila gagal, laporan tetap dikirim tanpa
+                // foto (bukan dengan URI lokal) dan perbaikiFotoLokal() menyusul.
+                val urlFoto = mentah.photoUrl
+                    ?: laporan.findById(entri.reportId)?.let { unggahSaja(it) }
+                client.postgrest.from(TABLE).insert(mentah.copy(photoUrl = urlFoto))
             }
 
             OutboxKind.UPDATE_STATUS -> {
@@ -554,6 +603,14 @@ class RoomReportRepository(
         const val TABLE = "reports"
         const val REFRESH_INTERVAL_MS = 20_000L
 
+        /**
+         * Jarak antarpercobaan mengunggah foto lokal yang gagal sebelumnya.
+         * Cukup jarang agar tidak membanjiri jaringan, cukup sering agar foto
+         * yang sempat gagal (mis. sinyal hilang saat unggah) tetap tersusul
+         * tanpa pengguna perlu membuka ulang aplikasi.
+         */
+        const val JEDA_PERBAIKAN_FOTO_MS = 5 * 60_000L
+
         /** Panjang sidik foto MobileNetV3; harus sama dengan kolom vector(1024). */
         const val DIMENSI_VEKTOR = 1024
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -564,7 +621,7 @@ class RoomReportRepository(
 
 /** Isi tabel `reports` saat membuat laporan baru (nama kolom snake_case). */
 @Serializable
-private data class LaporanPayload(
+internal data class LaporanPayload(
     val id: String,
     @kotlinx.serialization.SerialName("owner_id") val ownerId: String,
     val type: String,
@@ -586,7 +643,9 @@ private data class LaporanPayload(
             title = report.title,
             description = report.description,
             categoryId = report.category.name,
-            photoUrl = report.photoUri,
+            // URI lokal (file://, content://) TIDAK boleh naik ke server: hanya
+            // pembuatnya yang bisa membukanya. Unggahan ditangani lapisan repositori.
+            photoUrl = FotoLaporan.urlSiapKirim(report.photoUri),
             lastSeenLocation = report.lastSeenLocation,
             latitude = report.coordinates?.latitude,
             longitude = report.coordinates?.longitude,
