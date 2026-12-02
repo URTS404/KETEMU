@@ -40,7 +40,8 @@ object DummyData {
         nimNidn = "00000012345",
         phone = "0812-0000-1111",
         role = UserRole.USER,
-        isVerified = true
+        isVerified = true,
+        studyProgram = "Teknik Informatika"
     )
 
     val staff: UserProfile = UserProfile(

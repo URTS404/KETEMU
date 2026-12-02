@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Warna latar ikon adaptif.
-  Dipakai PUTIH agar sesuai dengan kanvas asli logo Ketemu. Latar Teal tidak
-  dipakai karena logo sendiri memuat warna Teal (mark-nya jadi menyatu/hilang).
+  Warna latar ikon adaptif KETEMU.
+  Memakai tealSoft (#E7F6F8) dari palet merek: badan maskot yang putih tetap
+  terpisah jelas dari latar, tanpa terasa "kosong" seperti pada putih murni.
 -->
 <resources>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="ic_launcher_background">#E7F6F8</color>
 </resources>
 

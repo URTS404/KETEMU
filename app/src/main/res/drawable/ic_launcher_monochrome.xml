@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Varian monokrom ikon adaptif (Android 13+ "tema dinamis").
+  Sistem hanya memakai bentuk/alpha-nya, jadi yang digambar adalah siluet tebal
+  maskot (badan pin + cincin lensa) agar tetap terbaca saat diwarnai satu warna.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:scaleX="0.55"
+        android:scaleY="0.55"
+        android:translateX="26.5"
+        android:translateY="24.3">
+
+        <!-- Badan pin -->
+        <path
+            android:fillColor="#000000"
+            android:pathData="M28,24H35L39,18H61L65,24H74C79.5,24 84,28.5 84,34V52C84,71 67,86 52,96C37,86 20,71 20,52V34C20,28.5 24.5,24 28,24Z" />
+
+        <!-- Cincin lensa dilubangi (evenOdd) supaya bentuk kamera masih terbaca -->
+        <path
+            android:fillColor="#000000"
+            android:fillType="evenOdd"
+            android:pathData="M33.5,49a18.5,18.5 0 1,0 37,0a18.5,18.5 0 1,0 -37,0z M40,49a12,12 0 1,0 24,0a12,12 0 1,0 -24,0z" />
+
+        <!-- Gagang kaca pembesar -->
+        <group
+            android:pivotX="29"
+            android:pivotY="82"
+            android:rotation="42">
+            <path
+                android:fillColor="#000000"
+                android:pathData="M23.5,68h11a5.5,5.5 0 0 1 5.5,5.5v15a5.5,5.5 0 0 1 -5.5,5.5h-11a5.5,5.5 0 0 1 -5.5,-5.5v-15a5.5,5.5 0 0 1 5.5,-5.5z" />
+        </group>
+    </group>
+</vector>

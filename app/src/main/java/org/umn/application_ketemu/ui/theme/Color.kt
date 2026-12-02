@@ -5,69 +5,81 @@ import androidx.compose.ui.graphics.Color
 /*
  * ============================================================================
  *  Design tokens warna "Ketemu"
- *  Sumber: ekstraksi palet dari logo resmi (Gambar_Ketemu.jpeg)
- *    - Warna dominan 1 (Teal / Cyan-Green) : #158A90
- *    - Warna dominan 2 (Orange / CTA)      : #F89830
- *  Keduanya identik dengan arahan PRD:
- *    "Teal/Cyan-Green sebagai warna dominan identitas/Trust dan Orange
- *     sebagai Accent color untuk tombol Call to Action"
+ *
+ *  Sumber: purwarupa interaktif KETEMU (Purwarupa Interaktif KETEMU.html).
+ *  Paletnya sama dengan logo, hanya per nilai hex disamakan dengan purwarupa
+ *  agar hasil Compose identik dengan desain yang disetujui:
+ *    - Teal Kepercayaan : #1D8A99 (utama), #156E7A (tekanan), #26A6B5 (terang)
+ *    - Oranye-Gold Hangat: #F7941D (aksi), #DF7D0A (tekanan), #FDB813 (gold)
+ *    - Latar lembut      : #E7F6F8 (tealSoft), #FFF6E6 (orangeSoft), #F6FAFB
  * ============================================================================
  */
 
-/** Teal utama pada logo. Dipakai untuk ilustrasi & aksen brand. */
-val BrandTeal = Color(0xFF158A90)
+/** Teal utama (identitas/trust). */
+val BrandTeal = Color(0xFF1D8A99)
 
-/**
- * Teal yang digelapkan sedikit dari logo agar teks putih di atasnya
- * lolos kontras WCAG AA (>= 4.5:1) — penting karena pengguna aplikasi
- * mencakup dosen senior (PRD: usia 18-60 tahun).
- */
-val BrandTealDark = Color(0xFF0E7C82)
+/** Teal lebih pekat — dipakai untuk teks/ikon di atas latar terang, dan tombol utama. */
+val BrandTealDark = Color(0xFF156E7A)
 
-/** Teal terang untuk dark theme (MD3 memakai tone lebih terang di tema gelap). */
-val BrandTealLight = Color(0xFF51D6DD)
+/** Teal terang untuk gradien dan dark theme. */
+val BrandTealLight = Color(0xFF26A6B5)
 
-/** Orange aksen dari logo: HANYA untuk aksi utama (Lapor / Klaim / Serahkan). */
-val BrandOrange = Color(0xFFF89830)
+/** Teal sangat pekat (dipakai gradien header pada purwarupa). */
+val BrandTealDeep = Color(0xFF134E57)
 
-/** Orange terang untuk dark theme. */
-val BrandOrangeLight = Color(0xFFFFB868)
+/** Orange aksen: HANYA untuk aksi utama (Lapor / Klaim / Serahkan). */
+val BrandOrange = Color(0xFFF7941D)
+
+/** Orange tekanan / gradien bawah. */
+val BrandOrangeDark = Color(0xFFDF7D0A)
+
+/** Gold hangat untuk badge poin dan aksen gradien. */
+val BrandGold = Color(0xFFFDB813)
+
+/** Latar lembut bernuansa teal (chip aktif, kartu info). */
+val BrandTealSoft = Color(0xFFE7F6F8)
+
+/** Latar lembut bernuansa orange (badge poin, peringatan lembut). */
+val BrandOrangeSoft = Color(0xFFFFF6E6)
+
+/** Latar aplikasi (purwarupa: #F6FAFB). */
+val BrandCanvas = Color(0xFFF6FAFB)
 
 // ===================== LIGHT SCHEME =====================
 val LightPrimary = BrandTealDark
 val LightOnPrimary = Color(0xFFFFFFFF)
-val LightPrimaryContainer = Color(0xFFA6EEF3)
-val LightOnPrimaryContainer = Color(0xFF00201F)
+val LightPrimaryContainer = BrandTealSoft
+val LightOnPrimaryContainer = BrandTealDeep
 
-val LightSecondary = Color(0xFF4A6365)
+val LightSecondary = BrandTeal
 val LightOnSecondary = Color(0xFFFFFFFF)
-val LightSecondaryContainer = Color(0xFFCCE8EA)
-val LightOnSecondaryContainer = Color(0xFF051F21)
+val LightSecondaryContainer = BrandTealSoft
+val LightOnSecondaryContainer = BrandTealDeep
 
 val LightTertiary = BrandOrange
-val LightOnTertiary = Color(0xFF3B1B00)
-val LightTertiaryContainer = Color(0xFFFFDDB6)
-val LightOnTertiaryContainer = Color(0xFF2B1700)
+val LightOnTertiary = Color(0xFFFFFFFF)
+val LightTertiaryContainer = BrandOrangeSoft
+val LightOnTertiaryContainer = Color(0xFF5A3200)
 
 val LightError = Color(0xFFBA1A1A)
 val LightOnError = Color(0xFFFFFFFF)
 val LightErrorContainer = Color(0xFFFFDAD6)
 val LightOnErrorContainer = Color(0xFF410002)
 
-val LightBackground = Color(0xFFF4FBFA)
-val LightOnBackground = Color(0xFF161D1D)
-val LightSurface = Color(0xFFF4FBFA)
-val LightOnSurface = Color(0xFF161D1D)
-val LightSurfaceVariant = Color(0xFFDAE4E4)
-val LightOnSurfaceVariant = Color(0xFF3F4949)
-val LightSurfaceContainer = Color(0xFFE8F0EF)
-val LightSurfaceContainerHigh = Color(0xFFE2EBEA)
-val LightSurfaceContainerHighest = Color(0xFFDCE5E4)
-val LightOutline = Color(0xFF6F7979)
-val LightOutlineVariant = Color(0xFFBEC8C8)
+val LightBackground = BrandCanvas
+val LightOnBackground = Color(0xFF0F1B1D)
+val LightSurface = Color(0xFFFFFFFF)
+val LightOnSurface = Color(0xFF0F1B1D)
+val LightSurfaceVariant = Color(0xFFDCEBEE)
+val LightOnSurfaceVariant = Color(0xFF3F4B4D)
+val LightSurfaceContainer = Color(0xFFEEF7F8)
+val LightSurfaceContainerHigh = Color(0xFFE7F1F3)
+val LightSurfaceContainerHighest = Color(0xFFE1ECEE)
+val LightOutline = Color(0xFFB4C7CB)
+val LightOutlineVariant = Color(0xFFD6E3E6)
 
 // ===================== DARK SCHEME =====================
-val DarkPrimary = BrandTealLight
+val DarkPrimary = Color(0xFF7FD3DE)
 val DarkOnPrimary = Color(0xFF00363A)
 val DarkPrimaryContainer = Color(0xFF00565B)
 val DarkOnPrimaryContainer = Color(0xFFA6EEF3)
@@ -77,7 +89,7 @@ val DarkOnSecondary = Color(0xFF1B3436)
 val DarkSecondaryContainer = Color(0xFF324B4D)
 val DarkOnSecondaryContainer = Color(0xFFCCE8EA)
 
-val DarkTertiary = BrandOrangeLight
+val DarkTertiary = Color(0xFFFFB868)
 val DarkOnTertiary = Color(0xFF452B00)
 val DarkTertiaryContainer = Color(0xFF5E3C00)
 val DarkOnTertiaryContainer = Color(0xFFFFDDB6)
@@ -89,7 +101,7 @@ val DarkOnErrorContainer = Color(0xFFFFDAD6)
 
 val DarkBackground = Color(0xFF0E1515)
 val DarkOnBackground = Color(0xFFDEE4E3)
-val DarkSurface = Color(0xFF0E1515)
+val DarkSurface = Color(0xFF121B1C)
 val DarkOnSurface = Color(0xFFDEE4E3)
 val DarkSurfaceVariant = Color(0xFF3F4949)
 val DarkOnSurfaceVariant = Color(0xFFBEC8C8)
@@ -118,16 +130,13 @@ val StatusDoneLight = Color(0xFF1B5E20)
 val StatusDoneDark = Color(0xFF6FCB74)
 
 val StatusPendingSyncLight = Color(0xFFB35C00)
-val StatusPendingSyncDark = BrandOrangeLight
+val StatusPendingSyncDark = Color(0xFFFFB868)
 
 /*
  * ===================== TONE PANEL ADMIN =====================
  * Kartu ringkasan dashboard admin memakai latar pastel dengan teks/ikon
  * bernada pekat dari keluarga warna yang sama. Tujuannya: empat kartu angka
  * tetap mudah dibedakan tanpa keluar dari palet brand (teal + orange).
- *
- * Setiap tone disimpan sebagai pasangan container (latar) + content
- * (teks & ikon) untuk tema terang dan gelap, mengikuti konvensi MD3.
  */
 val AdminToneMintContainerLight = Color(0xFFDDF3E9)
 val AdminToneMintContentLight = Color(0xFF0F5138)
@@ -154,10 +163,16 @@ val AdminToneVioletContentLight = Color(0xFF3F2E75)
 val AdminToneVioletContainerDark = Color(0xFF262038)
 val AdminToneVioletContentDark = Color(0xFFD9CDF7)
 
-/**
- * Latar kartu panel admin. Sengaja lebih terang dari [LightBackground]
- * (#F4FBFA) supaya daftar menu dan kartu informasi tetap terpisah jelas
- * dari latar layar, seperti pada referensi desain.
- */
+/** Latar kartu panel admin (lebih putih dari latar layar). */
 val AdminCardLight = Color(0xFFFFFFFF)
 val AdminCardDark = Color(0xFF131B1B)
+
+/*
+ * ===================== GRADIEN PURWARUPA =====================
+ * Dipakai tombol hero pada Beranda: "Saya Kehilangan" (gold→orange) dan
+ * "Saya Menemukan" (cyan→teal). Disimpan sebagai daftar agar urutan warna
+ * konsisten di seluruh aplikasi.
+ */
+val GradienKehilangan = listOf(Color(0xFFFDB813), BrandOrange, BrandOrangeDark)
+val GradienMenemukan = listOf(BrandTealLight, BrandTeal, BrandTealDark)
+val GradienAutoMatch = listOf(BrandTealDeep, BrandTeal, BrandTealLight)

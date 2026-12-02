@@ -14,16 +14,21 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.InputChip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import org.umn.application_ketemu.domain.model.HasilCariFoto
@@ -41,17 +46,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -99,14 +103,20 @@ import org.umn.application_ketemu.ui.components.InitialsAvatar
 import org.umn.application_ketemu.ui.components.LoadingSkeletonList
 import org.umn.application_ketemu.ui.components.ReportPhotoCard
 import org.umn.application_ketemu.ui.components.label
+import org.umn.application_ketemu.ui.theme.BrandOrange
+import org.umn.application_ketemu.ui.theme.BrandTeal
+import org.umn.application_ketemu.ui.theme.BrandTealDeep
+import org.umn.application_ketemu.ui.theme.BrandTealSoft
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Warna merek KETEMU: hijau tua (teks/aksi), hijau muda (latar terpilih), oranye (perlu perhatian). */
-private val HijauTua = Color(0xFF0E6B5C)
-private val HijauMuda = Color(0xFFCDE9E1)
-private val Oranye = Color(0xFFF2A03D)
+/*
+ * Warna aksi layar ini tidak lagi berupa konstanta lokal. Semuanya diambil dari
+ * palet merek yang sama dengan tema — teal #1D8A99/#156E7A dan orange #F7941D —
+ * lewat MaterialTheme.colorScheme, sehingga Beranda otomatis ikut berubah saat
+ * palet disesuaikan dan skema gelap tetap terbaca.
+ */
 
 /**
  * Layar Beranda (Home Feed).
@@ -123,7 +133,7 @@ private val Oranye = Color(0xFFF2A03D)
 fun HomeScreen(
     viewModel: HomeViewModel,
     onReportClick: (String) -> Unit,
-    onCreateReportClick: () -> Unit,
+    onCreateReportClick: (ItemType) -> Unit,
     onOpenNotifications: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -132,9 +142,16 @@ fun HomeScreen(
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val unreadNotifications by viewModel.unreadNotificationCount.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val jumlahTemuan by viewModel.jumlahTemuan.collectAsStateWithLifecycle()
+    val jumlahHilang by viewModel.jumlahHilang.collectAsStateWithLifecycle()
+    val gedungTersedia by viewModel.gedungTersedia.collectAsStateWithLifecycle()
+    val kecocokan by viewModel.kecocokanOtomatis.collectAsStateWithLifecycle()
 
     var query by rememberSaveable { mutableStateOf("") }
-    var filter by remember { mutableStateOf(FilterBeranda()) }
+
+    // Purwarupa membuka Beranda pada tab "Barang Ditemukan"; filter tetap bisa
+    // diubah ke "Barang Hilang" lewat sakelar di bawah tombol aksi.
+    var filter by remember { mutableStateOf(FilterBeranda(type = ItemType.FOUND)) }
 
     val sedangMencariFoto by viewModel.sedangMencariFoto.collectAsStateWithLifecycle()
     val hasilCariFoto by viewModel.hasilCariFoto.collectAsStateWithLifecycle()
@@ -162,39 +179,11 @@ fun HomeScreen(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(R.drawable.ketemu_logo),
-                            contentDescription = null,
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.home_title),
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                ),
-                actions = {
-                    NotificationButton(
-                        count = unreadNotifications,
-                        onClick = onOpenNotifications
-                    )
-                }
-            )
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                text = { Text(stringResource(R.string.action_report_lost)) },
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                onClick = onCreateReportClick,
-                containerColor = MaterialTheme.colorScheme.tertiary,
-                contentColor = MaterialTheme.colorScheme.onTertiary
+            BerandaHeader(
+                namaPengguna = user.fullName,
+                keteranganPengguna = user.keteranganIdentitas(),
+                unreadNotifications = unreadNotifications,
+                onOpenNotifications = onOpenNotifications
             )
         }
     ) { innerPadding ->
@@ -206,52 +195,66 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            LazyVerticalGrid(
-                // Adaptive, bukan Fixed(2): di HP sempit (<=360dp) dua kolom
-                // membuat kartu terlalu sempit sehingga judul terpotong, jadi
-                // grid otomatis turun ke satu kolom; tablet justru dapat lebih
-                // dari dua kolom.
-                columns = GridCells.Adaptive(minSize = 160.dp),
+            LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = 20.dp,
-                    end = 20.dp,
-                    top = 16.dp,
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 12.dp,
                     bottom = 104.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Bagian atas (sapaan, pengumuman, pencarian) membentang penuh
-                // selebar layar; daftar barang di bawahnya disusun 2 kolom.
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    HomeGreetingCard(userName = user.fullName, stats = stats)
+                // Urutan mengikuti purwarupa: auto-match, dua CTA, tab, filter,
+                // lalu umpan kartu laporan satu kolom.
+                item(key = "auto_match") {
+                    AutoMatchBanner(
+                        kecocokan = kecocokan,
+                        onLihat = onReportClick
+                    )
                 }
 
-                item(span = { GridItemSpan(maxLineSpan) }) { AnnouncementCard() }
+                item(key = "hero") {
+                    HeroActions(
+                        onLaporHilang = { onCreateReportClick(ItemType.LOST) },
+                        onLaporTemuan = { onCreateReportClick(ItemType.FOUND) }
+                    )
+                }
 
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    SearchAndFilterBar(
+                item(key = "tabs") {
+                    TipeTabs(
+                        aktif = filter.type,
+                        jumlahTemuan = jumlahTemuan,
+                        jumlahHilang = jumlahHilang,
+                        onPilih = { jenis -> filter = filter.copy(type = jenis) }
+                    )
+                }
+
+                item(key = "filter") {
+                    FilterRingkas(
                         query = query,
                         onQueryChange = { query = it },
                         filter = filter,
                         onFilterChange = { filter = it },
-                        onResetFilter = { filter = FilterBeranda() },
+                        gedungTersedia = gedungTersedia,
                         posTersedia = posTersedia,
                         onCariFotoClick = {
                             pilihFoto.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                             )
-                        }
+                        },
+                        // Reset mengembalikan filter lanjutan, tetapi tab jenis
+                        // yang sedang dipilih tetap dipertahankan.
+                        onResetFilter = { filter = FilterBeranda(type = filter.type) }
                     )
                 }
 
                 when (val state = uiState) {
-                    UiState.Loading -> item(span = { GridItemSpan(maxLineSpan) }) {
+                    UiState.Loading -> item(key = "loading") {
                         LoadingSkeletonList()
                     }
 
-                    UiState.Empty -> item(span = { GridItemSpan(maxLineSpan) }) {
+                    UiState.Empty -> item(key = "empty") {
                         EmptyState(
                             title = stringResource(
                                 if (isFiltering) R.string.empty_search_title
@@ -265,14 +268,16 @@ fun HomeScreen(
                             actionLabel = if (isFiltering) null else stringResource(
                                 R.string.action_report_lost
                             ),
-                            onAction = if (isFiltering) null else onCreateReportClick,
+                            onAction = if (isFiltering) null else {
+                                { onCreateReportClick(ItemType.LOST) }
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(280.dp)
                         )
                     }
 
-                    is UiState.Error -> item(span = { GridItemSpan(maxLineSpan) }) {
+                    is UiState.Error -> item(key = "error") {
                         EmptyState(
                             title = stringResource(R.string.error_generic_title),
                             description = stringResource(R.string.error_generic_desc),
@@ -299,10 +304,10 @@ fun HomeScreen(
                                     tween(260, delayMillis = delayMillis)
                                 ) { it / 5 }
                         ) {
-                            ReportPhotoCard(
+                            BerandaReportCard(
                                 report = report,
-                                onClick = { onReportClick(report.id) },
-                                compact = true
+                                currentUserId = user.id,
+                                onClick = { onReportClick(report.id) }
                             )
                         }
                     }
@@ -473,16 +478,22 @@ private fun HasilFotoCard(
     }
 }
 
+/**
+ * Bar filter ringkas ala purwarupa: dropdown gedung, kotak pencarian (termasuk
+ * cari-dengan-foto), chip kategori yang bisa digeser mendatar, lalu ringkasan
+ * filter lanjutan yang masih aktif.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SearchAndFilterBar(
+private fun FilterRingkas(
     query: String,
     onQueryChange: (String) -> Unit,
     filter: FilterBeranda,
     onFilterChange: (FilterBeranda) -> Unit,
-    onResetFilter: () -> Unit,
+    gedungTersedia: List<String>,
     posTersedia: List<String>,
-    onCariFotoClick: () -> Unit
+    onCariFotoClick: () -> Unit,
+    onResetFilter: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
@@ -490,24 +501,11 @@ private fun SearchAndFilterBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                shape = MaterialTheme.shapes.small,
-                placeholder = { Text(stringResource(R.string.home_search_hint)) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                // Ikon di kanan kotak pencarian: buka galeri lalu bandingkan fotonya
-                // dengan laporan temuan berfoto (fitur "Lens").
-                trailingIcon = {
-                    IconButton(onClick = onCariFotoClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_cari_foto),
-                            contentDescription = stringResource(R.string.home_search_photo)
-                        )
-                    }
-                }
+            GedungDropdown(
+                gedung = filter.gedung,
+                pilihan = gedungTersedia,
+                onPilih = { gedung -> onFilterChange(filter.copy(gedung = gedung)) },
+                modifier = Modifier.weight(1f)
             )
 
             FilterBox(
@@ -517,43 +515,72 @@ private fun SearchAndFilterBar(
             )
         }
 
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            shape = MaterialTheme.shapes.small,
+            placeholder = { Text(stringResource(R.string.home_search_hint)) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            // Ikon di kanan kotak pencarian: buka galeri lalu bandingkan fotonya
+            // dengan laporan temuan berfoto (fitur "Lens").
+            trailingIcon = {
+                IconButton(onClick = onCariFotoClick) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_cari_foto),
+                        contentDescription = stringResource(R.string.home_search_photo)
+                    )
+                }
+            }
+        )
+
+        // Chip kategori digeser mendatar agar tidak memakan tinggi layar.
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = PaddingValues(end = 4.dp)
+        ) {
+            item(key = "kategori_semua") {
+                KategoriChip(
+                    label = stringResource(R.string.filter_semua),
+                    terpilih = filter.kategori.isEmpty(),
+                    onClick = { onFilterChange(filter.copy(kategori = emptySet())) }
+                )
+            }
+            items(ReportCategory.entries, key = { it.name }) { kategori ->
+                val terpilih = filter.kategori == setOf(kategori)
+                KategoriChip(
+                    label = kategoriLabel(kategori),
+                    terpilih = terpilih,
+                    onClick = {
+                        onFilterChange(
+                            filter.copy(
+                                kategori = if (terpilih) emptySet() else setOf(kategori)
+                            )
+                        )
+                    }
+                )
+            }
+        }
+
         // Ringkasan filter aktif: bisa dilepas satu per satu tanpa membuka sheet.
-        if (!filter.kosong) {
+        // Tab jenis tidak dihitung di sini karena sudah terlihat pada sakelar tab.
+        val adaFilterLanjutan = filter.kategori.isNotEmpty() ||
+            filter.status != null ||
+            filter.pos != null ||
+            filter.gedung != null ||
+            filter.waktu != RentangWaktu.SEMUA ||
+            filter.urutan != Urutan.TERBARU
+        if (adaFilterLanjutan) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                filter.type?.let { jenis ->
-                    InputChip(
-                        selected = true,
-                        onClick = { onFilterChange(filter.copy(type = null)) },
-                        label = {
-                            Text(
-                                if (jenis == ItemType.LOST) {
-                                    stringResource(R.string.filter_jenis_hilang)
-                                } else {
-                                    stringResource(R.string.filter_jenis_temuan)
-                                }
-                            )
-                        },
-                        trailingIcon = { Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                        colors = chipOranye()
-                    )
-                }
                 filter.status?.let { status ->
                     InputChip(
                         selected = true,
                         onClick = { onFilterChange(filter.copy(status = null)) },
                         label = { Text(statusLabel(status)) },
-                        trailingIcon = { Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                        colors = chipHijau()
-                    )
-                }
-                filter.kategori.forEach { kategori ->
-                    InputChip(
-                        selected = true,
-                        onClick = { onFilterChange(filter.copy(kategori = filter.kategori - kategori)) },
-                        label = { Text(kategoriLabel(kategori)) },
                         trailingIcon = { Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp)) },
                         colors = chipHijau()
                     )
@@ -594,7 +621,7 @@ private fun SearchAndFilterBar(
                 Text(
                     text = stringResource(R.string.filter_reset_semua),
                     style = MaterialTheme.typography.labelLarge,
-                    color = HijauTua,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .clickable(onClick = onResetFilter)
                         .padding(vertical = 8.dp, horizontal = 4.dp)
@@ -603,6 +630,113 @@ private fun SearchAndFilterBar(
         }
     }
 }
+
+/**
+ * Dropdown gedung/area. Pilihannya berasal dari lokasi laporan yang ada
+ * ([org.umn.application_ketemu.ui.feature.home.HomeViewModel.gedungTersedia]),
+ * jadi tidak pernah menawarkan gedung kosong.
+ */
+@Composable
+private fun GedungDropdown(
+    gedung: String?,
+    pilihan: List<String>,
+    onPilih: (String?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var terbuka by remember { mutableStateOf(false) }
+    val shape = MaterialTheme.shapes.small
+
+    Box(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, BrandTeal.copy(alpha = 0.25f), shape)
+                .clickable(enabled = pilihan.isNotEmpty()) { terbuka = true }
+                .padding(horizontal = 10.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Place,
+                contentDescription = null,
+                tint = BrandOrange,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = gedung ?: stringResource(R.string.home_filter_building_all),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (gedung == null) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.Default.KeyboardArrowDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+
+        DropdownMenu(
+            expanded = terbuka,
+            onDismissRequest = { terbuka = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.home_filter_building_all)) },
+                onClick = {
+                    onPilih(null)
+                    terbuka = false
+                }
+            )
+            pilihan.forEach { nama ->
+                DropdownMenuItem(
+                    text = { Text(nama) },
+                    onClick = {
+                        onPilih(nama)
+                        terbuka = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+/** Chip kategori pada baris mendatar; terpilih = teal penuh. */
+@Composable
+private fun KategoriChip(
+    label: String,
+    terpilih: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .clip(MaterialTheme.shapes.small)
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.small,
+        color = if (terpilih) BrandTeal else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (terpilih) BrandTeal else BrandTeal.copy(alpha = 0.25f)
+        )
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = if (terpilih) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+    }
+}
+
 
 /** Kotak filter di samping kotak pencarian, dengan badge jumlah filter aktif. */
 @Composable
@@ -619,8 +753,10 @@ private fun FilterBox(
     Surface(
         modifier = Modifier.size(56.dp),
         shape = MaterialTheme.shapes.small,
-        color = if (aktif > 0) HijauMuda else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = if (aktif > 0) HijauTua else MaterialTheme.colorScheme.onSurfaceVariant
+        color = if (aktif > 0) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = if (aktif > 0) MaterialTheme.colorScheme.onPrimaryContainer
+        else MaterialTheme.colorScheme.onSurfaceVariant
     ) {
         // Surface di atas tidak dipakai sebagai pemicu: sentuhan ditangani Box
         // di dalamnya supaya badge dan ikon tidak memecah area klik.
@@ -642,13 +778,13 @@ private fun FilterBox(
                         .padding(6.dp)
                         .size(18.dp)
                         .clip(CircleShape)
-                        .background(Oranye),
+                        .background(MaterialTheme.colorScheme.tertiary),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = aktif.toString(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onTertiary
                     )
                 }
             }
@@ -695,13 +831,13 @@ private fun FilterSheet(
                 Text(
                     text = stringResource(R.string.home_filter_title),
                     style = MaterialTheme.typography.titleLarge,
-                    color = HijauTua,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = stringResource(R.string.filter_reset_semua),
                     style = MaterialTheme.typography.labelLarge,
-                    color = Oranye,
+                    color = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier
                         .clickable { draf = FilterBeranda() }
                         .padding(4.dp)
@@ -820,7 +956,7 @@ private fun FilterSheet(
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = MaterialTheme.shapes.small,
-                colors = ButtonDefaults.buttonColors(containerColor = HijauTua)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text(
                     text = if (jumlahHasil > 0) {
@@ -838,15 +974,15 @@ private fun FilterSheet(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun chipHijau() = FilterChipDefaults.filterChipColors(
-    selectedContainerColor = HijauMuda,
-    selectedLabelColor = HijauTua
+    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
 )
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun chipOranye() = FilterChipDefaults.filterChipColors(
-    selectedContainerColor = Oranye.copy(alpha = 0.22f),
-    selectedLabelColor = HijauTua
+    selectedContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+    selectedLabelColor = MaterialTheme.colorScheme.onTertiaryContainer
 )
 
 @Composable

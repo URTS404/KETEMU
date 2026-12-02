@@ -17,9 +17,9 @@ import androidx.compose.ui.unit.dp
  * RoundedCornerShape sendiri, agar perubahan bentuk cukup di satu tempat ini.
  */
 val KetemuShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),   // chip kecil, badge
-    small = RoundedCornerShape(10.dp),       // field input ringkas, thumbnail
-    medium = RoundedCornerShape(16.dp),      // kartu laporan, tombol besar
-    large = RoundedCornerShape(20.dp),       // kartu informasi, dialog
+    extraSmall = RoundedCornerShape(10.dp),  // chip kecil, badge
+    small = RoundedCornerShape(14.dp),       // field input, thumbnail
+    medium = RoundedCornerShape(18.dp),      // kartu laporan, tombol besar
+    large = RoundedCornerShape(24.dp),       // kartu informasi, dialog, sheet
     extraLarge = RoundedCornerShape(28.dp)   // header/ilustrasi besar
 )
