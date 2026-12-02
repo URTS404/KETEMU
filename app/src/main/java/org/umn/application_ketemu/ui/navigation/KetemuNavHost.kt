@@ -219,17 +219,19 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                // Bar bawah tampil di SEMUA layar supaya navigasi utama selalu
-                // bisa dijangkau dari mana pun (permintaan pengguna). Layar
-                // tingkat atas tetap menyorot tab yang sedang aktif; layar lain
-                // tidak menyorot apa pun.
-                KetemuBottomBar(
-                    currentRoute = currentRoute,
-                    onNavigate = { route -> navController.navigateToTopLevel(route) },
-                    onScanClick = {
-                        navController.navigate(KetemuRoutes.createReport(ItemType.FOUND))
-                    }
-                )
+                // Bar bawah tampil di semua layar aplikasi supaya navigasi utama
+                // selalu terjangkau. Pengecualian: layar panel satpam/admin —
+                // panel punya bilah bawahnya sendiri (4 tab + tombol kembali ke
+                // aplikasi), sehingga dua bilah sekaligus akan bertumpuk.
+                if (!currentRoute.isPanelRoute()) {
+                    KetemuBottomBar(
+                        currentRoute = currentRoute,
+                        onNavigate = { route -> navController.navigateToTopLevel(route) },
+                        onScanClick = {
+                            navController.navigate(KetemuRoutes.createReport(ItemType.FOUND))
+                        }
+                    )
+                }
             }
         ) { innerPadding ->
             NavHost(
@@ -450,7 +452,7 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         onOpenUsers = { navController.navigate(KetemuRoutes.ADMIN_USERS) },
                         onOpenKeys = { navController.navigate(KetemuRoutes.ADMIN_KEYS) },
                         onOpenMaster = { navController.navigate(KetemuRoutes.ADMIN_MASTER) },
-                        onExitPanel = { navController.popBackStack() }
+                        onExitPanel = { navController.popBackStack(KetemuRoutes.ADMIN, inclusive = true) }
                     )
                 }
 
@@ -479,7 +481,7 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                                     navController.navigate(KetemuRoutes.ADMIN_AUDIT) { launchSingleTop = true }
                             }
                         },
-                        onExitPanel = { navController.popBackStack() }
+                        onExitPanel = { navController.popBackStack(KetemuRoutes.ADMIN, inclusive = true) }
                     )
                 }
 
@@ -508,7 +510,7 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                                     navController.navigate(KetemuRoutes.ADMIN_AUDIT) { launchSingleTop = true }
                             }
                         },
-                        onExitPanel = { navController.popBackStack() }
+                        onExitPanel = { navController.popBackStack(KetemuRoutes.ADMIN, inclusive = true) }
                     )
                 }
 
@@ -537,7 +539,7 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                                     navController.navigate(KetemuRoutes.ADMIN_AUDIT) { launchSingleTop = true }
                             }
                         },
-                        onExitPanel = { navController.popBackStack() }
+                        onExitPanel = { navController.popBackStack(KetemuRoutes.ADMIN, inclusive = true) }
                     )
                 }
 
@@ -790,3 +792,13 @@ private fun NavHostController.navigateToTopLevel(route: String) {
         restoreState = true
     }
 }
+
+/**
+ * Apakah rute ini bagian dari panel satpam/admin.
+ *
+ * Dipakai untuk menyembunyikan bilah navigasi aplikasi: panel menggambar
+ * bilahnya sendiri, jadi menampilkan keduanya membuat tombol bertumpuk dan
+ * zona jempol tidak bisa dipakai.
+ */
+private fun String?.isPanelRoute(): Boolean =
+    this != null && (this == "admin" || this.startsWith("admin/"))

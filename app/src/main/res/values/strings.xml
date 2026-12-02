@@ -272,7 +272,7 @@
     <string name="admin_role_admin">Admin</string>
     <string name="admin_open_satpam">Buka Panel Satpam</string>
     <string name="admin_open">Buka Panel Admin</string>
-    <string name="admin_open_hint">Terlihat untuk peran STAFF/ADMIN.</string>
+    <string name="admin_open_hint">Terlihat untuk peran Satpam dan Admin.</string>
     <string name="admin_access_denied_title">Akses ditolak</string>
     <string name="admin_access_denied_desc">Panel ini hanya tersedia untuk peran STAFF atau ADMIN. Ganti peran pada layar Profil untuk mencoba.</string>
     <string name="admin_stat_moderation">Perlu ditinjau</string>

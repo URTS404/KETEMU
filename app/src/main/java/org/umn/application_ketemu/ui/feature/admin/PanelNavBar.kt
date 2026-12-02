@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -56,7 +57,9 @@ fun PanelNavBar(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding(),
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 8.dp
     ) {
@@ -65,7 +68,7 @@ fun PanelNavBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(64.dp)
+                    .height(70.dp)
                     .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceEvenly
@@ -124,8 +127,8 @@ private fun TombolKembali(onExitApp: () -> Unit, modifier: Modifier = Modifier) 
         Surface(
             onClick = onExitApp,
             modifier = Modifier
-                .offset(y = (-8).dp)
-                .size(52.dp)
+                .offset(y = (-6).dp)
+                .size(48.dp)
                 .shadow(10.dp, CircleShape),
             shape = CircleShape,
             color = BrandTeal,
@@ -144,7 +147,8 @@ private fun TombolKembali(onExitApp: () -> Unit, modifier: Modifier = Modifier) 
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = BrandTealDeep,
-            fontSize = 10.sp
+            fontSize = 9.5.sp,
+            maxLines = 1
         )
     }
 }
