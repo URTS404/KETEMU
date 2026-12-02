@@ -165,7 +165,10 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = stringResource(R.string.admin_open),
+                        text = stringResource(
+                            if (user.role == UserRole.SATPAM) R.string.admin_open_satpam
+                            else R.string.admin_open
+                        ),
                         style = MaterialTheme.typography.labelLarge
                     )
                 }

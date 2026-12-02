@@ -98,6 +98,7 @@ fun AdminScaffold(
     title: String,
     onBack: () -> Unit,
     snackbarHostState: SnackbarHostState? = null,
+    bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
@@ -107,6 +108,7 @@ fun AdminScaffold(
                 PesanSnackbarHost(hostState = snackbarHostState)
             }
         },
+        bottomBar = bottomBar,
         topBar = {
             TopAppBar(
                 title = { Text(text = title) },

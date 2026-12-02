@@ -43,7 +43,8 @@ fun AdminDashboardScreen(
     onOpenAudit: () -> Unit,
     onOpenUsers: () -> Unit,
     onOpenKeys: () -> Unit,
-    onOpenMaster: () -> Unit
+    onOpenMaster: () -> Unit,
+    onExitPanel: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val allowed by viewModel.isAllowed.collectAsStateWithLifecycle()
@@ -53,7 +54,21 @@ fun AdminDashboardScreen(
     if (!allowed) {
         AdminScaffold(
             title = stringResource(R.string.admin_title),
-            onBack = onBack
+            onBack = onBack,
+            bottomBar = {
+                PanelNavBar(
+                    current = PanelTab.DASBOR,
+                    onSelect = {
+                        when (it) {
+                            PanelTab.DASBOR -> Unit
+                            PanelTab.MODERASI -> onOpenModeration()
+                            PanelTab.KLAIM -> onOpenClaims()
+                            PanelTab.LOG -> onOpenAudit()
+                        }
+                    },
+                    onExitApp = onExitPanel
+                )
+            }
         ) { padding ->
             AdminAccessDenied(modifier = Modifier.padding(padding))
         }
@@ -63,7 +78,23 @@ fun AdminDashboardScreen(
     val tones = rememberAdminTones()
     val roleLabel = adminRoleLabel(role)
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            PanelNavBar(
+                current = PanelTab.DASBOR,
+                onSelect = {
+                    when (it) {
+                        PanelTab.DASBOR -> Unit
+                        PanelTab.MODERASI -> onOpenModeration()
+                        PanelTab.KLAIM -> onOpenClaims()
+                        PanelTab.LOG -> onOpenAudit()
+                    }
+                },
+                onExitApp = onExitPanel
+            )
+        }
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
