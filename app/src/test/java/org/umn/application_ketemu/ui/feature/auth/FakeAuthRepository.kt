@@ -5,6 +5,7 @@ import org.umn.application_ketemu.domain.model.UserRole
 import org.umn.application_ketemu.domain.repository.AuthErrorReason
 import org.umn.application_ketemu.domain.repository.AuthRepository
 import org.umn.application_ketemu.domain.repository.AuthResult
+import org.umn.application_ketemu.domain.repository.DataDaftar
 
 /**
  * Implementasi [AuthRepository] untuk pengujian JVM (tanpa jaringan).
@@ -34,20 +35,31 @@ class FakeAuthRepository : AuthRepository {
         }
     }
 
-    override suspend fun signUp(
-        fullName: String,
-        email: String,
-        nimNidn: String,
-        phone: String,
-        password: String
-    ): AuthResult {
+    override suspend fun signUp(pendaftaran: DataDaftar): AuthResult {
         if (networkError) return AuthResult.Failure(AuthErrorReason.NETWORK)
-        val normalized = email.trim().lowercase()
+        val normalized = pendaftaran.email.trim().lowercase()
         if (emailTaken || users.containsKey(normalized)) {
             return AuthResult.Failure(AuthErrorReason.USER_ALREADY_EXISTS)
         }
-        users[normalized] = password
-        return AuthResult.Success(profileFor(normalized, fullName))
+        users[normalized] = pendaftaran.password
+        return AuthResult.Success(
+            profileFor(normalized, pendaftaran.fullName).copy(
+                role = pendaftaran.role,
+                fakultas = pendaftaran.fakultas,
+                pekerjaan = pendaftaran.pekerjaan
+            )
+        )
+    }
+
+    override suspend fun masukSatpam(kode: String): AuthResult {
+        if (networkError) return AuthResult.Failure(AuthErrorReason.NETWORK)
+        val bersih = org.umn.application_ketemu.core.util.KodeSatpam.rapikan(kode)
+        if (!org.umn.application_ketemu.core.util.KodeSatpam.valid(bersih)) {
+            return AuthResult.Failure(AuthErrorReason.KODE_SATPAM_INVALID)
+        }
+        val email = org.umn.application_ketemu.core.util.KodeSatpam.emailUntuk(bersih)
+        users[email] = bersih
+        return AuthResult.Success(profileFor(email, "Petugas Satpam").copy(role = UserRole.SATPAM))
     }
 
     override suspend fun sendPasswordReset(email: String): AuthResult {

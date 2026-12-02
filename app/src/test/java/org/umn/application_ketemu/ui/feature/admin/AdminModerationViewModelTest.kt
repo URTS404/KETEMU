@@ -46,7 +46,9 @@ class AdminModerationViewModelTest {
         val session = SessionStore()
         val user = when (role) {
             UserRole.USER -> DummyData.student
-            UserRole.STAFF -> DummyData.staff
+            UserRole.DOSEN -> DummyData.student.copy(role = UserRole.DOSEN)
+            UserRole.STAFF -> DummyData.staff.copy(role = UserRole.SATPAM)
+            UserRole.SATPAM -> DummyData.staff.copy(role = UserRole.SATPAM)
             UserRole.ADMIN -> DummyData.staff.copy(role = UserRole.ADMIN)
         }
         session.signIn(user)

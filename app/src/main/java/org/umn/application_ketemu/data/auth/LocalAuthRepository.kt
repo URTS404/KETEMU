@@ -2,11 +2,13 @@ package org.umn.application_ketemu.data.auth
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.umn.application_ketemu.data.dummy.DummyData
+import org.umn.application_ketemu.core.util.KodeSatpam
 import org.umn.application_ketemu.domain.model.UserProfile
 import org.umn.application_ketemu.domain.model.UserRole
 import org.umn.application_ketemu.domain.repository.AuthErrorReason
 import org.umn.application_ketemu.domain.repository.AuthRepository
 import org.umn.application_ketemu.domain.repository.AuthResult
+import org.umn.application_ketemu.domain.repository.DataDaftar
 
 /** Satu akun lokal: profil kampus beserta kata sandinya (hanya di memori). */
 data class LocalAccount(
@@ -63,13 +65,12 @@ class LocalAuthRepository(
         return AuthResult.Success(account.profile)
     }
 
-    override suspend fun signUp(
-        fullName: String,
-        email: String,
-        nimNidn: String,
-        phone: String,
-        password: String
-    ): AuthResult {
+    override suspend fun signUp(pendaftaran: DataDaftar): AuthResult {
+        val fullName = pendaftaran.fullName
+        val email = pendaftaran.email
+        val nimNidn = pendaftaran.nimNidn
+        val phone = pendaftaran.phone
+        val password = pendaftaran.password
         val normalized = email.trim().lowercase()
         val alreadyRegistered = accounts.value.any {
             it.profile.email.lowercase() == normalized
@@ -84,11 +85,46 @@ class LocalAuthRepository(
             email = normalized,
             nimNidn = nimNidn.trim(),
             phone = phone.trim(),
-            role = UserRole.USER,
-            isVerified = true
+            role = pendaftaran.role,
+            isVerified = true,
+            fakultas = pendaftaran.fakultas,
+            pekerjaan = pendaftaran.pekerjaan
         )
         accounts.value = accounts.value + LocalAccount(profile, password)
         return AuthResult.Success(profile)
+    }
+
+    /**
+     * Masuk satpam memakai kode 10 karakter pada mode lokal.
+     *
+     * Pemakaian pertama kode membuat akun satpam lokal (sama seperti perilaku
+     * server), pemakaian berikutnya hanya mencocokkan email turunan + kode.
+     */
+    override suspend fun masukSatpam(kode: String): AuthResult {
+        val bersih = KodeSatpam.rapikan(kode)
+        if (!KodeSatpam.valid(bersih)) {
+            return AuthResult.Failure(AuthErrorReason.KODE_SATPAM_INVALID)
+        }
+        val email = KodeSatpam.emailUntuk(bersih)
+        val ada = accounts.value.firstOrNull { it.profile.email == email }
+        if (ada != null) {
+            return if (ada.password == bersih) {
+                AuthResult.Success(ada.profile)
+            } else {
+                AuthResult.Failure(AuthErrorReason.INVALID_CREDENTIALS)
+            }
+        }
+        val profil = UserProfile(
+            id = "satpam-" + bersih,
+            fullName = "Petugas Satpam",
+            email = email,
+            nimNidn = "",
+            phone = "",
+            role = UserRole.SATPAM,
+            isVerified = true
+        )
+        accounts.value = accounts.value + LocalAccount(profil, bersih)
+        return AuthResult.Success(profil)
     }
 
     /**
@@ -127,7 +163,9 @@ class LocalAuthRepository(
 
         private fun UserRole.roleLabel(): String = when (this) {
             UserRole.USER -> "Mahasiswa"
+            UserRole.DOSEN -> "Dosen"
             UserRole.STAFF -> "Staf"
+            UserRole.SATPAM -> "Satpam"
             UserRole.ADMIN -> "Admin"
         }
     }

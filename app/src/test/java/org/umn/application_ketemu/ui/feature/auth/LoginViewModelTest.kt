@@ -97,6 +97,8 @@ class LoginViewModelTest {
         viewModel.onSignIn()
 
         assertNull(viewModel.uiState.value.error)
+        // Layar Berhasil Masuk tampil lebih dulu; sesi dibuka saat tombol ditekan.
+        viewModel.selesaikan()
         assertTrue(session.isLoggedIn.value)
         assertEquals("budi.santoso@student.umn.ac.id", session.currentUser.value.email)
     }
@@ -166,6 +168,7 @@ class LoginViewModelTest {
         viewModel.onEmailChange("budi.santoso@student.umn.ac.id")
         viewModel.onPasswordChange("rahasia123")
         viewModel.onSignIn()
+        viewModel.selesaikan()
         assertTrue(session.isLoggedIn.value)
 
         session.signOut()

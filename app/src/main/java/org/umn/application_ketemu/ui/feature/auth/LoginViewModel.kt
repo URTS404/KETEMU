@@ -8,13 +8,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.umn.application_ketemu.BuildConfig
+import org.umn.application_ketemu.core.util.KodeSatpam
 import org.umn.application_ketemu.core.util.isCampusEmail
 import org.umn.application_ketemu.data.auth.LocalAuthRepository
 import org.umn.application_ketemu.data.auth.TrialAccount
 import org.umn.application_ketemu.data.session.SessionStore
+import org.umn.application_ketemu.domain.model.UserProfile
 import org.umn.application_ketemu.domain.repository.AuthErrorReason
 import org.umn.application_ketemu.domain.repository.AuthRepository
 import org.umn.application_ketemu.domain.repository.AuthResult
+
+/** Cara masuk yang dipilih pengguna. */
+enum class ModeMasuk {
+    /** Email kampus + kata sandi (mahasiswa, dosen, staf, admin). */
+    EMAIL,
+
+    /** Kode 10 karakter terbitan admin (satpam). */
+    KODE_SATPAM
+}
 
 /**
  * Pesan kesalahan login. Dipakai sebagai id resource string (bukan teks langsung)
@@ -29,7 +40,13 @@ enum class LoginError {
     NETWORK,
 
     /** Akun diblokir oleh admin — bukan salah kata sandi. */
-    ACCOUNT_BLOCKED
+    ACCOUNT_BLOCKED,
+
+    /** Kode satpam tidak 10 karakter / memuat huruf yang tidak dipakai. */
+    KODE_FORMAT,
+
+    /** Bentuk kode benar tetapi tidak dikenali server. */
+    KODE_INVALID
 }
 
 /**
@@ -40,26 +57,30 @@ enum class LoginError {
  *   dapat diubah tanpa menyentuh kode.
  */
 data class LoginUiState(
+    val mode: ModeMasuk = ModeMasuk.EMAIL,
     val email: String = "",
     val password: String = "",
+    val kode: String = "",
     val isPasswordVisible: Boolean = false,
     val error: LoginError? = null,
-    val isSubmitting: Boolean = false
+    val isSubmitting: Boolean = false,
+    /** Terisi bila masuk berhasil; layar menampilkan halaman Berhasil Masuk. */
+    val sukses: UserProfile? = null
 ) {
     val canSubmit: Boolean
-        get() = email.isNotBlank() && password.isNotBlank() && !isSubmitting
+        get() = !isSubmitting && when (mode) {
+            ModeMasuk.EMAIL -> email.isNotBlank() && password.isNotBlank()
+            ModeMasuk.KODE_SATPAM -> kode.length == KodeSatpam.PANJANG
+        }
 }
 
 /**
  * ViewModel Login.
  *
- * Validasi lokal (domain kampus + panjang kata sandi) tetap dipertahankan agar
- * umpan balik cepat dan bisa diuji tanpa jaringan. Pengecekan kredensial
- * sesungguhnya dilakukan oleh [AuthRepository] — pada fase UTS implementasinya
- * adalah [LocalAuthRepository] (akun dummy aplikasi, tanpa jaringan).
- *
- * @param trialAccounts akun contoh yang ditampilkan di layar agar pengguna bisa
- *   langsung menyalin email + kata sandi tanpa membuka kode sumber.
+ * Dua jalur masuk:
+ *  - EMAIL: email kampus + kata sandi (mahasiswa, dosen, staf, admin).
+ *  - KODE_SATPAM: kode 10 karakter yang diterbitkan admin; pemakaian pertama
+ *    mendaftarkan akun satpam, pemakaian berikutnya hanya masuk.
  */
 class LoginViewModel(
     private val session: SessionStore,
@@ -70,8 +91,6 @@ class LoginViewModel(
     // ditentukan saat pendaftaran, bukan NIM/NIDN.
     val trialAccounts: List<TrialAccount> =
         if (org.umn.application_ketemu.data.remote.SupabaseProvider.isConfigured) {
-            // Akun sungguhan di Supabase: sandi ditentukan saat pendaftaran,
-            // bukan NIM/NIDN seperti pada mode lokal.
             listOf(
                 TrialAccount(
                     roleLabel = "Mahasiswa",
@@ -80,8 +99,8 @@ class LoginViewModel(
                     password = "rahasia123"
                 ),
                 TrialAccount(
-                    roleLabel = "Staf",
-                    fullName = "Pak Rahmat (Satpam)",
+                    roleLabel = "Admin",
+                    fullName = "Pak Rahmat",
                     email = "rahmat@umn.ac.id",
                     password = "rahasia123"
                 )
@@ -94,6 +113,9 @@ class LoginViewModel(
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
+    fun onModeChange(mode: ModeMasuk) =
+        _uiState.update { it.copy(mode = mode, error = null) }
+
     fun onEmailChange(value: String) {
         _uiState.update { it.copy(email = value, error = null) }
     }
@@ -102,12 +124,17 @@ class LoginViewModel(
         _uiState.update { it.copy(password = value, error = null) }
     }
 
+    /** Kode satpam: hanya huruf kecil/angka dan maksimal 10 karakter. */
+    fun onKodeChange(value: String) {
+        _uiState.update { it.copy(kode = KodeSatpam.rapikan(value), error = null) }
+    }
+
     fun onTogglePasswordVisibility() {
         _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
     }
 
     /**
-     * Masuk dengan kredensial akun terdaftar.
+     * Masuk dengan kredensial akun terdaftar, atau dengan kode satpam.
      *
      * Pemeriksaan sesungguhnya ada di [AuthRepository]: akun harus terdaftar DAN
      * kata sandinya harus cocok. Tidak ada jalur pintas yang melewati kata sandi.
@@ -115,12 +142,32 @@ class LoginViewModel(
     fun onSignIn() {
         val state = _uiState.value
 
+        if (state.mode == ModeMasuk.KODE_SATPAM) {
+            if (!KodeSatpam.valid(state.kode)) {
+                _uiState.update { it.copy(error = LoginError.KODE_FORMAT) }
+                return
+            }
+            _uiState.update { it.copy(isSubmitting = true, error = null) }
+            viewModelScope.launch {
+                when (val hasil = authRepository.masukSatpam(state.kode)) {
+                    is AuthResult.Success -> hasil.user?.let { user ->
+                        _uiState.update { it.copy(isSubmitting = false, sukses = user) }
+                    } ?: _uiState.update {
+                        it.copy(isSubmitting = false, error = LoginError.KODE_INVALID)
+                    }
+
+                    is AuthResult.Failure -> _uiState.update {
+                        it.copy(isSubmitting = false, error = hasil.reason.toLoginError())
+                    }
+                }
+            }
+            return
+        }
+
         val error = when {
             state.email.isBlank() -> LoginError.EMAIL_EMPTY
             state.password.length < MIN_PASSWORD_LENGTH -> LoginError.PASSWORD_TOO_SHORT
-            !isCampusEmail(state.email, campusDomain) ->
-                LoginError.NOT_CAMPUS_EMAIL
-
+            !isCampusEmail(state.email, campusDomain) -> LoginError.NOT_CAMPUS_EMAIL
             else -> null
         }
 
@@ -135,7 +182,7 @@ class LoginViewModel(
                 is AuthResult.Success -> {
                     val user = result.user
                     if (user != null) {
-                        session.signIn(user)
+                        _uiState.update { it.copy(isSubmitting = false, sukses = user) }
                     } else {
                         _uiState.update {
                             it.copy(isSubmitting = false, error = LoginError.INVALID_CREDENTIALS)
@@ -150,11 +197,17 @@ class LoginViewModel(
         }
     }
 
+    /** Dipanggil tombol "Masuk ke Beranda" pada layar Berhasil Masuk. */
+    fun selesaikan() {
+        _uiState.value.sukses?.let(session::signIn)
+    }
+
     private fun AuthErrorReason.toLoginError(): LoginError = when (this) {
         AuthErrorReason.ACCOUNT_BLOCKED -> LoginError.ACCOUNT_BLOCKED
         AuthErrorReason.INVALID_CREDENTIALS, AuthErrorReason.USER_ALREADY_EXISTS ->
             LoginError.INVALID_CREDENTIALS
         AuthErrorReason.RATE_LIMITED -> LoginError.RATE_LIMITED
+        AuthErrorReason.KODE_SATPAM_INVALID -> LoginError.KODE_INVALID
         AuthErrorReason.NETWORK -> LoginError.NETWORK
         AuthErrorReason.CAMPUS_DOMAIN_REQUIRED -> LoginError.NETWORK
     }

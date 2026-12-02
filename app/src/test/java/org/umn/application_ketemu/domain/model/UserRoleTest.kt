@@ -9,7 +9,8 @@ class UserRoleTest {
     @Test
     fun `hanya staff dan admin yang boleh membuka panel moderasi`() {
         assertFalse(UserRole.USER.canModerate)
-        assertTrue(UserRole.STAFF.canModerate)
+        assertFalse(UserRole.STAFF.canModerate)
+        assertTrue(UserRole.SATPAM.canModerate)
         assertTrue(UserRole.ADMIN.canModerate)
     }
 }

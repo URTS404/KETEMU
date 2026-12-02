@@ -16,8 +16,10 @@ import org.umn.application_ketemu.data.remote.ProfileDto
 import org.umn.application_ketemu.domain.model.UserProfile
 import org.umn.application_ketemu.domain.model.UserRole
 import org.umn.application_ketemu.domain.repository.AuthErrorReason
+import org.umn.application_ketemu.core.util.KodeSatpam
 import org.umn.application_ketemu.domain.repository.AuthRepository
 import org.umn.application_ketemu.domain.repository.AuthResult
+import org.umn.application_ketemu.domain.repository.DataDaftar
 
 /**
  * Implementasi [AuthRepository] memakai Supabase Auth (email + kata sandi).
@@ -59,20 +61,18 @@ class SupabaseAuthRepository(
         AuthResult.Failure(e.toAuthErrorReason())
     }
 
-    override suspend fun signUp(
-        fullName: String,
-        email: String,
-        nimNidn: String,
-        phone: String,
-        password: String
-    ): AuthResult = try {
+    override suspend fun signUp(pendaftaran: DataDaftar): AuthResult = try {
         client.auth.signUpWith(Email) {
-            this.email = email
-            this.password = password
-            data = buildJsonObject {
-                put("full_name", fullName)
-                put("nim_nidn", nimNidn)
-                put("phone", phone)
+            this.email = pendaftaran.email
+            this.password = pendaftaran.password
+            this.data = buildJsonObject {
+                put("full_name", pendaftaran.fullName)
+                put("nim_nidn", pendaftaran.nimNidn)
+                put("phone", pendaftaran.phone)
+                put("role", pendaftaran.role.name)
+                pendaftaran.fakultas?.let { put("fakultas", it) }
+                pendaftaran.pekerjaan?.let { put("pekerjaan", it) }
+                pendaftaran.kodeSatpam?.let { put("kode_satpam", it) }
             }
         }
         // Sumber kebenaran "sudah punya sesi" adalah currentSessionOrNull(), bukan
@@ -88,6 +88,42 @@ class SupabaseAuthRepository(
     } catch (e: Exception) {
         android.util.Log.e("SupabaseAuth", "signUp gagal: ${e.javaClass.simpleName}: ${e.message}", e)
         AuthResult.Failure(e.toAuthErrorReason())
+    }
+
+    /**
+     * Masuk satpam dengan kode 10 karakter.
+     *
+     * Kode adalah kredensial sekaligus kata sandi; email akun diturunkan dari
+     * kode sehingga satpam tidak perlu email kampus. Pemakaian pertama sebuah
+     * kode mendaftarkan akunnya (server memvalidasi kode lewat trigger), dan
+     * pemakaian berikutnya hanya masuk seperti biasa.
+     */
+    override suspend fun masukSatpam(kode: String): AuthResult {
+        val bersih = KodeSatpam.rapikan(kode)
+        if (!KodeSatpam.valid(bersih)) {
+            return AuthResult.Failure(AuthErrorReason.KODE_SATPAM_INVALID)
+        }
+        val email = KodeSatpam.emailUntuk(bersih)
+
+        val masuk = signIn(email, bersih)
+        if (masuk !is AuthResult.Failure || masuk.reason != AuthErrorReason.INVALID_CREDENTIALS) {
+            return masuk
+        }
+
+        // Belum pernah dipakai: daftarkan sekaligus. Server menolak bila kode
+        // tidak ada di tabel kode_satpam atau sudah kedaluwarsa.
+        val daftar = signUp(
+            DataDaftar(
+                fullName = "Petugas Satpam",
+                email = email,
+                nimNidn = "",
+                phone = "",
+                password = bersih,
+                role = UserRole.SATPAM,
+                kodeSatpam = bersih
+            )
+        )
+        return daftar
     }
 
     /**
@@ -114,7 +150,7 @@ class SupabaseAuthRepository(
         val row = runCatching {
             client.postgrest
                 .from(TABLE_PROFILES)
-                .select(columns = Columns.raw("id,email,full_name,nim_nidn,phone,role,is_verified")) {
+                .select(columns = Columns.raw("id,email,full_name,nim_nidn,phone,role,is_verified,fakultas,pekerjaan")) {
                     filter { eq("id", user.id) }
                 }
                 .decodeSingleOrNull<ProfileDto>()
@@ -135,7 +171,9 @@ class SupabaseAuthRepository(
             nimNidn = row.nimNidn.orEmpty(),
             phone = row.phone?.ifBlank { null } ?: fallback.phone,
             role = runCatching { UserRole.valueOf(row.role) }.getOrDefault(UserRole.USER),
-            isVerified = row.isVerified
+            isVerified = row.isVerified,
+            fakultas = row.fakultas?.ifBlank { null },
+            pekerjaan = row.pekerjaan?.ifBlank { null }
         )
     }
 
@@ -184,6 +222,8 @@ private fun Exception.toAuthErrorReason(): AuthErrorReason {
             AuthErrorReason.USER_ALREADY_EXISTS
         message.contains("domain kampus", ignoreCase = true) ->
             AuthErrorReason.CAMPUS_DOMAIN_REQUIRED
+        message.contains("kode satpam", ignoreCase = true) ->
+            AuthErrorReason.KODE_SATPAM_INVALID
         message.contains("rate limit", ignoreCase = true) ||
             message.contains("rate_limit", ignoreCase = true) ->
             AuthErrorReason.RATE_LIMITED

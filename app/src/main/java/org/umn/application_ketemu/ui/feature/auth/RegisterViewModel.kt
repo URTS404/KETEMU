@@ -8,11 +8,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.umn.application_ketemu.BuildConfig
+import org.umn.application_ketemu.core.util.AturanSandi
 import org.umn.application_ketemu.core.util.isCampusEmail
 import org.umn.application_ketemu.data.session.SessionStore
+import org.umn.application_ketemu.domain.model.PilihanProfil
+import org.umn.application_ketemu.domain.model.UserProfile
+import org.umn.application_ketemu.domain.model.UserRole
 import org.umn.application_ketemu.domain.repository.AuthErrorReason
 import org.umn.application_ketemu.domain.repository.AuthRepository
 import org.umn.application_ketemu.domain.repository.AuthResult
+import org.umn.application_ketemu.domain.repository.DataDaftar
 
 /** Pesan kesalahan pendaftaran akun. */
 enum class RegisterError {
@@ -20,8 +25,11 @@ enum class RegisterError {
     EMAIL_EMPTY,
     NOT_CAMPUS_EMAIL,
     NIM_EMPTY,
-    PASSWORD_TOO_SHORT,
+    FAKULTAS_EMPTY,
+    PEKERJAAN_EMPTY,
+    PASSWORD_WEAK,
     PASSWORD_MISMATCH,
+    TERMS_REQUIRED,
     EMAIL_TAKEN,
     RATE_LIMITED,
     NETWORK
@@ -35,23 +43,42 @@ data class RegisterUiState(
     val phone: String = "",
     val password: String = "",
     val confirmPassword: String = "",
+    val role: UserRole = UserRole.USER,
+    val fakultas: String? = null,
+    val pekerjaan: String? = null,
+    val termsAccepted: Boolean = false,
     val isPasswordVisible: Boolean = false,
     val error: RegisterError? = null,
     val isSubmitting: Boolean = false,
-    val isAwaitingEmailConfirmation: Boolean = false
+    val isAwaitingEmailConfirmation: Boolean = false,
+    /** Terisi bila pendaftaran berhasil; layar menampilkan halaman Berhasil Masuk. */
+    val sukses: UserProfile? = null
 ) {
+    /** Kekuatan sandi untuk indikator tiga segmen. */
+    val kekuatanSandi: AturanSandi.Kekuatan
+        get() = AturanSandi.kekuatan(password)
+
+    /** Peran ini memilih fakultas (mahasiswa/dosen) atau unit kerja (staf). */
+    val butuhFakultas: Boolean
+        get() = role == UserRole.USER || role == UserRole.DOSEN
+
+    val butuhPekerjaan: Boolean
+        get() = role == UserRole.STAFF
+
     val canSubmit: Boolean
         get() = fullName.isNotBlank() && email.isNotBlank() && nimNidn.isNotBlank() &&
-            password.isNotBlank() && confirmPassword.isNotBlank() && !isSubmitting
+            password.isNotBlank() && confirmPassword.isNotBlank() &&
+            AturanSandi.memadai(password) && termsAccepted && !isSubmitting &&
+            (!butuhFakultas || !fakultas.isNullOrBlank()) &&
+            (!butuhPekerjaan || !pekerjaan.isNullOrBlank())
 }
 
 /**
  * ViewModel Pendaftaran akun.
  *
- * Validasi lokal (nama, email kampus, NIM, panjang/kecocokan kata sandi) tetap
- * dipertahankan. Pendaftaran dilakukan lewat [AuthRepository] — pada fase UTS
- * implementasinya lokal (akun ditambahkan ke daftar akun aplikasi), sehingga
- * akun baru bisa langsung dipakai masuk tanpa jaringan.
+ * Peran menentukan kolom identitas: mahasiswa/dosen memilih fakultas, staf
+ * memilih unit kerja. Semua nilai ikut dikirim sebagai metadata pendaftaran
+ * Supabase sehingga trigger server dapat menyimpannya ke tabel `profiles`.
  */
 class RegisterViewModel(
     private val session: SessionStore,
@@ -64,6 +91,7 @@ class RegisterViewModel(
 
     fun onFullNameChange(value: String) = _uiState.update { it.copy(fullName = value, error = null) }
     fun onEmailChange(value: String) = _uiState.update { it.copy(email = value, error = null) }
+
     /** NIM/NIDN hanya menerima angka (validasi numeric-only saat mengetik). */
     fun onNimChange(value: String) =
         _uiState.update { it.copy(nimNidn = value.filter { ch -> ch.isDigit() }, error = null) }
@@ -75,11 +103,30 @@ class RegisterViewModel(
             error = null
         )
     }
+
     fun onPasswordChange(value: String) = _uiState.update { it.copy(password = value, error = null) }
     fun onConfirmPasswordChange(value: String) =
         _uiState.update { it.copy(confirmPassword = value, error = null) }
 
-    fun onTogglePasswordVisibility() = _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
+    fun onTogglePasswordVisibility() =
+        _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
+
+    /** Ganti peran: kolom identitas ikut direset agar tidak salah simpan. */
+    fun onRoleChange(role: UserRole) = _uiState.update {
+        it.copy(
+            role = role,
+            fakultas = if (role == UserRole.USER || role == UserRole.DOSEN) it.fakultas else null,
+            pekerjaan = if (role == UserRole.STAFF) it.pekerjaan else null,
+            error = null
+        )
+    }
+
+    fun onFakultasChange(value: String) = _uiState.update { it.copy(fakultas = value, error = null) }
+    fun onPekerjaanChange(value: String) =
+        _uiState.update { it.copy(pekerjaan = value, error = null) }
+
+    fun onTermsChange(accepted: Boolean) =
+        _uiState.update { it.copy(termsAccepted = accepted, error = null) }
 
     fun onRegister() {
         val state = _uiState.value
@@ -87,11 +134,13 @@ class RegisterViewModel(
         val error = when {
             state.fullName.isBlank() -> RegisterError.NAME_EMPTY
             state.email.isBlank() -> RegisterError.EMAIL_EMPTY
-            !isCampusEmail(state.email, campusDomain) ->
-                RegisterError.NOT_CAMPUS_EMAIL
+            !isCampusEmail(state.email, campusDomain) -> RegisterError.NOT_CAMPUS_EMAIL
             state.nimNidn.isBlank() -> RegisterError.NIM_EMPTY
-            state.password.length < MIN_PASSWORD_LENGTH -> RegisterError.PASSWORD_TOO_SHORT
+            state.butuhFakultas && state.fakultas.isNullOrBlank() -> RegisterError.FAKULTAS_EMPTY
+            state.butuhPekerjaan && state.pekerjaan.isNullOrBlank() -> RegisterError.PEKERJAAN_EMPTY
+            !AturanSandi.memadai(state.password) -> RegisterError.PASSWORD_WEAK
             state.password != state.confirmPassword -> RegisterError.PASSWORD_MISMATCH
+            !state.termsAccepted -> RegisterError.TERMS_REQUIRED
             else -> null
         }
 
@@ -102,17 +151,25 @@ class RegisterViewModel(
 
         _uiState.update { it.copy(isSubmitting = true, error = null) }
         viewModelScope.launch {
-            when (val result = authRepository.signUp(
-                fullName = state.fullName,
-                email = state.email,
-                nimNidn = state.nimNidn,
-                phone = state.phone,
-                password = state.password
-            )) {
+            val hasil = authRepository.signUp(
+                DataDaftar(
+                    fullName = state.fullName,
+                    email = state.email,
+                    nimNidn = state.nimNidn,
+                    phone = state.phone,
+                    password = state.password,
+                    role = state.role,
+                    fakultas = state.fakultas,
+                    pekerjaan = state.pekerjaan
+                )
+            )
+            when (hasil) {
                 is AuthResult.Success -> {
-                    val user = result.user
+                    val user = hasil.user
                     if (user != null) {
-                        session.signIn(user)
+                        // Sesi dibuka setelah pengguna menutup layar Berhasil Masuk,
+                        // supaya ringkasan akun sempat terbaca dulu.
+                        _uiState.update { it.copy(isSubmitting = false, sukses = user) }
                     } else {
                         _uiState.update {
                             it.copy(isSubmitting = false, isAwaitingEmailConfirmation = true)
@@ -121,10 +178,15 @@ class RegisterViewModel(
                 }
 
                 is AuthResult.Failure -> _uiState.update {
-                    it.copy(isSubmitting = false, error = result.reason.toRegisterError())
+                    it.copy(isSubmitting = false, error = hasil.reason.toRegisterError())
                 }
             }
         }
+    }
+
+    /** Dipanggil tombol "Masuk ke Beranda" pada layar Berhasil Masuk. */
+    fun selesaikan() {
+        _uiState.value.sukses?.let(session::signIn)
     }
 
     private fun AuthErrorReason.toRegisterError(): RegisterError = when (this) {
@@ -132,10 +194,16 @@ class RegisterViewModel(
         AuthErrorReason.RATE_LIMITED -> RegisterError.RATE_LIMITED
         AuthErrorReason.CAMPUS_DOMAIN_REQUIRED -> RegisterError.NOT_CAMPUS_EMAIL
         AuthErrorReason.INVALID_CREDENTIALS, AuthErrorReason.NETWORK,
-        AuthErrorReason.ACCOUNT_BLOCKED -> RegisterError.NETWORK
+        AuthErrorReason.ACCOUNT_BLOCKED, AuthErrorReason.KODE_SATPAM_INVALID ->
+            RegisterError.NETWORK
     }
 
+    /** Fakultas dan unit kerja yang ditawarkan sesuai peran terpilih. */
+    val fakultas: List<String> get() = PilihanProfil.FAKULTAS
+    val pekerjaan: List<String> get() = PilihanProfil.PEKERJAAN
+
     companion object {
-        const val MIN_PASSWORD_LENGTH = 6
+        /** Minimum panjang sandi; aturan rinci ada di [AturanSandi]. */
+        const val MIN_PASSWORD_LENGTH = AturanSandi.MIN_PANJANG
     }
 }

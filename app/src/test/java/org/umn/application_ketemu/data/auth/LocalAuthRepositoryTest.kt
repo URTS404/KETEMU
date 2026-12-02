@@ -10,6 +10,7 @@ import org.umn.application_ketemu.data.dummy.DummyData
 import org.umn.application_ketemu.domain.model.UserRole
 import org.umn.application_ketemu.domain.repository.AuthErrorReason
 import org.umn.application_ketemu.domain.repository.AuthResult
+import org.umn.application_ketemu.domain.repository.DataDaftar
 
 /**
  * Pengujian autentikasi lokal (tanpa jaringan).
@@ -77,11 +78,13 @@ class LocalAuthRepositoryTest {
     @Test
     fun akunBaruDariPendaftaranLangsungDapatDipakaiMasuk() = runTest {
         val signUp = repository.signUp(
-            fullName = "Siti Aminah",
-            email = "siti.aminah@student.umn.ac.id",
-            nimNidn = "00000111222",
-            phone = "0812-3333-4444",
-            password = "rahasiaSiti"
+            DataDaftar(
+                fullName = "Siti Aminah",
+                email = "siti.aminah@student.umn.ac.id",
+                nimNidn = "00000111222",
+                phone = "0812-3333-4444",
+                password = "rahasiaSiti"
+            )
         )
         assertTrue(signUp is AuthResult.Success)
         assertNotNull((signUp as AuthResult.Success).user)
@@ -94,11 +97,13 @@ class LocalAuthRepositoryTest {
     @Test
     fun pendaftaranDenganEmailYangSudahAdaDitolak() = runTest {
         val result = repository.signUp(
-            fullName = "Budi Kembar",
-            email = DummyData.student.email,
-            nimNidn = "00000099999",
-            phone = "",
-            password = "rahasia123"
+            DataDaftar(
+                fullName = "Budi Kembar",
+                email = DummyData.student.email,
+                nimNidn = "00000099999",
+                phone = "",
+                password = "rahasia123"
+            )
         )
 
         assertTrue(result is AuthResult.Failure)
