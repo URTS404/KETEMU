@@ -660,7 +660,12 @@ fun AdminMenuRow(
  */
 @Composable
 fun adminRoleLabel(role: UserRole): String = stringResource(
-    if (role == UserRole.ADMIN) R.string.admin_role_admin else R.string.admin_role_staff
+    when (role) {
+        UserRole.ADMIN -> R.string.admin_role_admin
+        UserRole.SATPAM -> R.string.admin_role_satpam
+        UserRole.DOSEN -> R.string.admin_role_dosen
+        else -> R.string.admin_role_staff
+    }
 )
 
 /** Keadaan "tidak berhak" yang dipakai semua layar admin. */
