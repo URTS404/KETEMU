@@ -449,7 +449,8 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         onOpenAudit = { navController.navigate(KetemuRoutes.ADMIN_AUDIT) },
                         onOpenUsers = { navController.navigate(KetemuRoutes.ADMIN_USERS) },
                         onOpenKeys = { navController.navigate(KetemuRoutes.ADMIN_KEYS) },
-                        onOpenMaster = { navController.navigate(KetemuRoutes.ADMIN_MASTER) }
+                        onOpenMaster = { navController.navigate(KetemuRoutes.ADMIN_MASTER) },
+                        onExitPanel = { navController.popBackStack() }
                     )
                 }
 
