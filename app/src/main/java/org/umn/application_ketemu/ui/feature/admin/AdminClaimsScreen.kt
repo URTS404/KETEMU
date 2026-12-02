@@ -66,7 +66,9 @@ import org.umn.application_ketemu.domain.model.Report
 @Composable
 fun AdminClaimsScreen(
     viewModel: AdminClaimsViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onNavigate: (PanelTab) -> Unit = {},
+    onExitPanel: () -> Unit = {}
 ) {
     val claims by viewModel.pendingClaims.collectAsStateWithLifecycle()
     val siapDiambil by viewModel.readyForPickup.collectAsStateWithLifecycle()
@@ -97,6 +99,13 @@ fun AdminClaimsScreen(
     val tones = rememberAdminTones()
 
     Scaffold(
+        bottomBar = {
+            PanelNavBar(
+                current = PanelTab.KLAIM,
+                onSelect = onNavigate,
+                onExitApp = onExitPanel
+            )
+        },
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { PesanSnackbarHost(hostState = snackbarHostState) }
     ) { padding ->

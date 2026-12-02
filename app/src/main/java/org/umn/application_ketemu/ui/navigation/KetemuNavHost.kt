@@ -466,7 +466,20 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                     )
                     AdminModerationScreen(
                         viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        onNavigate = { tab ->
+                            when (tab) {
+                                org.umn.application_ketemu.ui.feature.admin.PanelTab.DASBOR ->
+                                    navController.popBackStack(KetemuRoutes.ADMIN, inclusive = false)
+                                org.umn.application_ketemu.ui.feature.admin.PanelTab.MODERASI ->
+                                    navController.navigate(KetemuRoutes.ADMIN_MODERATION) { launchSingleTop = true }
+                                org.umn.application_ketemu.ui.feature.admin.PanelTab.KLAIM ->
+                                    navController.navigate(KetemuRoutes.ADMIN_CLAIMS) { launchSingleTop = true }
+                                org.umn.application_ketemu.ui.feature.admin.PanelTab.LOG ->
+                                    navController.navigate(KetemuRoutes.ADMIN_AUDIT) { launchSingleTop = true }
+                            }
+                        },
+                        onExitPanel = { navController.popBackStack() }
                     )
                 }
 
@@ -482,7 +495,20 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                     )
                     AdminClaimsScreen(
                         viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        onNavigate = { tab ->
+                            when (tab) {
+                                org.umn.application_ketemu.ui.feature.admin.PanelTab.DASBOR ->
+                                    navController.popBackStack(KetemuRoutes.ADMIN, inclusive = false)
+                                org.umn.application_ketemu.ui.feature.admin.PanelTab.MODERASI ->
+                                    navController.navigate(KetemuRoutes.ADMIN_MODERATION) { launchSingleTop = true }
+                                org.umn.application_ketemu.ui.feature.admin.PanelTab.KLAIM ->
+                                    navController.navigate(KetemuRoutes.ADMIN_CLAIMS) { launchSingleTop = true }
+                                org.umn.application_ketemu.ui.feature.admin.PanelTab.LOG ->
+                                    navController.navigate(KetemuRoutes.ADMIN_AUDIT) { launchSingleTop = true }
+                            }
+                        },
+                        onExitPanel = { navController.popBackStack() }
                     )
                 }
 
@@ -498,7 +524,20 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                     )
                     AdminAuditScreen(
                         viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        onNavigate = { tab ->
+                            when (tab) {
+                                org.umn.application_ketemu.ui.feature.admin.PanelTab.DASBOR ->
+                                    navController.popBackStack(KetemuRoutes.ADMIN, inclusive = false)
+                                org.umn.application_ketemu.ui.feature.admin.PanelTab.MODERASI ->
+                                    navController.navigate(KetemuRoutes.ADMIN_MODERATION) { launchSingleTop = true }
+                                org.umn.application_ketemu.ui.feature.admin.PanelTab.KLAIM ->
+                                    navController.navigate(KetemuRoutes.ADMIN_CLAIMS) { launchSingleTop = true }
+                                org.umn.application_ketemu.ui.feature.admin.PanelTab.LOG ->
+                                    navController.navigate(KetemuRoutes.ADMIN_AUDIT) { launchSingleTop = true }
+                            }
+                        },
+                        onExitPanel = { navController.popBackStack() }
                     )
                 }
 
