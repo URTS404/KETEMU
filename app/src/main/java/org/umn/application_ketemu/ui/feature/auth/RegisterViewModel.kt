@@ -11,6 +11,7 @@ import org.umn.application_ketemu.BuildConfig
 import org.umn.application_ketemu.core.util.AturanSandi
 import org.umn.application_ketemu.core.util.isCampusEmail
 import org.umn.application_ketemu.data.session.SessionStore
+import org.umn.application_ketemu.domain.model.KategoriOpsi
 import org.umn.application_ketemu.domain.model.PilihanProfil
 import org.umn.application_ketemu.domain.model.UserProfile
 import org.umn.application_ketemu.domain.model.UserRole
@@ -18,6 +19,7 @@ import org.umn.application_ketemu.domain.repository.AuthErrorReason
 import org.umn.application_ketemu.domain.repository.AuthRepository
 import org.umn.application_ketemu.domain.repository.AuthResult
 import org.umn.application_ketemu.domain.repository.DataDaftar
+import org.umn.application_ketemu.domain.repository.MasterOpsiRepository
 
 /** Pesan kesalahan pendaftaran akun. */
 enum class RegisterError {
@@ -50,6 +52,10 @@ data class RegisterUiState(
     /** Kode akses 10 karakter untuk peran satpam (tanpa email kampus). */
     val kodeSatpam: String = "",
     val termsAccepted: Boolean = false,
+    /** Pilihan dari tabel `master_opsi`; nilai awal memakai daftar bawaan. */
+    val daftarFakultas: List<String> = PilihanProfil.FAKULTAS,
+    val daftarUnit: List<String> = PilihanProfil.PEKERJAAN,
+    val daftarPos: List<String> = PilihanProfil.POS_SATPAM,
     val isPasswordVisible: Boolean = false,
     val error: RegisterError? = null,
     val isSubmitting: Boolean = false,
@@ -67,6 +73,15 @@ data class RegisterUiState(
 
     val butuhPekerjaan: Boolean
         get() = role == UserRole.STAFF
+
+    /** Daftar pilihan untuk peran aktif (fakultas / unit kerja / pos satpam). */
+    val opsiUnit: List<String>
+        get() = when (role) {
+            UserRole.USER, UserRole.DOSEN -> daftarFakultas
+            UserRole.STAFF -> daftarUnit
+            UserRole.SATPAM -> daftarPos
+            UserRole.ADMIN -> daftarUnit
+        }
 
     /** Satpam mendaftar dengan kode admin, bukan email + kata sandi. */
     val butuhKode: Boolean
@@ -95,11 +110,30 @@ data class RegisterUiState(
 class RegisterViewModel(
     private val session: SessionStore,
     private val authRepository: AuthRepository,
+    private val masterOpsi: MasterOpsiRepository? = null,
     val campusDomain: String = BuildConfig.CAMPUS_EMAIL_DOMAIN
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
+
+    init {
+        // Daftar fakultas/unit/pos dibaca dari server; bila gagal, state tetap
+        // memakai daftar bawaan sehingga formulir tidak pernah kosong.
+        viewModelScope.launch {
+            val repo = masterOpsi ?: return@launch
+            val fakultas = repo.daftar(KategoriOpsi.FAKULTAS).map { it.nama }
+            val unit = repo.daftar(KategoriOpsi.UNIT_KERJA).map { it.nama }
+            val pos = repo.daftar(KategoriOpsi.POS_SATPAM).map { it.nama }
+            _uiState.update {
+                it.copy(
+                    daftarFakultas = fakultas.ifEmpty { it.daftarFakultas },
+                    daftarUnit = unit.ifEmpty { it.daftarUnit },
+                    daftarPos = pos.ifEmpty { it.daftarPos }
+                )
+            }
+        }
+    }
 
     fun onFullNameChange(value: String) = _uiState.update { it.copy(fullName = value, error = null) }
     fun onEmailChange(value: String) = _uiState.update { it.copy(email = value, error = null) }
