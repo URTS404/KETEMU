@@ -74,30 +74,7 @@ fun RegisterScreen(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            AuthHeader(
-                tab = TabAuth.DAFTAR,
-                subjudul = "Khusus lingkungan kampus terverifikasi (.ac.id)",
-                onTabChange = { if (it == TabAuth.MASUK) onMasukClick() },
-                aksi = {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f),
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            androidx.compose.ui.graphics.Color.White.copy(alpha = 0.45f)
-                        ),
-                        modifier = Modifier.clickable { viewModel.isiContoh() }
-                    ) {
-                        Text(
-                            text = "Isi Data Contoh",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = androidx.compose.ui.graphics.Color.White,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-            )
+            AuthHeader(subjudul = "Khusus lingkungan kampus terverifikasi (.ac.id)")
 
             Column(
                 modifier = Modifier.padding(horizontal = 18.dp),
@@ -131,17 +108,6 @@ fun RegisterScreen(
                     }
                     return@Column
                 }
-
-                Text(
-                    text = "Buat Akun Sivitas",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black
-                )
-                Text(
-                    text = "Gunakan email resmi kampus (.ac.id)",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
 
                 PeranPilihan(
                     terpilih = uiState.role,

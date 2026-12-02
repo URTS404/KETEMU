@@ -58,20 +58,18 @@ import org.umn.application_ketemu.ui.theme.BrandTealDeep
 import org.umn.application_ketemu.ui.theme.BrandTealLight
 import org.umn.application_ketemu.ui.theme.BrandTealSoft
 
-/** Dua tab utama alur autentikasi. */
-enum class TabAuth { DAFTAR, MASUK }
-
 /**
- * Kepala halaman autentikasi: gradasi teal, maskot dalam kotak putih, wordmark
- * KETEMU + lencana "Kampus", dan pemilih tab Daftar/Masuk.
+ * Kepala halaman autentikasi: gradasi teal, maskot dalam kotak putih, dan
+ * wordmark KETEMU + lencana "Kampus".
+ *
+ * Tab Daftar/Masuk sengaja tidak dipakai: kedua layar sudah punya tautan
+ * perpindahan sendiri di bagian bawah formulir, sehingga tab hanya menduplikasi
+ * navigasi dan membuat kepala halaman terlalu penuh.
  */
 @Composable
 internal fun AuthHeader(
-    tab: TabAuth,
     subjudul: String,
-    onTabChange: (TabAuth) -> Unit,
-    modifier: Modifier = Modifier,
-    aksi: (@Composable () -> Unit)? = null
+    modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
@@ -82,85 +80,51 @@ internal fun AuthHeader(
                     listOf(BrandTealDark, BrandTeal, BrandTealLight)
                 )
             )
-            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White)
-                        .padding(5.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    androidx.compose.foundation.Image(
-                        painter = painterResource(R.drawable.ic_ketemu_maskot),
-                        contentDescription = null,
-                        modifier = Modifier.size(42.dp)
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "KETEMU",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontFamily = BrandFontFamily,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.sp
-                            ),
-                            color = Color.White
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Surface(shape = RoundedCornerShape(50), color = BrandGold) {
-                            Text(
-                                text = "Kampus",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = BrandTealDeep,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                    Text(
-                        text = subjudul,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.88f)
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                aksi?.invoke()
-            }
-
-            Row(
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .size(52.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.Black.copy(alpha = 0.15f))
-                    .padding(4.dp)
+                    .background(Color.White)
+                    .padding(5.dp),
+                contentAlignment = Alignment.Center
             ) {
-                listOf(TabAuth.DAFTAR to "Daftar", TabAuth.MASUK to "Masuk").forEach { (nilai, label) ->
-                    val aktif = nilai == tab
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (aktif) Color.White else Color.Transparent)
-                            .clickable { onTabChange(nilai) }
-                            .padding(vertical = 9.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
+                androidx.compose.foundation.Image(
+                    painter = painterResource(R.drawable.ic_ketemu_maskot),
+                    contentDescription = null,
+                    modifier = Modifier.size(42.dp)
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "KETEMU",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = BrandFontFamily,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = 1.sp
+                        ),
+                        color = Color.White
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Surface(shape = RoundedCornerShape(50), color = BrandGold) {
                         Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = BrandFontFamily,
-                                fontWeight = FontWeight.ExtraBold
-                            ),
-                            color = if (aktif) BrandTealDark else Color.White.copy(alpha = 0.9f)
+                            text = "Kampus",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = BrandTealDeep,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
                 }
+                Text(
+                    text = subjudul,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.88f)
+                )
             }
         }
     }
