@@ -99,6 +99,7 @@ import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.ReportCategory
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.ui.components.EmptyState
+import org.umn.application_ketemu.ui.components.StateIcon
 import org.umn.application_ketemu.ui.components.InitialsAvatar
 import org.umn.application_ketemu.ui.components.LoadingSkeletonList
 import org.umn.application_ketemu.ui.components.ReportPhotoCard
@@ -391,17 +392,38 @@ private fun CariFotoSheet(
                     )
                 }
 
-                galat || hasil.isEmpty() -> EmptyState(
-                    title = stringResource(
-                        if (galat) R.string.lens_error_title else R.string.lens_empty_title
-                    ),
-                    description = stringResource(
-                        if (galat) R.string.lens_error_desc else R.string.lens_empty_desc
-                    ),
+                // Bukan EmptyState ber-tinggi tetap: di sheet sempit teksnya
+                // terpotong. Column biasa membiarkan teks membungkus penuh dan
+                // sheet menyesuaikan tinggi isinya.
+                galat || hasil.isEmpty() -> Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(200.dp)
-                )
+                        .padding(vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    StateIcon(
+                        icon = Icons.Default.Info,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = stringResource(
+                            if (galat) R.string.lens_error_title else R.string.lens_empty_title
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        text = stringResource(
+                            if (galat) R.string.lens_error_desc else R.string.lens_empty_desc
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
 
                 else -> LazyColumn(
                     modifier = Modifier

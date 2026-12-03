@@ -101,7 +101,7 @@ fun LayarBerhasilMasuk(
         }
 
         Text(
-            text = "Akun Sivitas Aktif!",
+            text = "Akun KETEMU Aktif!",
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontFamily = BrandFontFamily,
                 fontWeight = FontWeight.Black
@@ -110,7 +110,7 @@ fun LayarBerhasilMasuk(
             textAlign = TextAlign.Center
         )
         Text(
-            text = "Selamat datang, ${user.fullName}! Laporanmu langsung terlihat seluruh sivitas kampus.",
+            text = "Selamat datang, ${user.fullName}! Laporanmu langsung terlihat seluruh pengguna KETEMU.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
