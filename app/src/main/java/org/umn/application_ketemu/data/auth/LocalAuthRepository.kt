@@ -1,7 +1,6 @@
 package org.umn.application_ketemu.data.auth
 
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.umn.application_ketemu.data.dummy.DummyData
 import org.umn.application_ketemu.core.util.KodeSatpam
 import org.umn.application_ketemu.domain.model.UserProfile
 import org.umn.application_ketemu.domain.model.UserRole
@@ -41,7 +40,7 @@ data class TrialAccount(
  * akun kampus dan mudah diingat saat presentasi.
  *
  * Sumber akun:
- *  - [DummyData.student] (mahasiswa) dan [DummyData.staff] (satpam) — akun awal,
+  *  - tidak ada akun bawaan (data dummy sudah dihapus),
  *  - akun baru dari layar "Daftar" ditambahkan ke daftar yang sama, sehingga
  *    langsung dapat dipakai login pada sesi tersebut.
  *
@@ -147,8 +146,8 @@ class LocalAuthRepository(
          * sehingga tidak perlu data rahasia tambahan pada fase UI-first.
          */
         val DEFAULT_ACCOUNTS: List<LocalAccount> = listOf(
-            LocalAccount(profile = DummyData.student, password = DummyData.student.nimNidn),
-            LocalAccount(profile = DummyData.staff, password = DummyData.staff.nimNidn)
+            // Tidak ada akun bawaan: mode lokal hanya bisa dipakai setelah
+            // pengguna mendaftar sendiri, supaya tidak ada data dummy.
         )
 
         /** Versi ringkas [DEFAULT_ACCOUNTS] untuk ditampilkan di layar Login. */

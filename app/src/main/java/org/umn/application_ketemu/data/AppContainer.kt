@@ -22,7 +22,6 @@ import org.umn.application_ketemu.data.remote.ReportPhotoUploader
 import org.umn.application_ketemu.data.auth.FallbackAuthRepository
 import org.umn.application_ketemu.data.auth.LocalAuthRepository
 import org.umn.application_ketemu.data.auth.SupabaseAuthRepository
-import org.umn.application_ketemu.data.dummy.DummyData
 import org.umn.application_ketemu.data.remote.SupabaseAuditLogRepository
 import org.umn.application_ketemu.data.remote.SupabaseClaimRepository
 import org.umn.application_ketemu.data.remote.SupabaseMatchRepository
@@ -66,6 +65,9 @@ import org.umn.application_ketemu.domain.repository.UserRepository
  * disusun sama seperti rencana versi Hilt agar perpindahannya murni mekanis.
  */
 class AppContainer(context: Context) {
+
+    /** Pilihan tema terang/gelap yang bertahan di perangkat. */
+    val tema = org.umn.application_ketemu.core.pref.PengaturanTema(context)
 
     /**
      * Penghitung sidik rupa foto untuk fitur "Lens" (db/0032).
@@ -148,7 +150,7 @@ class AppContainer(context: Context) {
             unggahFoto = unggahFotoLaporan
         )
     } else {
-        InMemoryReportRepository(DummyData.reports())
+        InMemoryReportRepository(initialReports = emptyList())
     }
 
     /**
@@ -163,13 +165,13 @@ class AppContainer(context: Context) {
     val matchRepository: MatchRepository = if (SupabaseProvider.isConfigured) {
         SupabaseMatchRepository(SupabaseProvider.client)
     } else {
-        InMemoryMatchRepository(DummyData.matches())
+        InMemoryMatchRepository()
     }
 
     /** Data percakapan (dummy) - sumber layar Pesan & layar Percakapan. */
     val conversationRepository: ConversationRepository = InMemoryConversationRepository(
-        initialThreads = DummyData.conversations(),
-        initialMessages = DummyData.messages()
+        initialThreads = emptyList(),
+        initialMessages = emptyList()
     )
 
     /**
@@ -187,7 +189,7 @@ class AppContainer(context: Context) {
         delegate = if (SupabaseProvider.isConfigured) {
             SupabaseNotificationRepository(SupabaseProvider.client)
         } else {
-            InMemoryNotificationRepository(DummyData.notifications())
+            InMemoryNotificationRepository()
         },
         session = session,
         notifier = systemNotifier,
@@ -198,7 +200,7 @@ class AppContainer(context: Context) {
     val claimRepository: ClaimRepository = if (SupabaseProvider.isConfigured) {
         SupabaseClaimRepository(SupabaseProvider.client)
     } else {
-        InMemoryClaimRepository(DummyData.claims())
+        InMemoryClaimRepository()
     }
 
     /** Log aktivitas moderator (append-only). */
@@ -217,7 +219,7 @@ class AppContainer(context: Context) {
     val userRepository: UserRepository = if (SupabaseProvider.isConfigured) {
         SupabaseUserRepository(SupabaseProvider.client)
     } else {
-        InMemoryUserRepository(listOf(DummyData.student, DummyData.staff))
+        InMemoryUserRepository(emptyList())
     }
 
     /** Percakapan per laporan (db/0019). Realtime hanya saat layar chat terbuka. */

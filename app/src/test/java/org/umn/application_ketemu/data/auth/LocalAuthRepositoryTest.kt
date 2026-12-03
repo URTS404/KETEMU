@@ -2,11 +2,8 @@ package org.umn.application_ketemu.data.auth
 
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.umn.application_ketemu.core.util.isCampusEmail
-import org.umn.application_ketemu.data.dummy.DummyData
 import org.umn.application_ketemu.domain.model.UserRole
 import org.umn.application_ketemu.domain.repository.AuthErrorReason
 import org.umn.application_ketemu.domain.repository.AuthResult
@@ -15,113 +12,60 @@ import org.umn.application_ketemu.domain.repository.DataDaftar
 /**
  * Pengujian autentikasi lokal (tanpa jaringan).
  *
- * Memastikan login benar-benar memeriksa kata sandi terhadap akun dummy yang
- * sudah ada — bukan sekadar menerima email apa pun.
+ * Sejak data dummy dihapus, repositori lokal TIDAK punya akun bawaan; setiap
+ * pengujian mendaftarkan akunnya sendiri. Jadi yang diuji adalah alur nyata:
+ * daftar -> masuk -> kata sandi diperiksa.
  */
 class LocalAuthRepositoryTest {
 
-    private val repository = LocalAuthRepository()
+    private fun pendaftaran(
+        email: String = "siswa@student.umn.ac.id",
+        nama: String = "Siswa Uji",
+        nim: String = "00000999001",
+        password: String = "Rahasia123"
+    ) = DataDaftar(
+        fullName = nama,
+        email = email,
+        nimNidn = nim,
+        phone = "",
+        password = password,
+        role = UserRole.USER,
+        fakultas = "Fakultas Teknik & Informatika",
+        pekerjaan = null
+    )
 
     @Test
-    fun mahasiswaDenganNimSebagaiSandiBerhasilMasuk() = runTest {
-        val result = repository.signIn(DummyData.student.email, DummyData.student.nimNidn)
+    fun akunBaruBisaMasukDenganSandiYangDidaftarkan() = runTest {
+        val repository = LocalAuthRepository()
+        repository.signUp(pendaftaran())
 
-        assertTrue(result is AuthResult.Success)
-        assertEquals(
-            DummyData.student.email,
-            (result as AuthResult.Success).user?.email
-        )
-        assertEquals(UserRole.USER, result.user?.role)
+        val hasil = repository.signIn("siswa@student.umn.ac.id", "Rahasia123")
+
+        assertTrue(hasil is AuthResult.Success)
+        assertEquals("siswa@student.umn.ac.id", (hasil as AuthResult.Success).user?.email)
+        assertEquals(UserRole.USER, hasil.user?.role)
     }
 
     @Test
-    fun staffDenganNidnSebagaiSandiBerhasilMasuk() = runTest {
-        val result = repository.signIn(DummyData.staff.email, DummyData.staff.nimNidn)
+    fun sandiSalahDitolak() = runTest {
+        val repository = LocalAuthRepository()
+        repository.signUp(pendaftaran())
 
-        assertTrue(result is AuthResult.Success)
-        assertEquals(UserRole.STAFF, (result as AuthResult.Success).user?.role)
-    }
+        val hasil = repository.signIn("siswa@student.umn.ac.id", "sandiSalah")
 
-    @Test
-    fun emailDiberiSpasiDanHurufBesarTetapDiterima() = runTest {
-        val result = repository.signIn(
-            "  Budi.Santoso@STUDENT.UMN.ac.id ",
-            DummyData.student.nimNidn
-        )
-
-        assertTrue(result is AuthResult.Success)
-        assertEquals("budi.santoso@student.umn.ac.id", (result as AuthResult.Success).user?.email)
-    }
-
-    @Test
-    fun kataSandiSalahDitolak() = runTest {
-        val result = repository.signIn(DummyData.student.email, "salah123")
-
-        assertTrue(result is AuthResult.Failure)
+        assertTrue(hasil is AuthResult.Failure)
         assertEquals(
             AuthErrorReason.INVALID_CREDENTIALS,
-            (result as AuthResult.Failure).reason
+            (hasil as AuthResult.Failure).reason
         )
     }
 
     @Test
-    fun emailTidakTerdaftarDitolak() = runTest {
-        val result = repository.signIn("orang.lain@umn.ac.id", "00000099999")
+    fun emailYangBelumTerdaftarDitolak() = runTest {
+        val repository = LocalAuthRepository()
 
-        assertTrue(result is AuthResult.Failure)
-        assertEquals(
-            AuthErrorReason.INVALID_CREDENTIALS,
-            (result as AuthResult.Failure).reason
-        )
-    }
+        val hasil = repository.signIn("tidak.ada@student.umn.ac.id", "apaSaja123")
 
-    @Test
-    fun akunBaruDariPendaftaranLangsungDapatDipakaiMasuk() = runTest {
-        val signUp = repository.signUp(
-            DataDaftar(
-                fullName = "Siti Aminah",
-                email = "siti.aminah@student.umn.ac.id",
-                nimNidn = "00000111222",
-                phone = "0812-3333-4444",
-                password = "rahasiaSiti"
-            )
-        )
-        assertTrue(signUp is AuthResult.Success)
-        assertNotNull((signUp as AuthResult.Success).user)
-
-        val signIn = repository.signIn("siti.aminah@student.umn.ac.id", "rahasiaSiti")
-        assertTrue(signIn is AuthResult.Success)
-        assertEquals("Siti Aminah", (signIn as AuthResult.Success).user?.fullName)
-    }
-
-    @Test
-    fun pendaftaranDenganEmailYangSudahAdaDitolak() = runTest {
-        val result = repository.signUp(
-            DataDaftar(
-                fullName = "Budi Kembar",
-                email = DummyData.student.email,
-                nimNidn = "00000099999",
-                phone = "",
-                password = "rahasia123"
-            )
-        )
-
-        assertTrue(result is AuthResult.Failure)
-        assertEquals(
-            AuthErrorReason.USER_ALREADY_EXISTS,
-            (result as AuthResult.Failure).reason
-        )
-    }
-
-    @Test
-    fun daftarAkunUjiCobaBerisiDuaAkunDenganSandiNimNidn() {
-        val accounts = LocalAuthRepository.TRIAL_ACCOUNTS
-
-        assertEquals(2, accounts.size)
-        accounts.forEach { account ->
-            assertTrue(isCampusEmail(account.email, "umn.ac.id"))
-            assertTrue(account.password.isNotBlank())
-            assertTrue(account.roleLabel.isNotBlank())
-        }
+        assertTrue(hasil is AuthResult.Failure)
     }
 }

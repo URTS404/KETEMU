@@ -60,7 +60,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.launch
 import org.umn.application_ketemu.R
-import org.umn.application_ketemu.data.dummy.DummyData
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.ui.LocalAppContainer
 import org.umn.application_ketemu.ui.MainViewModel
@@ -325,6 +324,8 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         .collectAsStateWithLifecycle()
                     ProfileScreen(
                         user = currentUser,
+                        temaGelap = container.tema.gelap.collectAsStateWithLifecycle().value,
+                        onTemaGelapChange = container.tema::setGelap,
                         systemNotificationsEnabled = systemNotificationsEnabled,
                         onSystemNotificationsEnabledChange =
                             container.systemNotificationSettings::setEnabled,

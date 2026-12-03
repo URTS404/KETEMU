@@ -3,7 +3,6 @@ package org.umn.application_ketemu.data.session
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.umn.application_ketemu.data.dummy.DummyData
 import org.umn.application_ketemu.domain.model.UserProfile
 import org.umn.application_ketemu.domain.model.UserRole
 
@@ -40,7 +39,12 @@ class SessionStore {
      * mengubah FIELD `role`, tanpa menghapus/mengganti identitas akun asli.
      * Inilah perbaikan bug lama: "akun pertama hilang setelah pindah-pindah role".
      */
-    private var authenticatedUser: UserProfile = DummyData.student
+    private var authenticatedUser: UserProfile = UserProfile(
+        id = "",
+        fullName = "",
+        email = "",
+        nimNidn = ""
+    )
 
     private val _currentUser = MutableStateFlow(authenticatedUser)
     val currentUser: StateFlow<UserProfile> = _currentUser.asStateFlow()

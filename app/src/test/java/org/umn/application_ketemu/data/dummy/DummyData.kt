@@ -1,5 +1,12 @@
 package org.umn.application_ketemu.data.dummy
 
+/*
+ * FIXTURE PENGUJIAN — tidak ikut dibangun ke dalam APK.
+ *
+ * Berkas ini hanya ada di source set `test`. Aplikasi produksi tidak lagi
+ * memuat data contoh: layar kosong sampai ada data sungguhan di database.
+ */
+
 import org.umn.application_ketemu.domain.model.AppNotification
 import org.umn.application_ketemu.domain.model.AppNotificationType
 import org.umn.application_ketemu.domain.model.ChatMessage
