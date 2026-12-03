@@ -164,8 +164,13 @@ fun LayarBerhasilMasuk(
                     nilai = user.nimNidn.ifBlank { "-" }
                 )
                 BarisKartu(
-                    label = if (user.role == UserRole.STAFF) "Unit Kerja"
-                    else if (user.role == UserRole.SATPAM) "Pos Penjagaan" else "Fakultas",
+                    // Admin tidak punya fakultas; yang ditampilkan jabatannya.
+                    label = when (user.role) {
+                        UserRole.STAFF -> "Unit Kerja"
+                        UserRole.SATPAM -> "Pos Penjagaan"
+                        UserRole.ADMIN -> "Jabatan"
+                        else -> "Fakultas"
+                    },
                     nilai = user.fakultas ?: user.pekerjaan ?: "-"
                 )
                 BarisKartu(label = "Email", nilai = user.email)

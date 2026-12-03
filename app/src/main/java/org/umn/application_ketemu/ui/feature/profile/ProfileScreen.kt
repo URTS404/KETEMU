@@ -3,8 +3,6 @@ package org.umn.application_ketemu.ui.feature.profile
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,7 +15,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -61,13 +58,12 @@ import org.umn.application_ketemu.ui.components.InitialsAvatar
  * yang benar-benar dipakai aplikasi (bukan simulasi): pengguna bisa mematikan
  * kartu notifikasi di panel sistem tanpa kehilangan kotak masuk in-app.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     user: UserProfile,
     systemNotificationsEnabled: Boolean,
     onSystemNotificationsEnabledChange: (Boolean) -> Unit,
-    onSwitchRole: (UserRole) -> Unit,
     onOpenAdmin: () -> Unit,
     onOpenStaffKey: () -> Unit,
     onSignOut: () -> Unit,
@@ -211,30 +207,9 @@ fun ProfileScreen(
 
             HorizontalDivider()
 
-            Text(
-                text = stringResource(R.string.profile_role_simulation_title),
-                style = MaterialTheme.typography.labelLarge
-            )
-            Text(
-                text = stringResource(R.string.profile_role_simulation_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            // FlowRow: lima peran tidak muat satu baris di layar sempit, dan
-            // chip yang dipaksa muat membuat teks "ADMIN" pecah dua baris.
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                UserRole.entries.forEach { role ->
-                    FilterChip(
-                        selected = user.role == role,
-                        onClick = { onSwitchRole(role) },
-                        label = { Text(role.name, maxLines = 1) }
-                    )
-                }
-            }
+            // "Simulasi peran" sengaja dihapus: peran hanya boleh berasal dari
+            // database (profiles.role), bukan dipilih manual di layar Akun.
+            // Untuk demo pengujian, gunakan akun uji yang sudah tersedia.
 
             OutlinedButton(
                 onClick = onSignOut,
