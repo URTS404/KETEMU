@@ -3,6 +3,7 @@ package org.umn.application_ketemu.core.image
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import java.io.ByteArrayOutputStream
@@ -40,29 +41,18 @@ object ImageCompressor {
 
     const val MAX_SIDE = 1280
     const val QUALITY = 80
-    private const val MAX_INPUT_BYTES = 10 * 1024 * 1024
+    private const val MAX_INPUT_BYTES = 32 * 1024 * 1024
+
+    /** Sampling terjauh yang dicoba sebelum pindah ke [ImageDecoder]. */
+    private const val SAMPLE_MAKS = 8
 
     fun compress(context: Context, uri: Uri): CompressedImage? = runCatching {
-        val resolver = context.contentResolver
-
-        // 1. Ukur dulu tanpa memuat penuh, agar foto 12 MP tidak langsung OOM.
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-
-        val sisiTerpanjang = max(bounds.outWidth, bounds.outHeight)
-        var sample = 1
-        while (sisiTerpanjang / (sample * 2) >= MAX_SIDE) sample *= 2
-
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        val asli = resolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, options)
-        } ?: return null
-
-        if (asli.byteCount > MAX_INPUT_BYTES) {
-            asli.recycle()
-            return null
-        }
+        // Membaca bitmap dengan sampling progresif + cadangan ImageDecoder
+        // (HEIC/HEIF kamera Samsung). Versi lama menyerah — mengembalikan null —
+        // ketika bitmap hasil decode melebihi 10 MB, sehingga foto kamera
+        // bermegapiksel besar tidak pernah terunggah dan laporan tersimpan tanpa
+        // foto ("foto tampil di HP A, kosong di HP B").
+        val asli = bacaBitmap(context, uri) ?: return null
 
         // 2. Perkecil ke sisi terpanjang MAX_SIDE (rasio dipertahankan).
         val skala = MAX_SIDE.toFloat() / max(asli.width, asli.height)
@@ -100,9 +90,53 @@ object ImageCompressor {
             bytes = bytes,
             width = bitmap.width,
             height = bitmap.height,
-            mimeType = if (bytes === output.toByteArray()) "image/jpeg" else mime
+            mimeType = mime
         )
         bitmap.recycle()
         hasil
     }.getOrNull()
+
+    /**
+     * Membaca gambar menjadi bitmap yang muat di memori.
+     *
+     * Dua jalur dipakai karena kelemahannya berbeda:
+     *  1. [BitmapFactory] — cepat, tetapi sering gagal pada HEIC/HEIF (format
+     *     simpanan kamera Samsung) dan pada JPEG progresif berukuran besar.
+     *  2. [ImageDecoder] (Android 9+) — mengerti HEIC/HEIF dan bisa memperkecil
+     *     saat decode, jadi bitmap raksasa tidak perlu masuk memori penuh.
+     */
+    private fun bacaBitmap(context: Context, uri: Uri): Bitmap? {
+        val resolver = context.contentResolver
+
+        var sample = 1
+        while (sample <= SAMPLE_MAKS) {
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            val bitmap = runCatching {
+                resolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, options)
+                }
+            }.getOrNull()
+
+            if (bitmap != null) {
+                if (bitmap.byteCount <= MAX_INPUT_BYTES) return bitmap
+                bitmap.recycle()
+            }
+            sample *= 2
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val bitmap = runCatching {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    val sisi = max(info.size.width, info.size.height)
+                    if (sisi > MAX_SIDE) {
+                        decoder.setTargetSampleSize(max(1, sisi / MAX_SIDE))
+                    }
+                }
+            }.getOrNull()
+            if (bitmap != null) return bitmap
+        }
+
+        return null
+    }
 }
