@@ -59,8 +59,15 @@ fun LayarBerhasilMasuk(
     onGantiAkun: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Latar eksplisit dari tema: dulu layar ini transparan sehingga pada mode
+    // gelap warna latar induk "bocor" dan halaman terlihat gelap padahal
+    // pengaturan masih terang.
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 24.dp),
@@ -99,7 +106,7 @@ fun LayarBerhasilMasuk(
                 fontFamily = BrandFontFamily,
                 fontWeight = FontWeight.Black
             ),
-            color = BrandTealDeep,
+            color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
         Text(
@@ -218,6 +225,7 @@ fun LayarBerhasilMasuk(
         ) {
             Text("Kembali ke Form Daftar", style = MaterialTheme.typography.labelLarge)
         }
+    }
     }
 }
 

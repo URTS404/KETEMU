@@ -664,7 +664,11 @@ fun adminRoleLabel(role: UserRole): String = stringResource(
         UserRole.ADMIN -> R.string.admin_role_admin
         UserRole.SATPAM -> R.string.admin_role_satpam
         UserRole.DOSEN -> R.string.admin_role_dosen
-        else -> R.string.admin_role_staff
+        UserRole.STAFF -> R.string.admin_role_staff
+        // USER punya label sendiri: sebelumnya USER dan STAFF sama-sama "Staf",
+        // sehingga menu peran tampak punya dua "Staf" dan tidak ada pilihan
+        // menurunkan akun kembali menjadi mahasiswa.
+        UserRole.USER -> R.string.admin_role_user
     }
 )
 

@@ -35,4 +35,8 @@ interface OutboxDao {
 
     @Query("SELECT COUNT(*) FROM outbox")
     fun observeCount(): Flow<Int>
+
+    /** Jumlah aksi tertunda saat ini (dipakai memutuskan boleh menarik data). */
+    @Query("SELECT COUNT(*) FROM outbox")
+    suspend fun jumlah(): Int
 }
