@@ -53,6 +53,8 @@ fun AdminDashboardScreen(
     onOpenKeys: () -> Unit,
     onOpenMaster: () -> Unit,
     onOpenShift: () -> Unit = {},
+    onOpenPengaturan: () -> Unit = {},
+    onOpenPengumuman: () -> Unit = {},
     onExitPanel: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -377,6 +379,22 @@ fun AdminDashboardScreen(
                         keterangan = "Undangan sekali pakai untuk akun staf",
                         ikonRes = R.drawable.ic_admin_users,
                         onClick = onOpenKeys
+                    )
+                )
+                add(
+                    MenuPanel(
+                        judul = "Pengumuman",
+                        keterangan = "Kirim kabar ke pengguna, peran, atau fakultas",
+                        ikonRes = R.drawable.ic_admin_document,
+                        onClick = onOpenPengumuman
+                    )
+                )
+                add(
+                    MenuPanel(
+                        judul = "Pengaturan sistem",
+                        keterangan = "Jam pos, batas pengambilan, dan teks S&K",
+                        ikonRes = R.drawable.ic_admin_document,
+                        onClick = onOpenPengaturan
                     )
                 )
                 add(

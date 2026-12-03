@@ -253,6 +253,22 @@ class AppContainer(context: Context) {
         MasterOpsiLokal()
     }
 
+    /** Pengumuman kampus (tabel announcements). */
+    val pengumumanRepository: org.umn.application_ketemu.domain.repository.PengumumanRepository =
+        if (SupabaseProvider.isConfigured) {
+            org.umn.application_ketemu.data.remote.SupabasePengumumanRepository(SupabaseProvider.client)
+        } else {
+            org.umn.application_ketemu.domain.repository.PengumumanMemori()
+        }
+
+    /** Pengaturan aplikasi (jam pos, SLA, ambang mengendap, teks S&K). */
+    val pengaturanRepository: org.umn.application_ketemu.domain.repository.PengaturanRepository =
+        if (SupabaseProvider.isConfigured) {
+            org.umn.application_ketemu.data.remote.SupabasePengaturanRepository(SupabaseProvider.client)
+        } else {
+            org.umn.application_ketemu.domain.repository.PengaturanMemori()
+        }
+
     /**
      * Autentikasi.
      *

@@ -54,6 +54,26 @@ fun loginViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
         }
     }
 
+fun pengumumanViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            org.umn.application_ketemu.ui.feature.admin.PengumumanViewModel(
+                repository = container.pengumumanRepository,
+                session = container.session
+            )
+        }
+    }
+
+fun pengaturanViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            org.umn.application_ketemu.ui.feature.admin.PengaturanViewModel(
+                repository = container.pengaturanRepository,
+                session = container.session
+            )
+        }
+    }
+
 fun satpamShiftViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
         initializer {
