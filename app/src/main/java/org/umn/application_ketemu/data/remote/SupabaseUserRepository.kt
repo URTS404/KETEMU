@@ -25,6 +25,8 @@ import org.umn.application_ketemu.domain.repository.UserRepository
  * peran ADMIN, dan RLS `profiles_admin_all` menolak UPDATE dari peran lain.
  * Jadi walaupun tombolnya dipaksa muncul, server tetap menolak.
  */
+private const val TAG = "SupabaseUser"
+
 class SupabaseUserRepository(
     private val client: SupabaseClient
 ) : UserRepository {
@@ -81,6 +83,23 @@ class SupabaseUserRepository(
             .mapNotNull { it.toProfile() }
     }
 
+    override suspend fun setPosDanShift(
+        userId: String,
+        posId: String?,
+        shift: org.umn.application_ketemu.domain.model.StatusShift
+    ): UserProfile? = runCatching {
+        client.postgrest.from(TABLE).update({
+            set("pos_id", posId)
+            set("shift_status", shift.name)
+        }) {
+            filter { eq("id", userId) }
+        }
+        refresh()
+        cache.value.firstOrNull { it.id == userId }
+    }.map { it }.onFailure {
+        android.util.Log.w(TAG, "gagal menyimpan pos/shift $userId: ${it.message}")
+    }.getOrNull()
+
     private fun ProfileDto.toProfile(): UserProfile? {
         val resolvedEmail = email ?: return null
         return UserProfile(
@@ -91,7 +110,11 @@ class SupabaseUserRepository(
             phone = phone.orEmpty(),
             role = runCatching { UserRole.valueOf(role) }.getOrDefault(UserRole.USER),
             isVerified = isVerified,
-            isBanned = isBanned
+            isBanned = isBanned,
+            fakultas = fakultas,
+            pekerjaan = pekerjaan,
+            posId = posId,
+            shiftStatus = org.umn.application_ketemu.domain.model.StatusShift.dariNama(shiftStatus)
         )
     }
 
@@ -99,6 +122,6 @@ class SupabaseUserRepository(
         const val TABLE = "profiles"
         const val REFRESH_INTERVAL_MS = 20_000L
         const val SELECT_COLUMNS =
-            "id,email,full_name,nim_nidn,phone,role,is_verified,is_banned"
+            "id,email,full_name,nim_nidn,phone,role,is_verified,is_banned,fakultas,pekerjaan,pos_id,shift_status"
     }
 }

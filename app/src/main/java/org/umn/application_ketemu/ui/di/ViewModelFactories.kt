@@ -54,6 +54,17 @@ fun loginViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
         }
     }
 
+fun satpamShiftViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            org.umn.application_ketemu.ui.feature.admin.SatpamShiftViewModel(
+                masterOpsi = container.masterOpsiRepository,
+                userRepository = container.userRepository,
+                session = container.session
+            )
+        }
+    }
+
 fun adminMasterViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
         initializer {

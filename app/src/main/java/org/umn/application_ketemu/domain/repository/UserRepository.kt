@@ -26,4 +26,14 @@ interface UserRepository {
 
     /** Blokir / buka blokir akun. */
     suspend fun setBanned(userId: String, banned: Boolean): UserProfile?
+
+    /**
+     * Simpan pos penjagaan dan status shift petugas (khusus SATPAM).
+     * Mengembalikan profil terbaru atau null bila gagal.
+     */
+    suspend fun setPosDanShift(
+        userId: String,
+        posId: String?,
+        shift: org.umn.application_ketemu.domain.model.StatusShift
+    ): UserProfile?
 }
