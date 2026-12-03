@@ -26,6 +26,12 @@ data class UserProfile(
     /** Unit kerja untuk peran STAFF, mis. "Kantin & Kafetaria". */
     val pekerjaan: String? = null,
 
+    /** Pos penjagaan aktif (khusus SATPAM), mengacu ke `master_opsi` POS_SATPAM. */
+    val posId: String? = null,
+
+    /** Status shift petugas pos; nilainya disimpan di `profiles.shift_status`. */
+    val shiftStatus: StatusShift = StatusShift.AKTIF,
+
     /**
      * Program studi / unit kerja untuk baris identitas di Beranda ("Nama • Prodi").
      * Opsional karena tabel `profiles` belum menyimpannya; bila kosong, UI

@@ -24,6 +24,8 @@ internal data class ProfileDto(
     val role: String = "USER",
     val fakultas: String? = null,
     val pekerjaan: String? = null,
+    @SerialName("pos_id") val posId: String? = null,
+    @SerialName("shift_status") val shiftStatus: String? = null,
     @SerialName("is_verified") val isVerified: Boolean = false,
     @SerialName("is_banned") val isBanned: Boolean = false
 )

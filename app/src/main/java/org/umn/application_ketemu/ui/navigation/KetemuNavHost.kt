@@ -71,6 +71,7 @@ import org.umn.application_ketemu.ui.di.adminClaimsViewModelFactory
 import org.umn.application_ketemu.ui.di.adminDashboardViewModelFactory
 import org.umn.application_ketemu.ui.di.adminKeysViewModelFactory
 import org.umn.application_ketemu.ui.di.adminMasterViewModelFactory
+import org.umn.application_ketemu.ui.di.satpamShiftViewModelFactory
 import org.umn.application_ketemu.ui.di.adminModerationViewModelFactory
 import org.umn.application_ketemu.ui.di.staffKeyViewModelFactory
 import org.umn.application_ketemu.ui.di.adminUsersViewModelFactory
@@ -451,6 +452,7 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         onOpenUsers = { navController.navigate(KetemuRoutes.ADMIN_USERS) },
                         onOpenKeys = { navController.navigate(KetemuRoutes.ADMIN_KEYS) },
                         onOpenMaster = { navController.navigate(KetemuRoutes.ADMIN_MASTER) },
+                        onOpenShift = { navController.navigate(KetemuRoutes.ADMIN_SHIFT) },
                         onExitPanel = { navController.popBackStack(KetemuRoutes.ADMIN, inclusive = true) }
                     )
                 }
@@ -553,6 +555,21 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         factory = adminUsersViewModelFactory(container)
                     )
                     AdminUsersScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = KetemuRoutes.ADMIN_SHIFT,
+                    enterTransition = { pushEnter },
+                    exitTransition = { pushExit },
+                    popEnterTransition = { pushPopEnter },
+                    popExitTransition = { pushPopExit }
+                ) {
+                    val viewModel: org.umn.application_ketemu.ui.feature.admin.SatpamShiftViewModel =
+                        viewModel(factory = satpamShiftViewModelFactory(container))
+                    org.umn.application_ketemu.ui.feature.admin.SatpamShiftScreen(
                         viewModel = viewModel,
                         onBack = { navController.popBackStack() }
                     )

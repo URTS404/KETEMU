@@ -52,6 +52,7 @@ fun AdminDashboardScreen(
     onOpenUsers: () -> Unit,
     onOpenKeys: () -> Unit,
     onOpenMaster: () -> Unit,
+    onOpenShift: () -> Unit = {},
     onExitPanel: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -351,6 +352,16 @@ fun AdminDashboardScreen(
                     onClick = onOpenAudit
                 )
             )
+            if (role == UserRole.SATPAM) {
+                add(
+                    MenuPanel(
+                        judul = "Profil & shift",
+                        keterangan = "Ubah pos penjagaan dan status shift",
+                        ikonRes = R.drawable.ic_admin_users,
+                        onClick = onOpenShift
+                    )
+                )
+            }
             if (role.canManageUsers) {
                 add(
                     MenuPanel(
