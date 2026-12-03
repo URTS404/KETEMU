@@ -66,19 +66,27 @@ class HomeViewModel(
 
     val currentUser: StateFlow<UserProfile> = session.currentUser
 
+    /** Laporan yang boleh dilihat pengguna ini di Beranda. */
+    private fun Report.terlihatOleh(userId: String): Boolean =
+        isPublished() || ownerId == userId
+
     /** Jumlah laporan yang menunggu antrean sinkron (ditampilkan pada banner). */
     val pendingCount: StateFlow<Int> = reportRepository.observeReports()
         .map { reports -> reports.count { it.syncStatus == SyncStatus.PENDING } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** Jumlah temuan yang tampil publik — dipakai tab "Barang Ditemukan". */
-    val jumlahTemuan: StateFlow<Int> = reportRepository.observeReports()
-        .map { reports -> reports.count { it.type == ItemType.FOUND && it.isPublished() } }
+    val jumlahTemuan: StateFlow<Int> =
+        combine(reportRepository.observeReports(), currentUser) { reports, user ->
+            reports.count { it.type == ItemType.FOUND && it.terlihatOleh(user.id) }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** Jumlah laporan kehilangan yang tampil publik — dipakai tab "Barang Hilang". */
-    val jumlahHilang: StateFlow<Int> = reportRepository.observeReports()
-        .map { reports -> reports.count { it.type == ItemType.LOST && it.isPublished() } }
+    val jumlahHilang: StateFlow<Int> =
+        combine(reportRepository.observeReports(), currentUser) { reports, user ->
+            reports.count { it.type == ItemType.LOST && it.terlihatOleh(user.id) }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /**
@@ -223,12 +231,14 @@ class HomeViewModel(
     val uiState: StateFlow<UiState<List<Report>>> = combine(
         reportRepository.observeReports(),
         searchQuery,
-        filter
-    ) { reports, query, isian ->
-        // Beranda hanya menampilkan laporan yang sudah "publik": laporan hilang
-        // langsung tampil, sedangkan laporan temuan baru tampil setelah petugas
-        // memverifikasinya (lihat [Report.isPublished]).
-        applyFilter(reports.filter { it.isPublished() }, query, isian)
+        filter,
+        currentUser
+    ) { reports, query, isian, user ->
+        // Beranda menampilkan laporan publik (laporan hilang langsung tampil,
+        // temuan setelah diverifikasi petugas), TETAPI laporan milik sendiri
+        // selalu tampil: tanpa ini pengguna mengira unggahannya gagal karena
+        // temuannya baru muncul setelah admin memverifikasi.
+        applyFilter(reports.filter { it.terlihatOleh(user.id) }, query, isian)
     }
         .map { filtered ->
             if (filtered.isEmpty()) UiState.Empty else UiState.Success(filtered)
