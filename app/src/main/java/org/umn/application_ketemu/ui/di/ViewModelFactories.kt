@@ -54,6 +54,15 @@ fun loginViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
         }
     }
 
+fun serahTerimaViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            org.umn.application_ketemu.ui.feature.admin.SerahTerimaViewModel(
+                claimRepository = container.claimRepository
+            )
+        }
+    }
+
 fun pengumumanViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
         initializer {

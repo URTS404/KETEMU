@@ -73,6 +73,7 @@ import org.umn.application_ketemu.ui.di.adminKeysViewModelFactory
 import org.umn.application_ketemu.ui.di.adminMasterViewModelFactory
 import org.umn.application_ketemu.ui.di.pengaturanViewModelFactory
 import org.umn.application_ketemu.ui.di.pengumumanViewModelFactory
+import org.umn.application_ketemu.ui.di.serahTerimaViewModelFactory
 import org.umn.application_ketemu.ui.di.satpamShiftViewModelFactory
 import org.umn.application_ketemu.ui.di.adminModerationViewModelFactory
 import org.umn.application_ketemu.ui.di.staffKeyViewModelFactory
@@ -457,6 +458,7 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         onOpenShift = { navController.navigate(KetemuRoutes.ADMIN_SHIFT) },
                         onOpenPengaturan = { navController.navigate(KetemuRoutes.ADMIN_PENGATURAN) },
                         onOpenPengumuman = { navController.navigate(KetemuRoutes.ADMIN_PENGUMUMAN) },
+                        onOpenSerahTerima = { navController.navigate(KetemuRoutes.ADMIN_SERAH_TERIMA) },
                         onExitPanel = { navController.popBackStack(KetemuRoutes.ADMIN, inclusive = true) }
                     )
                 }
@@ -559,6 +561,21 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         factory = adminUsersViewModelFactory(container)
                     )
                     AdminUsersScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = KetemuRoutes.ADMIN_SERAH_TERIMA,
+                    enterTransition = { pushEnter },
+                    exitTransition = { pushExit },
+                    popEnterTransition = { pushPopEnter },
+                    popExitTransition = { pushPopExit }
+                ) {
+                    val viewModel: org.umn.application_ketemu.ui.feature.admin.SerahTerimaViewModel =
+                        viewModel(factory = serahTerimaViewModelFactory(container))
+                    org.umn.application_ketemu.ui.feature.admin.SerahTerimaScreen(
                         viewModel = viewModel,
                         onBack = { navController.popBackStack() }
                     )

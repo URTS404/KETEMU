@@ -55,6 +55,7 @@ fun AdminDashboardScreen(
     onOpenShift: () -> Unit = {},
     onOpenPengaturan: () -> Unit = {},
     onOpenPengumuman: () -> Unit = {},
+    onOpenSerahTerima: () -> Unit = {},
     onExitPanel: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -352,6 +353,14 @@ fun AdminDashboardScreen(
                     keterangan = "Jejak keputusan moderator",
                     ikonRes = R.drawable.ic_admin_history,
                     onClick = onOpenAudit
+                )
+            )
+            add(
+                MenuPanel(
+                    judul = "Serah-terima barang",
+                    keterangan = "Cocokkan kode pengambilan lalu serahkan barang",
+                    ikonRes = R.drawable.ic_admin_archive,
+                    onClick = onOpenSerahTerima
                 )
             )
             if (role == UserRole.SATPAM) {
