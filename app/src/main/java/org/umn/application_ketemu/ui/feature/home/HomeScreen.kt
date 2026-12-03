@@ -652,7 +652,10 @@ private fun GedungDropdown(
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surface)
                 .border(1.dp, BrandTeal.copy(alpha = 0.25f), shape)
-                .clickable(enabled = pilihan.isNotEmpty()) { terbuka = true }
+                // Selalu bisa ditekan: saat belum ada laporan, daftar gedung
+                // kosong dan menu hanya menampilkan keterangan — bukan tombol mati
+                // yang membuat pengguna mengira aplikasi rusak.
+                .clickable { terbuka = true }
                 .padding(horizontal = 10.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -694,6 +697,18 @@ private fun GedungDropdown(
                     terbuka = false
                 }
             )
+            if (pilihan.isEmpty()) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = "Belum ada lokasi laporan",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    onClick = { terbuka = false }
+                )
+            }
             pilihan.forEach { nama ->
                 DropdownMenuItem(
                     text = { Text(nama) },
