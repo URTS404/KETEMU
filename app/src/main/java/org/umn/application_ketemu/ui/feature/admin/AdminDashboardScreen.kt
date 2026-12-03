@@ -18,6 +18,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -82,6 +85,7 @@ fun AdminDashboardScreen(
 
     val tones = rememberAdminTones()
     val roleLabel = adminRoleLabel(role)
+    var menuTerbuka by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -116,7 +120,8 @@ fun AdminDashboardScreen(
                     } else {
                         "Semua pos kampus • ${state.totalReports} laporan"
                     },
-                    onBack = onBack
+                    onBack = onBack,
+                    onBukaMenu = { menuTerbuka = true }
                 )
             }
 
@@ -310,6 +315,71 @@ fun AdminDashboardScreen(
                 }
             }
         }
+
+    PanelMenuSheet(
+        tampil = menuTerbuka,
+        judul = if (role == UserRole.SATPAM) "Menu Pos" else "Menu Panel",
+        keterangan = if (role == UserRole.SATPAM) {
+            "Operasional satu pos penjagaan"
+        } else {
+            "Semua modul pengawasan kampus"
+        },
+        menu = buildList {
+            add(
+                MenuPanel(
+                    judul = "Moderasi laporan",
+                    keterangan = "Verifikasi, arsip, dan status barang",
+                    ikonRes = R.drawable.ic_admin_moderation,
+                    lencana = state.pendingModeration.takeIf { it > 0 }?.toString(),
+                    onClick = onOpenModeration
+                )
+            )
+            add(
+                MenuPanel(
+                    judul = "Klaim barang",
+                    keterangan = "Setujui atau tolak pengajuan klaim",
+                    ikonRes = R.drawable.ic_admin_clipboard_check,
+                    lencana = state.pendingClaims.takeIf { it > 0 }?.toString(),
+                    onClick = onOpenClaims
+                )
+            )
+            add(
+                MenuPanel(
+                    judul = "Log aktivitas",
+                    keterangan = "Jejak keputusan moderator",
+                    ikonRes = R.drawable.ic_admin_history,
+                    onClick = onOpenAudit
+                )
+            )
+            if (role.canManageUsers) {
+                add(
+                    MenuPanel(
+                        judul = "Data pengguna",
+                        keterangan = "Ubah peran, verifikasi, blokir akun",
+                        ikonRes = R.drawable.ic_admin_users,
+                        onClick = onOpenUsers
+                    )
+                )
+                add(
+                    MenuPanel(
+                        judul = "Kunci staf",
+                        keterangan = "Undangan sekali pakai untuk akun staf",
+                        ikonRes = R.drawable.ic_admin_users,
+                        onClick = onOpenKeys
+                    )
+                )
+                add(
+                    MenuPanel(
+                        judul = "Data master",
+                        keterangan = "Fakultas, unit kerja, dan pos satpam",
+                        ikonRes = R.drawable.ic_admin_document,
+                        onClick = onOpenMaster
+                    )
+                )
+            }
+        },
+        onTutup = { menuTerbuka = false }
+    )
     }
 }
 
