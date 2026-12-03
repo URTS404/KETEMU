@@ -71,6 +71,8 @@ import org.umn.application_ketemu.ui.di.adminClaimsViewModelFactory
 import org.umn.application_ketemu.ui.di.adminDashboardViewModelFactory
 import org.umn.application_ketemu.ui.di.adminKeysViewModelFactory
 import org.umn.application_ketemu.ui.di.adminMasterViewModelFactory
+import org.umn.application_ketemu.ui.di.pengaturanViewModelFactory
+import org.umn.application_ketemu.ui.di.pengumumanViewModelFactory
 import org.umn.application_ketemu.ui.di.satpamShiftViewModelFactory
 import org.umn.application_ketemu.ui.di.adminModerationViewModelFactory
 import org.umn.application_ketemu.ui.di.staffKeyViewModelFactory
@@ -453,6 +455,8 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         onOpenKeys = { navController.navigate(KetemuRoutes.ADMIN_KEYS) },
                         onOpenMaster = { navController.navigate(KetemuRoutes.ADMIN_MASTER) },
                         onOpenShift = { navController.navigate(KetemuRoutes.ADMIN_SHIFT) },
+                        onOpenPengaturan = { navController.navigate(KetemuRoutes.ADMIN_PENGATURAN) },
+                        onOpenPengumuman = { navController.navigate(KetemuRoutes.ADMIN_PENGUMUMAN) },
                         onExitPanel = { navController.popBackStack(KetemuRoutes.ADMIN, inclusive = true) }
                     )
                 }
@@ -555,6 +559,36 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         factory = adminUsersViewModelFactory(container)
                     )
                     AdminUsersScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = KetemuRoutes.ADMIN_PENGUMUMAN,
+                    enterTransition = { pushEnter },
+                    exitTransition = { pushExit },
+                    popEnterTransition = { pushPopEnter },
+                    popExitTransition = { pushPopExit }
+                ) {
+                    val viewModel: org.umn.application_ketemu.ui.feature.admin.PengumumanViewModel =
+                        viewModel(factory = pengumumanViewModelFactory(container))
+                    org.umn.application_ketemu.ui.feature.admin.PengumumanScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = KetemuRoutes.ADMIN_PENGATURAN,
+                    enterTransition = { pushEnter },
+                    exitTransition = { pushExit },
+                    popEnterTransition = { pushPopEnter },
+                    popExitTransition = { pushPopExit }
+                ) {
+                    val viewModel: org.umn.application_ketemu.ui.feature.admin.PengaturanViewModel =
+                        viewModel(factory = pengaturanViewModelFactory(container))
+                    org.umn.application_ketemu.ui.feature.admin.PengaturanScreen(
                         viewModel = viewModel,
                         onBack = { navController.popBackStack() }
                     )
