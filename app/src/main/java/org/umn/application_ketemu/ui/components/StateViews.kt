@@ -131,7 +131,7 @@ fun ErrorState(
  * agar keadaan kosong/error tidak tampak seperti layar yang rusak.
  */
 @Composable
-private fun StateIcon(icon: ImageVector, tint: Color) {
+fun StateIcon(icon: ImageVector, tint: Color) {
     Surface(
         modifier = Modifier.size(80.dp),
         shape = CircleShape,

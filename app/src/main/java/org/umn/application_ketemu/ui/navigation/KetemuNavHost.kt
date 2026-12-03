@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -680,8 +681,11 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
 }
 
 /** Tinggi bar navigasi, tinggi tonjolan, dan ukuran tombol scan ("ngambang"). */
-private val BAR_HEIGHT = 72.dp
-private val SCAN_OVERHANG = 22.dp
+// Tinggi isi bilah. 72dp + overhang tombol scan membuat bilah terlihat jauh
+// lebih tinggi dari halaman lain; 64dp adalah tinggi bilah Material standar dan
+// tombol scan kini menonjol keluar, bukan memakan ruang di dalam bilah.
+private val BAR_HEIGHT = 64.dp
+private val SCAN_OVERHANG = 0.dp
 private val SCAN_BUTTON_SIZE = 58.dp
 
 @Composable
@@ -708,7 +712,7 @@ private fun KetemuBottomBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(BAR_HEIGHT + SCAN_OVERHANG)
+                .height(BAR_HEIGHT)
         ) {
         Surface(
             modifier = Modifier
@@ -771,7 +775,9 @@ private fun KetemuBottomBar(
         FloatingActionButton(
             onClick = onScanClick,
             modifier = Modifier
+                // Negatif: tombol menonjol ke atas tanpa menambah tinggi bilah.
                 .align(Alignment.TopCenter)
+                .offset(y = -18.dp)
                 .size(SCAN_BUTTON_SIZE),
             shape = CircleShape,
             containerColor = MaterialTheme.colorScheme.primary,
