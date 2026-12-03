@@ -48,7 +48,9 @@ data class FilterBeranda(
     /** Jumlah isian yang sedang aktif, dipakai sebagai angka di badge filter. */
     val aktif: Int
         get() = listOf(
-            type != null,
+            // `type` TIDAK dihitung: nilainya diatur oleh tab "Barang Ditemukan/
+            // Hilang" yang sudah terlihat, bukan filter tambahan. Menghitungnya
+            // membuat badge selalu menyala 1 walau pengguna belum menyaring apa pun.
             kategori.isNotEmpty(),
             status != null,
             waktu != RentangWaktu.SEMUA,
