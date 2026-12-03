@@ -2,6 +2,10 @@ package org.umn.application_ketemu.ui.feature.profile
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -34,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -43,6 +48,8 @@ import org.umn.application_ketemu.core.notification.SystemNotificationAccess
 import org.umn.application_ketemu.domain.model.UserProfile
 import org.umn.application_ketemu.domain.model.UserRole
 import org.umn.application_ketemu.ui.components.InitialsAvatar
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Surface
 
 /**
  * Layar Profil.
@@ -62,6 +69,8 @@ import org.umn.application_ketemu.ui.components.InitialsAvatar
 @Composable
 fun ProfileScreen(
     user: UserProfile,
+    temaGelap: Boolean,
+    onTemaGelapChange: (Boolean) -> Unit,
     systemNotificationsEnabled: Boolean,
     onSystemNotificationsEnabledChange: (Boolean) -> Unit,
     onOpenAdmin: () -> Unit,
@@ -199,6 +208,8 @@ fun ProfileScreen(
                 text = stringResource(R.string.profile_settings_title),
                 style = MaterialTheme.typography.labelLarge
             )
+
+            TemaGelapSetting(gelap = temaGelap, onUbah = onTemaGelapChange)
 
             SystemNotificationsSetting(
                 enabled = systemNotificationsEnabled,
@@ -338,4 +349,52 @@ private fun SystemNotificationsSetting(
     }
 }
 
-
+/**
+ * Sakelar tema gelap.
+ *
+ * Ikon dipilih sesuai keadaan: matahari saat terang, bulan saat gelap, supaya
+ * pengguna tahu apa yang akan terjadi sebelum menekan.
+ */
+@Composable
+private fun TemaGelapSetting(gelap: Boolean, onUbah: (Boolean) -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(
+                        if (gelap) MaterialTheme.colorScheme.secondaryContainer
+                        else MaterialTheme.colorScheme.tertiaryContainer
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (gelap) "🌙" else "☀️",
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Mode gelap",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = if (gelap) "Tampilan gelap aktif" else "Tampilan terang aktif",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(checked = gelap, onCheckedChange = onUbah)
+        }
+    }
+}

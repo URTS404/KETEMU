@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.core.notification.AndroidSystemNotifier
 import org.umn.application_ketemu.data.AppContainer
 import org.umn.application_ketemu.ui.LocalAppContainer
@@ -37,7 +39,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
-                KetemuTheme {
+                // Tema dibaca dari preferensi pengguna (sakelar di layar Akun),
+                // bukan lagi mengikuti setelan sistem.
+                val gelap by container.tema.gelap.collectAsStateWithLifecycle()
+                KetemuTheme(darkTheme = gelap) {
                     KetemuAppGate()
                 }
             }
