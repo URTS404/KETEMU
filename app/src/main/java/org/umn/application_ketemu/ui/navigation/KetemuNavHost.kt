@@ -687,7 +687,7 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
 // tombol scan kini menonjol keluar, bukan memakan ruang di dalam bilah.
 private val BAR_HEIGHT = 64.dp
 private val SCAN_OVERHANG = 0.dp
-private val SCAN_BUTTON_SIZE = 58.dp
+private val SCAN_BUTTON_SIZE = 52.dp
 
 @Composable
 private fun KetemuBottomBar(
@@ -771,14 +771,13 @@ private fun KetemuBottomBar(
             }
         }
 
-        // Tombol scan diletakkan DI LUAR Surface bar: Surface meng-clip kontennya,
-        // jadi kalau berada di dalam tidak akan bisa menonjol ke atas.
+        // Tombol scan duduk DI DALAM bilah, tepat di slot kosong tengah.
+        // Sebelumnya tombol ditonjolkan ke atas, tetapi Surface bilah meng-clip
+        // isinya sehingga lingkaran kamera terpotong di bagian bawah.
         FloatingActionButton(
             onClick = onScanClick,
             modifier = Modifier
-                // Negatif: tombol menonjol ke atas tanpa menambah tinggi bilah.
-                .align(Alignment.TopCenter)
-                .offset(y = -18.dp)
+                .align(Alignment.Center)
                 .size(SCAN_BUTTON_SIZE),
             shape = CircleShape,
             containerColor = MaterialTheme.colorScheme.primary,
