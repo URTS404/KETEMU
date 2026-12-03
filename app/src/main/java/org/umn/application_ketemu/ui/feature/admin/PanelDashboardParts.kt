@@ -61,7 +61,8 @@ fun PanelHeader(
     peran: UserRole,
     subjudul: String,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBukaMenu: (() -> Unit)? = null
 ) {
     val gradasi = if (peran == UserRole.ADMIN) {
         listOf(BrandTealDeep, BrandTealDark, BrandTeal)
@@ -126,6 +127,10 @@ fun PanelHeader(
                     color = Color.White.copy(alpha = 0.9f),
                     maxLines = 1
                 )
+            }
+            // Menu daftar: satu tombol di kanan atas, isinya baris menu.
+            if (onBukaMenu != null) {
+                TombolMenuPanel(onClick = onBukaMenu)
             }
         }
     }
