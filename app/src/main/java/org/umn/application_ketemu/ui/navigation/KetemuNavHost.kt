@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -726,7 +727,7 @@ private fun KetemuBottomBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(BAR_HEIGHT)
-                    .padding(horizontal = 4.dp),
+                    .padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BottomBarItem(
@@ -826,15 +827,23 @@ private fun BottomBarItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        // Lebar pil TIDAK dipaku 56dp: pada HP sempit (slot tab ~55dp) pil yang
+        // lebih lebar dari slotnya membuat ikon & label terdorong keluar layar —
+        // itulah sebabnya "Beranda"/"Akun" terpotong di tepi. Kini pil mengikuti
+        // lebar slot dengan batas atas 56dp.
         Box(
             modifier = Modifier
-                .size(width = 56.dp, height = 30.dp)
+                .height(30.dp)
+                .fillMaxWidth()
+                .widthIn(max = 56.dp)
                 .clip(CircleShape)
                 .background(pillColor),
             contentAlignment = Alignment.Center
         ) {
             Box(
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
                 icon(tint)

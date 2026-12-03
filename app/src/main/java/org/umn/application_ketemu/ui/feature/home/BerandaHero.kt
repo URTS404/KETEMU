@@ -7,6 +7,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -208,26 +209,52 @@ fun HeroActions(
     onLaporTemuan: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        HeroButton(
-            judul = stringResource(R.string.home_cta_lost_title),
-            keterangan = stringResource(R.string.home_cta_lost_subtitle),
-            ikon = Icons.Outlined.Search,
-            warna = GradienKehilangan,
-            onClick = onLaporHilang,
-            modifier = Modifier.weight(1f)
-        )
-        HeroButton(
-            judul = stringResource(R.string.home_cta_found_title),
-            keterangan = stringResource(R.string.home_cta_found_subtitle),
-            ikon = Icons.Outlined.PhotoCamera,
-            warna = GradienMenemukan,
-            onClick = onLaporTemuan,
-            modifier = Modifier.weight(1f)
-        )
+    // Dua tombol berdampingan hanya bila lebarnya cukup. Di HP kecil (<340dp)
+    // "Saya Menemukan" + keterangannya tidak terbungkus rapi bila dipaksa dua
+    // kolom, jadi tombolnya ditumpuk penuh selebar layar.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        if (maxWidth < 340.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                HeroButton(
+                    judul = stringResource(R.string.home_cta_lost_title),
+                    keterangan = stringResource(R.string.home_cta_lost_subtitle),
+                    ikon = Icons.Outlined.Search,
+                    warna = GradienKehilangan,
+                    onClick = onLaporHilang,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                HeroButton(
+                    judul = stringResource(R.string.home_cta_found_title),
+                    keterangan = stringResource(R.string.home_cta_found_subtitle),
+                    ikon = Icons.Outlined.PhotoCamera,
+                    warna = GradienMenemukan,
+                    onClick = onLaporTemuan,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                HeroButton(
+                    judul = stringResource(R.string.home_cta_lost_title),
+                    keterangan = stringResource(R.string.home_cta_lost_subtitle),
+                    ikon = Icons.Outlined.Search,
+                    warna = GradienKehilangan,
+                    onClick = onLaporHilang,
+                    modifier = Modifier.weight(1f)
+                )
+                HeroButton(
+                    judul = stringResource(R.string.home_cta_found_title),
+                    keterangan = stringResource(R.string.home_cta_found_subtitle),
+                    ikon = Icons.Outlined.PhotoCamera,
+                    warna = GradienMenemukan,
+                    onClick = onLaporTemuan,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
     }
 }
 
@@ -291,8 +318,12 @@ fun TipeTabs(
     modifier: Modifier = Modifier
 ) {
     val dark = isSystemInDarkTheme()
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    // Di layar sangat sempit (<=340dp) lencana jumlah dilepas: dengan label utuh
+    // tidak ada ruang untuk keduanya, dan label lebih penting daripada angka.
+    val tampilkanJumlah = maxWidth > 340.dp
     Row(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
             .background(
@@ -308,6 +339,7 @@ fun TipeTabs(
             terpilih = aktif == ItemType.FOUND,
             warnaTerpilih = if (dark) MaterialTheme.colorScheme.primary else BrandTealDark,
             onClick = { onPilih(ItemType.FOUND) },
+            tampilkanJumlah = tampilkanJumlah,
             modifier = Modifier.weight(1f)
         )
         TabItem(
@@ -316,8 +348,10 @@ fun TipeTabs(
             terpilih = aktif == ItemType.LOST,
             warnaTerpilih = if (dark) MaterialTheme.colorScheme.tertiary else BrandOrange,
             onClick = { onPilih(ItemType.LOST) },
+            tampilkanJumlah = tampilkanJumlah,
             modifier = Modifier.weight(1f)
         )
+    }
     }
 }
 
@@ -328,7 +362,8 @@ private fun TabItem(
     terpilih: Boolean,
     warnaTerpilih: Color,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tampilkanJumlah: Boolean = true
 ) {
     val dark = isSystemInDarkTheme()
     Row(
@@ -343,18 +378,21 @@ private fun TabItem(
                 }
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 9.dp),
+            // Padding & ukuran huruf dikecilkan: pada layar 320dp, "Barang
+            // Ditemukan" dulu terpotong menjadi "Barang Ditemu…".
+            .padding(horizontal = 7.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
             color = if (terpilih) warnaTerpilih else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(Modifier.width(6.dp))
+        if (!tampilkanJumlah) return@Row
+        Spacer(Modifier.width(4.dp))
         Surface(
             shape = RoundedCornerShape(10.dp),
             color = when {
