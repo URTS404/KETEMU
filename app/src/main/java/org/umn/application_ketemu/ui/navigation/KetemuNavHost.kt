@@ -324,7 +324,6 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         systemNotificationsEnabled = systemNotificationsEnabled,
                         onSystemNotificationsEnabledChange =
                             container.systemNotificationSettings::setEnabled,
-                        onSwitchRole = { role -> container.session.switchRole(role) },
                         onOpenAdmin = { navController.navigate(KetemuRoutes.ADMIN) },
                         onOpenStaffKey = { navController.navigate(KetemuRoutes.STAFF_KEY) },
                         onSignOut = {
