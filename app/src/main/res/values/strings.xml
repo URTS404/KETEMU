@@ -264,6 +264,7 @@
     <string name="admin_section_management">Pengelolaan</string>
     <string name="admin_menu_master">Data master</string>
     <string name="admin_menu_master_desc">Kelola fakultas, unit kerja, dan pos satpam</string>
+    <string name="admin_role_user">Mahasiswa</string>
     <string name="admin_role_staff">Staf</string>
     <string name="admin_role_satpam">Satpam</string>
     <string name="admin_role_dosen">Dosen</string>

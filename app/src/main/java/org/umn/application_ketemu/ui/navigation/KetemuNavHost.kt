@@ -855,9 +855,11 @@ private fun BottomBarItem(
  */
 private fun NavHostController.navigateToTopLevel(route: String) {
     navigate(route) {
-        popUpTo(graph.startDestinationId) { saveState = true }
+        // `saveState`/`restoreState` dimatikan: keduanya menyimpan tumpukan
+        // halaman non-tab (mis. Notifikasi) dan memulihkannya kembali, sehingga
+        // pengguna terlihat "tersangkut" di Notifikasi walau sudah menekan tab.
+        popUpTo(graph.startDestinationId) { inclusive = false }
         launchSingleTop = true
-        restoreState = true
     }
 }
 

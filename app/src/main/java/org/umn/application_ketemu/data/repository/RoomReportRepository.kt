@@ -396,8 +396,17 @@ class RoomReportRepository(
             // URI berkas lokal yang masih perlu diunggah bisa hilang.
             runCatching { perbaikiFotoLokal() }
                 .onFailure { Log.e(TAG, "perbaiki foto lokal gagal: ${it.message}") }
-            runCatching { tarikDariServer() }
-                .onFailure { Log.e(TAG, "tarik laporan gagal: ${it.message}") }
+            // Bila masih ada aksi tertunda, TARIK DITAHAN: `tarikDariServer`
+            // menimpa cache lokal dengan isi server, sehingga laporan yang baru
+            // dibuat (belum terkirim) akan lenyap dari Beranda — gejalanya
+            // "sudah upload tapi tidak muncul, notifikasinya saja yang datang".
+            val sisaAntrean = runCatching { antrean.jumlah() }.getOrDefault(0)
+            if (sisaAntrean > 0) {
+                Log.w(TAG, "sinkron: $sisaAntrean aksi belum terkirim, tarik data ditahan")
+            } else {
+                runCatching { tarikDariServer() }
+                    .onFailure { Log.e(TAG, "tarik laporan gagal: ${it.message}") }
+            }
         }
     }
 
