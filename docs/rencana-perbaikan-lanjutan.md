@@ -6,9 +6,10 @@ supaya pekerjaan tidak bergantung pada ingatan percakapan.
 
 ## Kondisi terakhir yang terverifikasi
 
-- Commit terakhir: `cbb69b8` (halaman Arsip).
-- `./gradlew testDebugUnitTest` → **168 test lulus**; `assembleDebug` sukses.
-- Emulator `emulator-5554` memakai APK build `cbb69b8`.
+- Commit terakhir: `16e3c96` (lonceng seragam; tugas 1 selesai).
+- `./gradlew testDebugUnitTest` → **163 test lulus** (30 kelas, 0 gagal);
+  `assembleDebug` sukses.
+- Emulator `emulator-5554` memakai APK build `16e3c96`.
 - Supabase: `reports` berisi 2 baris (uji), `profiles` 4, `claims` 0.
 - Akun uji: `ester.lumba@umn.ac.id` (ADMIN), `indra.rizky@student.umn.ac.id`,
   `joko.anwar@student.umn.ac.id`, satpam kode `tvq7n4rq5z` — sandi `Ketemu#2026`.
@@ -24,7 +25,7 @@ supaya pekerjaan tidak bergantung pada ingatan percakapan.
 
 ## Daftar tugas (urut cepat → berat)
 
-### 1. Lonceng notifikasi tidak konsisten di Beranda, Aktivitas, Pesan (#6)
+### 1. Lonceng notifikasi tidak konsisten di Beranda, Aktivitas, Pesan (#6) — SELESAI
 
 **Gejala**: posisi, ukuran, dan bentuk tombol lonceng berbeda antar tab.
 **Dugaan**: tiap layar menyusun header sendiri; lembar `BerandaHero.kt` punya
@@ -32,6 +33,14 @@ supaya pekerjaan tidak bergantung pada ingatan percakapan.
 **Langkah**: cari semua komponen lonceng (`grep -rn "bell\|Lonceng\|Notifications" ui/feature`),
 jadikan satu komponen bersama di `ui/components/`, pakai di tiga layar.
 **Verifikasi**: buka ketiga tab di emulator, potret, bandingkan.
+
+**Hasil (16e3c96)**: `ui/components/LoncengNotifikasi.kt` kini satu-satunya
+lonceng (kotak teal 42dp, badge oranye, sasaran sentuh 48dp). `BerandaHeader`
+memakainya; `NotificationButton` mati di `HomeScreen` dihapus; `TopAppBar`
+Aktivitas/Pesan diberi 12dp ekstra agar tepi kanan sama (16dp). Terukur di
+emulator: bbox lonceng 126×126 px identik di tiga tab (x 1161–1286), badge "1"
+tampil sama saat notifikasi di-set belum dibaca, dan ketuk lonceng dari Pesan
+tetap membuka layar Notifikasi.
 
 ### 2. Detail notifikasi & aktivitas kosong (#2, #7)
 
