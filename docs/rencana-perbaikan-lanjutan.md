@@ -6,12 +6,15 @@ supaya pekerjaan tidak bergantung pada ingatan percakapan.
 
 ## Kondisi terakhir yang terverifikasi
 
-- Commit terakhir: setelah halaman Statistik pengembalian (`a9c4faf`).
-- `./gradlew testDebugUnitTest` → **173 test lulus** (31 kelas, 0 gagal);
+- Commit terakhir: kategori barang (5266770) + dokumen ini.
+- `./gradlew testDebugUnitTest` → **177 test lulus** (33 kelas, 0 gagal);
   `assembleDebug` sukses.
-- Emulator `emulator-5554` memakai APK build `a9c4faf`, login Ester (ADMIN).
-- Supabase setelah uji: `reports` 2 baris (keduanya arsip milik Ester),
-  `profiles` 5, `claims` 0, `notifications` 4 (semua milik Ester), `matches` 0.
+- Emulator `emulator-5554` memakai APK build `5266770`, login Ester (ADMIN).
+- **Migrasi `db/0039_kategori_barang.sql` belum dijalankan user.** Tanpa itu
+  kategori bisa ditambah/diubah namanya, tetapi tombol aktif/nonaktif akan
+  menampilkan pesan agar migrasi dijalankan lebih dulu.
+- Supabase setelah uji: `categories` 4 baris bawaan, `reports` 2 baris (arsip
+  Ester), `claims` 0, `matches` 0.
 - Akun uji: `ester.lumba@umn.ac.id` (ADMIN), `indra.rizky@student.umn.ac.id`,
   `joko.anwar@student.umn.ac.id`, satpam kode `tvq7n4rq5z` — sandi `Ketemu#2026`.
 - Folder `dist/` hanya berisi satu APK per commit (nama = short hash).
@@ -155,13 +158,37 @@ database:
 tuntas tanpa klaim, lokasi terstruktur (gedung) agar statistik lokasi akurat,
 `claims.reject_reason`, dan fakultas wajib saat daftar.
 
-### 5. Kategori barang bisa diedit admin (#8)
+### 5. Kategori barang bisa diedit admin (#8) — SELESAI (migrasi belum dijalankan)
 
 **Gejala**: daftar kategori tetap (`enum ReportCategory`), admin tidak bisa ubah.
 **Rencana**: pindahkan kategori ke `master_opsi` (KATEGORI baru) seperti
 FAKULTAS/UNIT_KERJA/POS_SATPAM, lalu `Report.category` menjadi `String`/kode.
 Ini perubahan menyentuh model, Room, dan Supabase → **butuh persetujuan user**
 karena berisiko pada data lama.
+
+**Hasil (5266770)**: rencana di atas ternyata tidak perlu `master_opsi`; tabel
+`public.categories` sudah ada sejak 0001 dan `reports.category_id` memang teks,
+jadi yang dibongkar hanya lapisan aplikasi:
+- `Report.category` kini `String` berisi `categories.id`; Room & Supabase tidak
+  berubah skema. Nilai lama (ELEKTRONIK/DOKUMEN/AKSESORIS/LAINNYA) tetap valid,
+  laporan lama tidak disentuh.
+- `KategoriRepository` (+ Supabase & lokal), id dibuat dari nama (slug, diberi
+  akhiran bila bentrok), dan `KategoriStore` menyimpan nama terakhir untuk
+  kartu/filter (`labelKategori()` membaca StateFlow → ganti nama langsung tampil).
+- Panel admin punya layar **Kategori barang** (tambah, ubah nama,
+  aktif/nonaktif). Hapus sengaja tidak ada karena laporan lama menunjuk id itu.
+- Formulir laporan dan chip filter Beranda memakai daftar dinamis; bila tabel
+  belum terbaca (offline / migrasi belum jalan) dipakai kategori bawaan.
+- `db/0039_kategori_barang.sql` (kolom `urutan`/`aktif`/`updated_at`, indeks nama
+  unik, urutan seed, policy tulis admin) — **dijalankan user**: belum.
+  Tanpa migrasi: tambah/ubah nama jalan; tombol aktif/nonaktif gagal dengan
+  pesan "Jalankan db/0039_kategori_barang.sql dulu".
+- Uji: 4 test baru (slug, bentrok nama, id kosong, cache nama) → total **177 lulus**.
+- Teruji di emulator sebagai ADMIN: tambah "Kunci Mobil" dari panel → chip
+  muncul di formulir → laporan tersimpan dengan `category_id=KUNCI_MOBIL`
+  (dicek lewat REST) → ganti nama di server tampil di chip Beranda tanpa
+  rebuild. Data uji dan kategori uji sudah dihapus; DB kembali 4 kategori,
+  2 laporan arsip.
 
 ### 6. Pengumuman tidak muncul + butuh waktu tayang (#3)
 
@@ -172,9 +199,47 @@ yang ditentukan.
 filter `publish_at <= now()` pada query, layar pembaca pengumuman di Beranda
 (kartu banner) + halaman daftar. **Perlu desain** untuk kartu pengumuman.
 
+### 7. Tombol "Sudah ketemu" harus diverifikasi petugas (#9)
+
+**Keputusan user (4 Des 2026)**: penanda selesai tidak boleh sepihak. Alur yang
+diminta: pemilik menekan "Barang sudah ketemu" → **satpam/admin wajib acc** dan
+**meminta bukti lewat chat** sebelum laporan dianggap tuntas. Tujuannya menutup
+celah laporan palsu dan klaim berulang yang menghabiskan kuota Supabase.
+**Rencana**: kolom `reports.resolved_at` + status pengajuan (mis. `MENUNGGU_KETEMU`);
+antrean persetujuan di panel (satpam/admin), bukti tersimpan di percakapan yang
+sudah ada (jangan menambah Storage baru); batasi satu pengajuan aktif per
+laporan + jangan izinkan pengajuan ulang beruntun; user melihat alasan bila
+ditolak. Statistik "tingkat pemulihan" baru menghitung laporan yang **disetujui**.
+
+### 8. Lokasi barang dari dropdown + usulan lokasi oleh user (#10)
+
+**Keputusan user**: saat membuat laporan (temuan maupun hilang) lokasi dipilih
+dari **dropdown** yang sama, bukan teks bebas. Bila lokasi belum ada, user boleh
+**mengusulkan lokasi baru**; usulan itu masuk antrean dan **hanya admin** yang
+boleh menambah/menyetujui (satpam tidak, tugasnya hanya acc barang).
+**Rencana**: tabel/master `LOKASI` (kode + nama + gedung), `reports.location_id`,
+seed dari lokasi teks yang ada, layar admin untuk usulan; statistik lokasi
+otomatis rapi karena tidak ada lagi "Gedung c" vs "Gedung c 1010".
+
+### 9. Alasan penolakan klaim terlihat user (#11)
+
+**Keputusan user**: setuju tanpa masukan tambahan.
+**Rencana**: kolom `claims.reject_reason` (kode alasan tetap + catatan bebas),
+dialog tolak klaim di panel memilih alasan, dan detail klaim di sisi user
+menampilkan alasan tersebut apa adanya.
+
+### 10. Fakultas wajib saat daftar (#12)
+
+**Keputusan user**: ternyata belum wajib; setuju diimplementasikan.
+**Rencana**: `profiles.fakultas` diisi wajib di formulir pendaftaran (validasi
+klien + `check`/trigger server), backfill akun lama atau tandai "belum diisi"
+lalu minta saat login berikutnya; statistik fakultas jadi lengkap.
+
 ## Cara memulai sesi baru
 
-1. `git log --oneline -5` — pastikan di `a9c4faf` atau setelahnya.
+1. `git log --oneline -5` — pastikan di `5266770` atau setelahnya.
 2. Buka `docs/rencana-perbaikan-lanjutan.md` ini.
-3. Tugas 1–4 selesai. Lanjut tugas 5 (kategori barang bisa diedit admin) —
-   **butuh persetujuan user** karena menyentuh model, Room, dan Supabase.
+3. Tugas 1–5 selesai. Jalankan `db/0039_kategori_barang.sql`, lalu lanjut
+   tugas 6 (pengumuman + `publish_at`) — **butuh desain kartu pengumuman**.
+   Tugas 7–10 sudah berisi keputusan user (4 Des 2026) dan siap dikerjakan
+   berurutan setelahnya.
