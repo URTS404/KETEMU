@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
@@ -52,6 +51,7 @@ import org.umn.application_ketemu.R
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.UserProfile
 import org.umn.application_ketemu.domain.model.UserRole
+import org.umn.application_ketemu.ui.components.LoncengNotifikasi
 import org.umn.application_ketemu.ui.theme.BrandGold
 import org.umn.application_ketemu.ui.theme.BrandOrange
 import org.umn.application_ketemu.ui.theme.BrandOrangeSoft
@@ -159,40 +159,10 @@ fun BerandaHeader(
             )
         }
 
-        Box {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (dark) BrandTeal.copy(alpha = 0.22f) else BrandTealSoft.copy(alpha = 0.7f))
-                    .clickable(onClick = onOpenNotifications),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Notifications,
-                    contentDescription = stringResource(R.string.home_notifications),
-                    tint = aksenHeader,
-                    modifier = Modifier.size(21.dp)
-                )
-            }
-            if (unreadNotifications > 0) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(18.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(BrandOrange),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (unreadNotifications > 9) "9+" else unreadNotifications.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-            }
-        }
+        LoncengNotifikasi(
+            count = unreadNotifications,
+            onClick = onOpenNotifications
+        )
     }
 }
 
