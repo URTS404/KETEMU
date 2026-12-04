@@ -38,7 +38,8 @@ Berkas SQL siap dijalankan manual di **Supabase SQL Editor**. Urutannya penting.
 | `0032_lens.sql` | Cari barang dengan foto: ekstensi pgvector, kolom `photo_embedding`, fungsi `simpan_vektor_foto` & `cari_barang_mirip` |
 | `0033_foto_storage_klaim.sql` | Bucket `foto-laporan` + kebijakan unggah/ubah/hapus, dan `claims_delete_own_pending` (pengklaim boleh membatalkan klaim selagi MENUNGGU) |
 | `0034_email_kampus.sql` | Trigger `wajib_email_kampus` di `auth.users`: pendaftaran wajib memakai email `@umn.ac.id`/`@student.umn.ac.id`, sementara verifikasi email tetap dimatikan |
-| `0038_notifikasi_moderasi.sql` | Siaran `NEW_FOUND_ITEM` dan `POSSIBLE_MATCH` baru dikirim setelah laporan temuan disetujui petugas (status keluar dari `DILAPORKAN`) + pembersihan siaran lama yang terlanjur bocor |
+| `0038_notifikasi_moderasi.sql` | Siaran `NEW_FOUND_ITEM` dan `POSSIBLE_MATCH` baru dikirim setelah laporan temuan disetujui petugas (status keluar dari `DILAPORKAN`) + pembersihan siaran lama yang terlanjur bocor |
+| `0039_kategori_barang.sql` | Kategori barang dapat ditambah/diubah admin (`categories.urutan`, `.aktif`, nama unik); tidak mengubah baris laporan |
 
 ## 1. Buat project
 
@@ -77,6 +78,7 @@ Di **SQL Editor**, buka berkas lalu copy-paste isinya, tekan **Run**, urut:
 17. `db/0033_foto_storage_klaim.sql` - bucket foto laporan + batal klaim
 18. `db/0034_email_kampus.sql` - syarat email kampus saat mendaftar
 19. `db/0038_notifikasi_moderasi.sql` - notifikasi barang temuan baru menunggu persetujuan petugas (jalankan setelah 0016 & 0018)
+20. `db/0039_kategori_barang.sql` - kategori barang dikelola admin (jalankan setelah 0038)
 
 Berkas `0004`–`0009` serta `0021` dan `0025` hanya berisi data contoh dan
 pemeriksaan; jalankan bila perlu.

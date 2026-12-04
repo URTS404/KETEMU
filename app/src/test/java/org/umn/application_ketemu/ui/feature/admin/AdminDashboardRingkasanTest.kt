@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.Report
-import org.umn.application_ketemu.domain.model.ReportCategory
 import org.umn.application_ketemu.domain.model.ReportStatus
 
 private const val HARI = 24L * 60L * 60L * 1000L
@@ -22,7 +21,7 @@ private fun laporan(
     type = type,
     title = "Barang $id",
     description = "-",
-    category = ReportCategory.LAINNYA,
+    category = "LAINNYA",
     lastSeenLocation = "Kampus",
     status = status,
     createdAt = SEKARANG - umurHari * HARI,

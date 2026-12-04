@@ -96,14 +96,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.core.common.UiState
 import org.umn.application_ketemu.domain.model.ItemType
-import org.umn.application_ketemu.domain.model.ReportCategory
+import org.umn.application_ketemu.domain.model.KategoriBarang
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.ui.components.EmptyState
 import org.umn.application_ketemu.ui.components.StateIcon
 import org.umn.application_ketemu.ui.components.InitialsAvatar
 import org.umn.application_ketemu.ui.components.LoadingSkeletonList
 import org.umn.application_ketemu.ui.components.ReportPhotoCard
-import org.umn.application_ketemu.ui.components.label
 import org.umn.application_ketemu.ui.theme.BrandOrange
 import org.umn.application_ketemu.ui.theme.BrandTeal
 import org.umn.application_ketemu.ui.theme.BrandTealDeep
@@ -157,6 +156,7 @@ fun HomeScreen(
     val hasilCariFoto by viewModel.hasilCariFoto.collectAsStateWithLifecycle()
     val galatCariFoto by viewModel.galatCariFoto.collectAsStateWithLifecycle()
     val posTersedia by viewModel.posTersedia.collectAsStateWithLifecycle()
+    val kategoriTersedia by viewModel.kategoriTersedia.collectAsStateWithLifecycle()
     var tampilkanHasilFoto by rememberSaveable { mutableStateOf(false) }
 
     // Pengambil foto dari galeri untuk fitur cari-dengan-foto. Pemilih foto
@@ -238,6 +238,7 @@ fun HomeScreen(
                         onFilterChange = { filter = it },
                         gedungTersedia = gedungTersedia,
                         posTersedia = posTersedia,
+                        kategoriTersedia = kategoriTersedia,
                         onCariFotoClick = {
                             pilihFoto.launch(
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -513,6 +514,7 @@ private fun FilterRingkas(
     onFilterChange: (FilterBeranda) -> Unit,
     gedungTersedia: List<String>,
     posTersedia: List<String>,
+    kategoriTersedia: List<KategoriBarang>,
     onCariFotoClick: () -> Unit,
     onResetFilter: () -> Unit
 ) {
@@ -532,6 +534,7 @@ private fun FilterRingkas(
             FilterBox(
                 filter = filter,
                 posTersedia = posTersedia,
+                kategoriTersedia = kategoriTersedia,
                 onFilterChange = onFilterChange
             )
         }
@@ -568,15 +571,15 @@ private fun FilterRingkas(
                     onClick = { onFilterChange(filter.copy(kategori = emptySet())) }
                 )
             }
-            items(ReportCategory.entries, key = { it.name }) { kategori ->
-                val terpilih = filter.kategori == setOf(kategori)
+            items(kategoriTersedia, key = { it.id }) { kategori ->
+                val terpilih = filter.kategori == setOf(kategori.id)
                 KategoriChip(
-                    label = kategoriLabel(kategori),
+                    label = kategori.nama,
                     terpilih = terpilih,
                     onClick = {
                         onFilterChange(
                             filter.copy(
-                                kategori = if (terpilih) emptySet() else setOf(kategori)
+                                kategori = if (terpilih) emptySet() else setOf(kategori.id)
                             )
                         )
                     }
@@ -779,6 +782,7 @@ private fun KategoriChip(
 private fun FilterBox(
     filter: FilterBeranda,
     posTersedia: List<String>,
+    kategoriTersedia: List<KategoriBarang>,
     onFilterChange: (FilterBeranda) -> Unit
 ) {
     val aktif = filter.aktif
@@ -831,6 +835,7 @@ private fun FilterBox(
         FilterSheet(
             filter = filter,
             posTersedia = posTersedia,
+            kategoriTersedia = kategoriTersedia,
             onFilterChange = onFilterChange,
             onDismiss = { tampilkanLembar = false }
         )
@@ -843,6 +848,7 @@ private fun FilterBox(
 private fun FilterSheet(
     filter: FilterBeranda,
     posTersedia: List<String>,
+    kategoriTersedia: List<KategoriBarang>,
     onFilterChange: (FilterBeranda) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -923,19 +929,19 @@ private fun FilterSheet(
                     onClick = { draf = draf.copy(kategori = emptySet()) },
                     label = { Text(stringResource(R.string.filter_semua)) }
                 )
-                ReportCategory.entries.forEach { kategori ->
+                kategoriTersedia.forEach { kategori ->
                     FilterChip(
-                        selected = kategori in draf.kategori,
+                        selected = kategori.id in draf.kategori,
                         onClick = {
                             draf = draf.copy(
-                                kategori = if (kategori in draf.kategori) {
-                                    draf.kategori - kategori
+                                kategori = if (kategori.id in draf.kategori) {
+                                    draf.kategori - kategori.id
                                 } else {
-                                    draf.kategori + kategori
+                                    draf.kategori + kategori.id
                                 }
                             )
                         },
-                        label = { Text(kategoriLabel(kategori)) },
+                        label = { Text(kategori.nama) },
                         colors = chipHijau()
                     )
                 }
@@ -1027,14 +1033,6 @@ private fun statusLabel(status: ReportStatus): String = when (status) {
     ReportStatus.DISERAHKAN_KE_POS -> stringResource(R.string.filter_status_di_pos)
     ReportStatus.SIAP_DIAMBIL -> stringResource(R.string.filter_status_siap_diambil)
     ReportStatus.SELESAI_DIKLAIM -> stringResource(R.string.filter_status_selesai)
-}
-
-@Composable
-private fun kategoriLabel(kategori: ReportCategory): String = when (kategori) {
-    ReportCategory.ELEKTRONIK -> stringResource(R.string.filter_kategori_elektronik)
-    ReportCategory.DOKUMEN -> stringResource(R.string.filter_kategori_dokumen)
-    ReportCategory.AKSESORIS -> stringResource(R.string.filter_kategori_aksesoris)
-    ReportCategory.LAINNYA -> stringResource(R.string.filter_kategori_lainnya)
 }
 
 @Composable

@@ -651,7 +651,7 @@ internal data class LaporanPayload(
             type = report.type.name,
             title = report.title,
             description = report.description,
-            categoryId = report.category.name,
+            categoryId = report.category,
             // URI lokal (file://, content://) TIDAK boleh naik ke server: hanya
             // pembuatnya yang bisa membukanya. Unggahan ditangani lapisan repositori.
             photoUrl = FotoLaporan.urlSiapKirim(report.photoUri),

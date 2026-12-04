@@ -52,6 +52,7 @@ fun AdminDashboardScreen(
     onOpenUsers: () -> Unit,
     onOpenKeys: () -> Unit,
     onOpenMaster: () -> Unit,
+    onOpenKategori: () -> Unit = {},
     onOpenShift: () -> Unit = {},
     onOpenPengaturan: () -> Unit = {},
     onOpenPengumuman: () -> Unit = {},
@@ -295,6 +296,16 @@ fun AdminDashboardScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
+                AdminReveal(index = 11) {
+                    AdminMenuRow(
+                        title = "Kategori barang",
+                        subtitle = "Tambah atau ubah kategori di formulir laporan",
+                        iconRes = R.drawable.ic_admin_bag,
+                        tone = tones.violet,
+                        onClick = onOpenKategori
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
                 AdminReveal(index = 10) {
                     AdminMenuRow(
                         title = stringResource(R.string.admin_menu_master),
@@ -440,6 +451,14 @@ fun AdminDashboardScreen(
                         keterangan = "Fakultas, unit kerja, dan pos satpam",
                         ikonRes = R.drawable.ic_admin_document,
                         onClick = onOpenMaster
+                    )
+                )
+                add(
+                    MenuPanel(
+                        judul = "Kategori barang",
+                        keterangan = "Dipakai formulir laporan dan filter Beranda",
+                        ikonRes = R.drawable.ic_admin_bag,
+                        onClick = onOpenKategori
                     )
                 )
             }

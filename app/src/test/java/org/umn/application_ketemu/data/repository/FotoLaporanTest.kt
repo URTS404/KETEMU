@@ -7,7 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.Report
-import org.umn.application_ketemu.domain.model.ReportCategory
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.SyncStatus
 
@@ -93,7 +92,7 @@ class FotoLaporanTest {
         type = ItemType.LOST,
         title = "Dompet",
         description = "Dompet kulit coklat",
-        category = ReportCategory.AKSESORIS,
+        category = "AKSESORIS",
         photoUri = photoUri,
         lastSeenLocation = "Kantin Gedung B",
         status = ReportStatus.DILAPORKAN,

@@ -8,7 +8,6 @@ import org.umn.application_ketemu.domain.model.Claim
 import org.umn.application_ketemu.domain.model.ClaimStatus
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.Report
-import org.umn.application_ketemu.domain.model.ReportCategory
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.UserProfile
 
@@ -21,7 +20,7 @@ private fun laporan(
     status: ReportStatus = ReportStatus.DILAPORKAN,
     umurHari: Long = 1,
     fakultasPemilik: String? = null,
-    kategori: ReportCategory = ReportCategory.AKSESORIS,
+    kategori: String = "AKSESORIS",
     lokasi: String = "Perpustakaan"
 ) = Report(
     id = id,

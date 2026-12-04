@@ -18,7 +18,6 @@ import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.PosCatalog
 import org.umn.application_ketemu.domain.model.PosLocation
 import org.umn.application_ketemu.domain.model.Report
-import org.umn.application_ketemu.domain.model.ReportCategory
 import org.umn.application_ketemu.domain.model.ReportMatch
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.SyncStatus
@@ -78,7 +77,7 @@ object DummyData {
                 type = ItemType.LOST,
                 title = "Tumbler Hitam Tumbler Angsa",
                 description = "Tumbler stainless hitam, ada stiker UMN di badan botol dan nama 'Budi' di bagian bawah.",
-                category = ReportCategory.AKSESORIS,
+                category = "AKSESORIS",
                 lastSeenLocation = "Gedung B, ruang B-301",
                 coordinates = GeoPoint(latitude = -6.256900, longitude = 106.618600),
                 status = ReportStatus.DILAPORKAN,
@@ -92,7 +91,7 @@ object DummyData {
                 type = ItemType.FOUND,
                 title = "KTM atas nama Andi Wijaya",
                 description = "Kartu tanda mahasiswa ditemukan di kursi lobby, diserahkan ke pos untuk pengambilan.",
-                category = ReportCategory.DOKUMEN,
+                category = "DOKUMEN",
                 lastSeenLocation = "Lobby Gedung B",
                 coordinates = GeoPoint(latitude = -6.257100, longitude = 106.618300),
                 pos = posGedungB,
@@ -107,7 +106,7 @@ object DummyData {
                 type = ItemType.FOUND,
                 title = "AirPods Gen 2 (case putih)",
                 description = "Earbuds putih di dalam case, ditemukan di meja perpustakaan lantai 4.",
-                category = ReportCategory.ELEKTRONIK,
+                category = "ELEKTRONIK",
                 lastSeenLocation = "Perpustakaan, Lt. 4",
                 coordinates = GeoPoint(latitude = -6.257500, longitude = 106.617900),
                 pos = posBasement,
@@ -122,7 +121,7 @@ object DummyData {
                 type = ItemType.LOST,
                 title = "Dompet Cokelat Berisi KTM",
                 description = "Dompet kulit cokelat, berisi KTM dan kartu ATM. Terakhir dipakai di kantin.",
-                category = ReportCategory.DOKUMEN,
+                category = "DOKUMEN",
                 lastSeenLocation = "Kantin Gedung D",
                 pos = posGedungC,
                 status = ReportStatus.SELESAI_DIKLAIM,
@@ -136,7 +135,7 @@ object DummyData {
                 type = ItemType.FOUND,
                 title = "Payung Lipat Biru",
                 description = "Payung lipat warna biru tua, gagang kayu, ditemukan di halte depan kampus.",
-                category = ReportCategory.LAINNYA,
+                category = "LAINNYA",
                 lastSeenLocation = "Halte depan kampus",
                 pos = posBasement,
                 status = ReportStatus.DISERAHKAN_KE_POS,
@@ -150,7 +149,7 @@ object DummyData {
                 type = ItemType.LOST,
                 title = "Laptop Sleeve Abu-abu",
                 description = "Sleeve laptop 14 inci dengan gantungan kunci karakter di resleting. Dibuat saat sinyal kampus sedang mati.",
-                category = ReportCategory.AKSESORIS,
+                category = "AKSESORIS",
                 lastSeenLocation = "Gedung A, ruang A-202",
                 status = ReportStatus.DILAPORKAN,
                 syncStatus = SyncStatus.PENDING,
@@ -166,7 +165,7 @@ object DummyData {
                 title = "Tumbler Hitam Berstiker UMN",
                 description = "Tumbler stainless hitam dengan stiker UMN di badan botol, " +
                     "ditemukan di meja ruang B-301 dan sudah dititipkan ke pos.",
-                category = ReportCategory.AKSESORIS,
+                category = "AKSESORIS",
                 lastSeenLocation = "Gedung B, ruang B-301",
                 coordinates = GeoPoint(latitude = -6.256880, longitude = 106.618560),
                 pos = posBasement,
@@ -185,7 +184,7 @@ object DummyData {
                 title = "Kunci Motor Bergantungan Merah",
                 description = "Kunci motor dengan gantungan karet merah, ditemukan di " +
                     "parkiran Gedung C dan belum sempat diserahkan ke Pos.",
-                category = ReportCategory.LAINNYA,
+                category = "LAINNYA",
                 lastSeenLocation = "Parkiran Gedung C",
                 coordinates = GeoPoint(latitude = -6.257300, longitude = 106.618100),
                 status = ReportStatus.DILAPORKAN,

@@ -15,10 +15,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.umn.application_ketemu.data.session.SessionStore
 import org.umn.application_ketemu.domain.model.Claim
+import org.umn.application_ketemu.data.repository.KategoriStore
 import org.umn.application_ketemu.domain.model.ClaimStatus
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.Report
-import org.umn.application_ketemu.domain.model.ReportCategory
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.UserProfile
 import org.umn.application_ketemu.domain.repository.ClaimRepository
@@ -226,7 +226,7 @@ internal fun hitungStatistik(
         perFakultas = peringkatFakultas(hilang, fakultasPerPemilik),
         perKategori = peringkat(
             padaPeriode,
-            kunci = { labelKategori(it.category) }
+            kunci = { namaKategoriStatistik(it.category) }
         ),
         perLokasi = peringkat(
             padaPeriode,
@@ -387,12 +387,7 @@ private fun daftarTindakLanjut(
 }
 
 @androidx.annotation.VisibleForTesting
-internal fun labelKategori(kategori: ReportCategory): String = when (kategori) {
-    ReportCategory.ELEKTRONIK -> "Elektronik"
-    ReportCategory.DOKUMEN -> "Dokumen"
-    ReportCategory.AKSESORIS -> "Aksesoris"
-    ReportCategory.LAINNYA -> "Lainnya"
-}
+internal fun namaKategoriStatistik(id: String): String = KategoriStore.nama(id)
 
 /**
  * CSV statistik. Diberi pemisah koma dan tanda kutip pada teks bebas

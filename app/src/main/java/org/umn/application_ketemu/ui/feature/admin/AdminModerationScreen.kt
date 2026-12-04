@@ -59,12 +59,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.core.util.RelativeTime
 import org.umn.application_ketemu.domain.model.ItemType
+import org.umn.application_ketemu.domain.model.KategoriBawaan
 import org.umn.application_ketemu.domain.model.PosCatalog
 import org.umn.application_ketemu.domain.model.PosLocation
 import org.umn.application_ketemu.domain.model.Report
-import org.umn.application_ketemu.domain.model.ReportCategory
 import org.umn.application_ketemu.domain.model.ReportStatus
-import org.umn.application_ketemu.ui.components.label
+import org.umn.application_ketemu.ui.components.labelKategori
 import org.umn.application_ketemu.ui.components.reportStatusLabel
 
 /**
@@ -455,7 +455,7 @@ private fun HandoverDialog(
                                 } else {
                                     R.string.filter_found
                                 }
-                            ) + " · " + report.category.label(),
+                            ) + " · " + labelKategori(report.category),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -672,19 +672,19 @@ private fun ModerationEmptyCard(modifier: Modifier = Modifier) {
 
 /** Ikon kategori barang; dipakai sebagai penanda visual cepat pada kartu. */
 @DrawableRes
-private fun adminCategoryIcon(category: ReportCategory): Int = when (category) {
-    ReportCategory.ELEKTRONIK -> R.drawable.ic_admin_device
-    ReportCategory.DOKUMEN -> R.drawable.ic_admin_document
-    ReportCategory.AKSESORIS -> R.drawable.ic_admin_bag
-    ReportCategory.LAINNYA -> R.drawable.ic_admin_archive
+private fun adminCategoryIcon(category: String): Int = when (category) {
+    KategoriBawaan.ELEKTRONIK -> R.drawable.ic_admin_device
+    KategoriBawaan.DOKUMEN -> R.drawable.ic_admin_document
+    KategoriBawaan.AKSESORIS -> R.drawable.ic_admin_bag
+    else -> R.drawable.ic_admin_archive
 }
 
 /** Tone ikon per kategori, dipilih dari palet pastel panel admin. */
-private fun adminCategoryTone(category: ReportCategory, tones: AdminTones): AdminTone =
+private fun adminCategoryTone(category: String, tones: AdminTones): AdminTone =
     when (category) {
-        ReportCategory.ELEKTRONIK -> tones.blue
-        ReportCategory.DOKUMEN -> tones.amber
-        ReportCategory.AKSESORIS -> tones.violet
-        ReportCategory.LAINNYA -> tones.slate
+        KategoriBawaan.ELEKTRONIK -> tones.blue
+        KategoriBawaan.DOKUMEN -> tones.amber
+        KategoriBawaan.AKSESORIS -> tones.violet
+        else -> tones.slate
     }
 

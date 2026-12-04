@@ -255,6 +255,20 @@ class AppContainer(context: Context) {
         MasterOpsiLokal()
     }
 
+    /**
+     * Kategori barang (tabel `categories`), dikelola admin di panel.
+     *
+     * Laporan menyimpan `category_id` sebagai teks sehingga kategori baru tidak
+     * memerlukan perubahan skema; [KategoriStore] menyimpan salinan nama untuk
+     * dipakai kartu & filter.
+     */
+    val kategoriRepository: org.umn.application_ketemu.domain.repository.KategoriRepository =
+        if (SupabaseProvider.isConfigured) {
+            org.umn.application_ketemu.data.remote.SupabaseKategoriRepository(SupabaseProvider.client)
+        } else {
+            org.umn.application_ketemu.data.repository.KategoriLokal()
+        }
+
     /** Pengumuman kampus (tabel announcements). */
     val pengumumanRepository: org.umn.application_ketemu.domain.repository.PengumumanRepository =
         if (SupabaseProvider.isConfigured) {

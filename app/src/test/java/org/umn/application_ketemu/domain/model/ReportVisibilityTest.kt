@@ -24,7 +24,7 @@ class ReportVisibilityTest {
         type = type,
         title = "Barang Uji",
         description = "",
-        category = ReportCategory.AKSESORIS,
+        category = "AKSESORIS",
         lastSeenLocation = "Kampus",
         status = status,
         createdAt = 1_700_000_000_000L,

@@ -18,7 +18,7 @@ data class Report(
     val type: ItemType,
     val title: String,
     val description: String,
-    val category: ReportCategory,
+    val category: String,
     val photoUri: String? = null,
     val lastSeenLocation: String,
     val pos: PosLocation? = null,
