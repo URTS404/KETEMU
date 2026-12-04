@@ -6,13 +6,15 @@ supaya pekerjaan tidak bergantung pada ingatan percakapan.
 
 ## Kondisi terakhir yang terverifikasi
 
-- Commit terakhir: `9902411` (migrasi 0038: notifikasi moderasi).
-  `db/0038_notifikasi_moderasi.sql` **belum dijalankan di Supabase** — menunggu
-  user menempelkannya ke SQL editor, lalu verifikasi ulang.
+- Commit terakhir: dokumen ini (tugas 1–3 selesai; kode terakhir `c84d644`).
+  Migrasi `db/0038_notifikasi_moderasi.sql` **sudah dijalankan** user di Supabase
+  dan teruji end-to-end (lihat tugas 3).
 - `./gradlew testDebugUnitTest` → **165 test lulus** (30 kelas, 0 gagal);
   `assembleDebug` sukses.
-- Emulator `emulator-5554` memakai APK `9902411` (`dist/KETEMU-9902411.apk`).
-- Supabase: `reports` berisi 2 baris (uji), `profiles` 4, `claims` 0.
+- Emulator `emulator-5554` memakai APK `c84d644` (`dist/KETEMU-c84d644.apk`),
+  login Indra, cache dibersihkan (`pm clear`) sehingga data uji tidak tersisa.
+- Supabase setelah uji: `reports` 2 baris (keduanya arsip milik Ester),
+  `profiles` 5, `claims` 0, `notifications` 4 (semua milik Ester), `matches` 0.
 - Akun uji: `ester.lumba@umn.ac.id` (ADMIN), `indra.rizky@student.umn.ac.id`,
   `joko.anwar@student.umn.ac.id`, satpam kode `tvq7n4rq5z` — sandi `Ketemu#2026`.
 - Folder `dist/` hanya berisi satu APK per commit (nama = short hash).
@@ -71,7 +73,7 @@ sebagai Indra, diarsipkan sebagai Ester, lalu dihapus lagi): laporan berarsip
 tetap terbuka lengkap dari Aktivitas, notifikasi "kursi" menampilkan pesan
 tidak ditemukan, tombol Kembali berfungsi.
 
-### 3. Notifikasi laporan belum disetujui bocor ke semua pengguna (#1) — KODE SELESAI, SQL BELUM DIJALANKAN
+### 3. Notifikasi laporan belum disetujui bocor ke semua pengguna (#1) — SELESAI & TERUJI
 
 **Gejala**: notifikasi muncul untuk semua user walau laporan masih `DILAPORKAN`.
 **Dugaan**: trigger SQL (kemungkinan `db/0018_auto_match.sql` atau trigger
@@ -82,8 +84,8 @@ Butuh migrasi baru `db/0038_notifikasi_moderasi.sql` (user menjalankan di Supaba
 **Verifikasi**: buat laporan baru → tidak ada notifikasi ke akun lain; setelah
 admin menyetujui → notifikasi muncul.
 
-**Hasil**: `db/0038_notifikasi_moderasi.sql` sudah ditulis (lolos parsing
-PostgreSQL + PL/pgSQL dengan pglast). Isinya:
+**Hasil**: `db/0038_notifikasi_moderasi.sql` sudah ditulis dan **dijalankan user**
+di Supabase. Isinya:
 1. `notify_found_report()` (insert) hanya mengirim konfirmasi ke pengunggah —
    siaran `NEW_FOUND_ITEM` ke semua orang dihapus dari trigger insert.
 2. Trigger baru `reports_notify_published` pada `update of status`: saat status
@@ -97,11 +99,19 @@ PostgreSQL + PL/pgSQL dengan pglast). Isinya:
    belum disetujui tidak diberi tahu.
 4. Pembersihan: siaran lama `NEW_FOUND_ITEM`/`POSSIBLE_MATCH` yang menunjuk
    laporan temuan yang masih `DILAPORKAN`/diarsipkan/dihapus dihapus dari
-   `notifications` (konfirmasi milik pengunggah tidak disentuh).
+   `notifications`. Terbukti: siaran "kursi" yang dulu ada di kotak masuk Indra
+   hilang setelah migrasi.
 
-**Sisa pekerjaan setelah user menjalankan SQL**: uji di emulator — unggah
-laporan temuan baru sebagai satu akun → akun lain tidak dapat notifikasi;
-admin "Verifikasi & teruskan ke Pos" → akun lain menerima "Barang temuan baru".
+**Uji 3 akun di emulator (Indra = A, Joko = B, Ester = ADMIN)** — laporan uji
+"payung biru uji 0038" (Aksesoris, perpustakaan), dibuat lewat formulir app:
+| Tahap | Indra (A) | Joko (B) | Catatan |
+|---|---|---|---|
+| B buat laporan LOST "payung biru" | – | 0 notif | insert LOST tidak menyiarkan |
+| A unggah FOUND lewat app | 1 konfirmasi `FOUND_REPORT_CREATED` | **0 notif** → tidak bocor | `matches` sudah tercatat (LOST↔FOUND) |
+| Ester verifikasi di panel admin → Pos Basement | + `REPORT_STATUS_CHANGED` | `NEW_FOUND_ITEM` + `POSSIBLE_MATCH` | barulah siaran terkirim |
+| B buka lonceng → ketuk notifikasi | – | detail laporan tampil lengkap (foto, "Diserahkan ke Pos", timeline) | badge "2" |
+Data uji dihapus setelahnya (laporan lewat pemilik via REST, cache app dibersihkan
+`pm clear`); DB kembali 2 laporan arsip + 4 notifikasi milik Ester.
 
 ### 4. Halaman Pengembalian (statistik) (#5)
 
@@ -135,10 +145,7 @@ filter `publish_at <= now()` pada query, layar pembaca pengumuman di Beranda
 
 ## Cara memulai sesi baru
 
-1. `git log --oneline -5` — pastikan di `467e133` atau setelahnya.
+1. `git log --oneline -5` — pastikan di `c84d644` atau setelahnya.
 2. Buka `docs/rencana-perbaikan-lanjutan.md` ini.
-3. Tugas 1–2 selesai; tugas 3 tinggal **menjalankan `db/0038_notifikasi_moderasi.sql`
-   di SQL Editor Supabase**, lalu menguji: buat laporan temuan baru (akun lain
-   tidak boleh dapat notifikasi), admin "Verifikasi & teruskan ke Pos" (barulah
-   notifikasi "Barang temuan baru" muncul). Jangan lompat ke tugas bermigrasi DB
-   lain sebelum bagian ini teruji.
+3. Tugas 1–3 selesai dan teruji. Lanjut tugas 4 (halaman Pengembalian /
+   statistik tingkat pengembalian).
