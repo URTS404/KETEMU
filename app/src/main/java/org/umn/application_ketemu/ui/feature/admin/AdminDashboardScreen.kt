@@ -56,6 +56,7 @@ fun AdminDashboardScreen(
     onOpenPengaturan: () -> Unit = {},
     onOpenPengumuman: () -> Unit = {},
     onOpenSerahTerima: () -> Unit = {},
+    onOpenArsip: () -> Unit = {},
     onExitPanel: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -201,7 +202,7 @@ fun AdminDashboardScreen(
                             ikonRes = R.drawable.ic_admin_archive,
                             petunjuk = "Lihat →",
                             warnaIkon = Color(0xFFDC2626),
-                            onClick = onOpenModeration
+                            onClick = onOpenArsip
                         )
                     )
                 }
@@ -345,6 +346,14 @@ fun AdminDashboardScreen(
                     ikonRes = R.drawable.ic_admin_clipboard_check,
                     lencana = state.pendingClaims.takeIf { it > 0 }?.toString(),
                     onClick = onOpenClaims
+                )
+            )
+            add(
+                MenuPanel(
+                    judul = "Arsip laporan",
+                    keterangan = "Laporan yang sudah ditutup petugas",
+                    ikonRes = R.drawable.ic_admin_archive,
+                    onClick = onOpenArsip
                 )
             )
             add(

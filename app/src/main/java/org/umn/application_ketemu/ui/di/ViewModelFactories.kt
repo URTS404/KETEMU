@@ -209,6 +209,16 @@ fun adminDashboardViewModelFactory(container: AppContainer): ViewModelProvider.F
     }
 
 /** Panel admin: antrean moderasi laporan. */
+fun adminArsipViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            org.umn.application_ketemu.ui.feature.admin.AdminArsipViewModel(
+                reportRepository = container.reportRepository,
+                session = container.session
+            )
+        }
+    }
+
 fun adminModerationViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
         initializer {
