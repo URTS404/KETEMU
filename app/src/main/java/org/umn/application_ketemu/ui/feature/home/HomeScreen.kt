@@ -1073,41 +1073,6 @@ private fun FilterGroup(
     }
 }
 
-/** Lonceng di top bar Beranda + badge jumlah hal baru. */
-@Composable
-private fun NotificationButton(
-    count: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(modifier = modifier) {
-        IconButton(onClick = onClick) {
-            Icon(
-                imageVector = Icons.Default.Notifications,
-                contentDescription = stringResource(R.string.home_notification_bell)
-            )
-        }
-
-        if (count > 0) {
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 4.dp, end = 4.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.tertiary
-            ) {
-                Text(
-                    text = if (count > 9) "9+" else count.toString(),
-                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onTertiary
-                )
-            }
-        }
-    }
-}
-
 /**
  * Kartu sapaan — kotak paling atas pada Beranda.
  *

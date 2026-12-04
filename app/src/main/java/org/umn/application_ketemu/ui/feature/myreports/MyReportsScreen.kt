@@ -70,7 +70,13 @@ fun MyReportsScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.nav_my_reports)) },
                 actions = {
-                    LoncengNotifikasi(count = unreadNotifications, onClick = onOpenNotifications)
+                    LoncengNotifikasi(
+                        count = unreadNotifications,
+                        onClick = onOpenNotifications,
+                        // TopAppBar hanya memberi 4dp di ujung; 12dp tambahan
+                        // menyamakan jarak tepi dengan lonceng Beranda (16dp).
+                        modifier = Modifier.padding(end = 12.dp)
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background

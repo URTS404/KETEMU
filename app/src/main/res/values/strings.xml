@@ -80,7 +80,7 @@
     <string name="home_announcement_body">Pos Basement buka 08.00–16.00. Bawa KTM saat mengambil barang Anda.</string>
 
     <!-- ===== Notifikasi Beranda ===== -->
-    <string name="home_notification_bell">Notifikasi</string>
+    <!-- (label tombol lonceng memakai home_notifications) -->
 
     <!-- ===== Notifikasi panel sistem (Android notification tray) ===== -->
     <string name="notification_channel_name">Kabar Ketemu</string>
