@@ -44,6 +44,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -208,7 +209,15 @@ fun ReportDetailScreen(
                 itemCount = 2
             )
 
-            UiState.Empty, is UiState.Error -> EmptyState(
+            UiState.Empty -> EmptyState(
+                title = stringResource(R.string.detail_missing_title),
+                description = stringResource(R.string.detail_missing_desc),
+                actionLabel = stringResource(R.string.detail_missing_back),
+                onAction = onBack,
+                modifier = Modifier.padding(innerPadding)
+            )
+
+            is UiState.Error -> EmptyState(
                 title = stringResource(R.string.empty_reports_title),
                 description = stringResource(R.string.empty_reports_desc),
                 modifier = Modifier.padding(innerPadding)
@@ -457,6 +466,24 @@ private fun DetailContent(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Laporan bisa dibuka dari Aktivitas/notifikasi lama walau sudah
+            // diarsipkan petugas (tidak tampil lagi di Beranda). Tanpa catatan
+            // ini, pengguna mengira laporannya hilang dari sistem.
+            if (report.isArchived) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.tertiaryContainer
+                ) {
+                    Text(
+                        text = stringResource(R.string.detail_archived_notice),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
+                }
+            }
+
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically

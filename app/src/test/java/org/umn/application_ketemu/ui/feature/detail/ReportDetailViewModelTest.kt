@@ -19,6 +19,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.umn.application_ketemu.core.common.UiState
 import org.umn.application_ketemu.data.dummy.DummyData
 import org.umn.application_ketemu.data.repository.InMemoryClaimRepository
 import org.umn.application_ketemu.data.repository.InMemoryMatchRepository
@@ -176,6 +177,31 @@ class ReportDetailViewModelTest {
                 .none { it.reportId == "rpt-005" && it.claimantId == DummyData.student.id }
         )
         assertTrue(fixture.viewModel.canClaim.value)
+    }
+
+    @Test
+    fun `laporan yang diarsipkan tetap bisa dibuka dari Aktivitas`() = runTest {
+        // Dulu detail hanya membaca observeReports() yang menyaring laporan
+        // berarsip, sehingga baris dari Aktivitas membuka halaman kosong.
+        val arsip = DummyData.reports().first { it.id == "rpt-001" }.copy(isArchived = true)
+        val reports = DummyData.reports().filterNot { it.id == "rpt-001" } + arsip
+
+        val fixture = fixture("rpt-001", reports = reports)
+        backgroundScope.launch(dispatcher) { fixture.viewModel.uiState.collect {} }
+        runCurrent()
+
+        val state = fixture.viewModel.uiState.value
+        assertTrue(state is UiState.Success)
+        assertTrue((state as UiState.Success).data.isArchived)
+    }
+
+    @Test
+    fun `laporan yang sudah tidak ada menampilkan keadaan kosong`() = runTest {
+        val fixture = fixture("rpt-tidak-ada")
+        backgroundScope.launch(dispatcher) { fixture.viewModel.uiState.collect {} }
+        runCurrent()
+
+        assertEquals(UiState.Empty, fixture.viewModel.uiState.value)
     }
 
     @Test

@@ -53,6 +53,10 @@
     <string name="detail_delete_message">Laporan akan dihapus permanen dari server, termasuk klaim dan notifikasi yang menunjuk laporan ini. Tindakan ini tidak bisa dibatalkan. Pakai ini bila laporan salah kirim atau barangnya sudah Anda temukan sendiri.</string>
     <string name="detail_delete_confirm">Hapus</string>
     <string name="detail_delete_cancel">Batal</string>
+    <string name="detail_missing_title">Laporan tidak ditemukan</string>
+    <string name="detail_missing_desc">Laporan ini mungkin sudah dihapus pemiliknya atau disembunyikan petugas, jadi tidak bisa ditampilkan lagi.</string>
+    <string name="detail_missing_back">Kembali</string>
+    <string name="detail_archived_notice">Laporan ini diarsipkan petugas, jadi tidak tampil lagi di Beranda. Riwayat dan statusnya tetap bisa Anda lihat.</string>
     <string name="report_timeline_title">Perjalanan Barang</string>
     <string name="report_timeline_waiting">Menunggu</string>
     <string name="report_timeline_recorded">Tercatat di sistem</string>

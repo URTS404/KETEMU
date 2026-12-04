@@ -49,12 +49,49 @@ class ReportDetailViewModel(
     private val reportId: String
 ) : ViewModel() {
 
-    val uiState: StateFlow<UiState<Report>> = reportRepository.observeReports()
-        .map { reports -> reports.firstOrNull { it.id == reportId } }
-        .map { report ->
-            if (report == null) UiState.Empty else UiState.Success(report)
+    /**
+     * Hasil satu kali tarikan dari server untuk tautan yang menunjuk laporan
+     * yang belum pernah masuk cache perangkat (mis. notifikasi lama).
+     * `null` selama permintaan belum selesai.
+     */
+    private val _tarikAwal = MutableStateFlow<UiState<Report>?>(null)
+
+    /**
+     * Detail laporan yang sedang dibuka.
+     *
+     * Sumbernya cache Room lewat [ReportRepository.observeReports] **dan**
+     * [ReportRepository.observeArchivedReports]. Laporan yang diarsipkan
+     * petugas sengaja tidak tampil di Beranda, tetapi tetap harus bisa dibuka
+     * dari Aktivitas atau notifikasi lama — dulu halaman detail hanya membaca
+     * daftar aktif sehingga laporan berarsip tampil kosong.
+     *
+     * Bila tidak ada di cache sama sekali, [getReport] mencoba mengambilnya
+     * sekali dari server; bila tetap tidak ditemukan, hasilnya [UiState.Empty]
+     * dan layar menampilkan pesan "laporan tidak ditemukan" — bukan halaman
+     * kosong tanpa penjelasan.
+     */
+    val uiState: StateFlow<UiState<Report>> = combine(
+        reportRepository.observeReports(),
+        reportRepository.observeArchivedReports(),
+        _tarikAwal
+    ) { aktif, arsip, tarik ->
+        val lokal = (aktif + arsip).firstOrNull { it.id == reportId }
+        when {
+            lokal != null -> UiState.Success(lokal)
+            tarik != null -> tarik
+            else -> UiState.Loading
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState.Loading)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState.Loading)
+
+    init {
+        viewModelScope.launch {
+            // Cache hit langsung dikembalikan getReport(); cache miss memicu
+            // satu permintaan server (tarikSatu) di RoomReportRepository.
+            val dariServer = runCatching { reportRepository.getReport(reportId) }.getOrNull()
+            _tarikAwal.value =
+                dariServer?.let { UiState.Success(it) } ?: UiState.Empty
+        }
+    }
 
     /** Laporan seberang yang mirip dengan laporan ini, terbaru lebih dahulu. */
     val candidates: StateFlow<List<Report>> = matchRepository.observeMatchesFor(reportId)
