@@ -6,13 +6,14 @@ supaya pekerjaan tidak bergantung pada ingatan percakapan.
 
 ## Kondisi terakhir yang terverifikasi
 
-- Commit terakhir: kategori barang (5266770) + dokumen ini.
-- `./gradlew testDebugUnitTest` → **177 test lulus** (33 kelas, 0 gagal);
+- Commit terakhir: pengumuman (f7380a6) + dokumen ini.
+- `./gradlew testDebugUnitTest` → **182 test lulus** (34 kelas, 0 gagal);
   `assembleDebug` sukses.
-- Emulator `emulator-5554` memakai APK build `5266770`, login Ester (ADMIN).
-- **Migrasi `db/0039_kategori_barang.sql` belum dijalankan user.** Tanpa itu
-  kategori bisa ditambah/diubah namanya, tetapi tombol aktif/nonaktif akan
-  menampilkan pesan agar migrasi dijalankan lebih dulu.
+- Emulator `emulator-5554` memakai APK build `f7380a6`, login Ester (ADMIN).
+- `db/0039_kategori_barang.sql` **sudah dijalankan user** (kolom urutan/aktif
+  ada; user menambah kategori "Alat Tulis" saat menguji).
+- **Migrasi `db/0040_pengumuman_jadwal.sql` belum dijalankan user.** Tanpa itu
+  pengumuman terjadwal tidak bisa dikirim (kolom publish_at belum ada).
 - Supabase setelah uji: `categories` 4 baris bawaan, `reports` 2 baris (arsip
   Ester), `claims` 0, `matches` 0.
 - Akun uji: `ester.lumba@umn.ac.id` (ADMIN), `indra.rizky@student.umn.ac.id`,
@@ -190,7 +191,7 @@ jadi yang dibongkar hanya lapisan aplikasi:
   rebuild. Data uji dan kategori uji sudah dihapus; DB kembali 4 kategori,
   2 laporan arsip.
 
-### 6. Pengumuman tidak muncul + butuh waktu tayang (#3)
+### 6. Pengumuman tidak muncul + butuh waktu tayang (#3) — SELESAI (migrasi belum dijalankan)
 
 **Gejala**: pengumuman yang dibuat admin tidak tampil di layar mana pun.
 **Kebutuhan baru**: kolom `publish_at` — pengumuman otomatis muncul pada waktu
@@ -198,6 +199,26 @@ yang ditentukan.
 **Langkah**: migrasi `db/0039_pengumuman_jadwal.sql` (`publish_at timestamptz`),
 filter `publish_at <= now()` pada query, layar pembaca pengumuman di Beranda
 (kartu banner) + halaman daftar. **Perlu desain** untuk kartu pengumuman.
+
+**Hasil (f7380a6)**: akar masalah ada dua — Beranda masih memakai kartu teks
+tetap (dummy) dan layar Pengumuman admin **tidak punya jalan masuk** dari
+dasbor, jadi pengumuman tersimpan tetapi tidak pernah dibaca.
+- `Pengumuman` kini punya `publishAt`/`aktif`; `pengumumanTayang()` menyaring
+  waktu tayang + sasaran PERAN/FAKULTAS (RLS tidak bisa membaca role/fakultas
+  pembaca, jadi penyaringan sasaran dilakukan di klien dan diuji).
+- Beranda: kartu pengumuman terbaru (judul, potongan pesan, "lihat semua") yang
+  membuka halaman daftar baru `pengumuman`; tidak ada lagi teks dummy.
+- Panel admin: menu Pengumuman ditambahkan ke dasbor, ada pemilih tanggal+jam
+  tayang (default "sekarang"), riwayat menampilkan Tayang/Dijadwalkan.
+- `db/0040_pengumuman_jadwal.sql`: kolom `publish_at` (backfill created_at),
+  indeks, policy baca `(aktif and publish_at <= now()) or is_admin()` —
+  **dijalankan user**: belum. Sebelum migrasi, mengirim pengumuman akan gagal
+  karena kolom publish_at belum ada.
+- Uji: 5 test baru (jadwal, nonaktif, peran/fakultas, akun tanpa fakultas,
+  urutan & batas waktu) → total **182 lulus**.
+- Teruji di emulator pada data nyata: kartu "testing1" tampil di Beranda
+  (mahasiswa dan admin), halaman daftar terbuka, layar admin menampilkan
+  pemilih jadwal dan riwayat bertanggal benar (bukan 1970).
 
 ### 7. Tombol "Sudah ketemu" harus diverifikasi petugas (#9)
 
@@ -239,7 +260,8 @@ lalu minta saat login berikutnya; statistik fakultas jadi lengkap.
 
 1. `git log --oneline -5` — pastikan di `5266770` atau setelahnya.
 2. Buka `docs/rencana-perbaikan-lanjutan.md` ini.
-3. Tugas 1–5 selesai. Jalankan `db/0039_kategori_barang.sql`, lalu lanjut
-   tugas 6 (pengumuman + `publish_at`) — **butuh desain kartu pengumuman**.
-   Tugas 7–10 sudah berisi keputusan user (4 Des 2026) dan siap dikerjakan
-   berurutan setelahnya.
+3. Tugas 1–6 selesai. Jalankan `db/0040_pengumuman_jadwal.sql`, lalu uji
+   pengumuman terjadwal (kirim dengan jadwal 2 menit ke depan → belum tampil;
+   setelah waktunya lewat → tampil).
+4. Tugas 7–10 sudah berisi keputusan user (4 Des 2026) dan siap dikerjakan
+   berurutan.
