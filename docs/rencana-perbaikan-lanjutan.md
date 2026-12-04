@@ -146,6 +146,9 @@ database:
   filter periode, tindak lanjut tanpa dobel, fakultas, CSV) → total 173 lulus.
 - Teruji di emulator sebagai ADMIN: KPI membuka halaman, chip periode berganti,
   CSV benar dan lembar berbagi terbuka.
+- **Catatan desain**: user merasa tampilan v1 belum cocok dan akan meminta
+  redesign (Gemini). Struktur data/metrik tetap; kalau desain baru datang,
+  cukup ganti `AdminPengembalianScreen.kt` tanpa menyentuh ViewModel/uji.
 
 **Tidak ada migrasi DB pada tugas ini.** Ide lanjutan yang butuh data baru
 (dicatat agar tidak hilang): `reports.resolved_at` untuk laporan hilang yang
