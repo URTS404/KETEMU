@@ -91,4 +91,16 @@ class PengumumanTayangTest {
         assertTrue(tepat.sudahTayang(SEKARANG))
         assertFalse(tepat.sudahTayang(SEKARANG - 1))
     }
+
+    @Test
+    fun popupMemilihYangBelumPernahTampil() {
+        val daftar = listOf(pengumuman("baru"), pengumuman("lama"))
+
+        assertEquals("baru", popupPengumuman(daftar, emptySet())?.id)
+        // Setelah "baru" ditandai, pop-up berikutnya adalah yang lebih lama.
+        assertEquals("lama", popupPengumuman(daftar, setOf("baru"))?.id)
+        // Semua sudah pernah tampil -> tidak ada pop-up (tidak mengganggu).
+        assertEquals(null, popupPengumuman(daftar, setOf("baru", "lama")))
+        assertEquals(null, popupPengumuman(emptyList(), emptySet()))
+    }
 }

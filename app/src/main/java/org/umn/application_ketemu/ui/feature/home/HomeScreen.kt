@@ -57,6 +57,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
@@ -98,6 +99,7 @@ import org.umn.application_ketemu.R
 import org.umn.application_ketemu.core.common.UiState
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.Pengumuman
+import org.umn.application_ketemu.domain.model.popupPengumuman
 import org.umn.application_ketemu.domain.model.KategoriBarang
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.ui.components.EmptyState
@@ -138,6 +140,10 @@ fun HomeScreen(
     onCreateReportClick: (ItemType) -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenPengumuman: () -> Unit = {},
+    /** Sakelar dari layar Akun; false = jangan tampilkan pop-up sama sekali. */
+    popupAktif: Boolean = true,
+    sudahDilihatPopup: Set<String> = emptySet(),
+    onPopupDilihat: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -161,6 +167,34 @@ fun HomeScreen(
     val posTersedia by viewModel.posTersedia.collectAsStateWithLifecycle()
     val kategoriTersedia by viewModel.kategoriTersedia.collectAsStateWithLifecycle()
     val pengumuman by viewModel.pengumuman.collectAsStateWithLifecycle()
+    // Pop-up pengumuman: muncul sekali per pengumuman untuk tiap akun, dan bisa
+    // dimatikan lewat sakelar di layar Akun.
+    var popupId by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(pengumuman, popupAktif, sudahDilihatPopup) {
+        if (popupAktif && popupId == null) {
+            popupId = popupPengumuman(pengumuman, sudahDilihatPopup)?.id
+        }
+    }
+    val isiPopup = pengumuman.firstOrNull { it.id == popupId }
+
+    if (isiPopup != null) {
+        AlertDialog(
+            onDismissRequest = {
+                onPopupDilihat(isiPopup.id)
+                popupId = null
+            },
+            title = { Text(isiPopup.judul) },
+            text = { Text(isiPopup.pesan) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onPopupDilihat(isiPopup.id)
+                        popupId = null
+                    }
+                ) { Text("Mengerti") }
+            }
+        )
+    }
     var tampilkanHasilFoto by rememberSaveable { mutableStateOf(false) }
 
     // Pengambil foto dari galeri untuk fitur cari-dengan-foto. Pemilih foto
