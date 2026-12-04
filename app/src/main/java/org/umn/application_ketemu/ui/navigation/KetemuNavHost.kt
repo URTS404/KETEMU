@@ -76,6 +76,7 @@ import org.umn.application_ketemu.ui.di.pengaturanViewModelFactory
 import org.umn.application_ketemu.ui.di.pengumumanViewModelFactory
 import org.umn.application_ketemu.ui.di.serahTerimaViewModelFactory
 import org.umn.application_ketemu.ui.di.satpamShiftViewModelFactory
+import org.umn.application_ketemu.ui.di.adminArsipViewModelFactory
 import org.umn.application_ketemu.ui.di.adminModerationViewModelFactory
 import org.umn.application_ketemu.ui.di.staffKeyViewModelFactory
 import org.umn.application_ketemu.ui.di.adminUsersViewModelFactory
@@ -462,7 +463,23 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         onOpenPengaturan = { navController.navigate(KetemuRoutes.ADMIN_PENGATURAN) },
                         onOpenPengumuman = { navController.navigate(KetemuRoutes.ADMIN_PENGUMUMAN) },
                         onOpenSerahTerima = { navController.navigate(KetemuRoutes.ADMIN_SERAH_TERIMA) },
+                        onOpenArsip = { navController.navigate(KetemuRoutes.ADMIN_ARSIP) },
                         onExitPanel = { navController.popBackStack(KetemuRoutes.ADMIN, inclusive = true) }
+                    )
+                }
+
+                composable(
+                    route = KetemuRoutes.ADMIN_ARSIP,
+                    enterTransition = { pushEnter },
+                    exitTransition = { pushExit },
+                    popEnterTransition = { pushPopEnter },
+                    popExitTransition = { pushPopExit }
+                ) {
+                    val viewModel: org.umn.application_ketemu.ui.feature.admin.AdminArsipViewModel =
+                        viewModel(factory = adminArsipViewModelFactory(container))
+                    org.umn.application_ketemu.ui.feature.admin.AdminArsipScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() }
                     )
                 }
 

@@ -29,6 +29,7 @@ object KetemuRoutes {
     // aturan yang sama ditegakkan lagi oleh Row Level Security di Supabase.
     const val ADMIN = "admin"
     const val ADMIN_MODERATION = "admin/moderation"
+    const val ADMIN_ARSIP = "admin/arsip"
     const val ADMIN_CLAIMS = "admin/claims"
     const val ADMIN_AUDIT = "admin/audit"
     const val ADMIN_USERS = "admin/users"
