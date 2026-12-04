@@ -505,4 +505,6 @@
     <string name="home_card_see_my_report">Lihat Laporan Saya</string>
     <string name="home_card_claim">Klaim Barang Ini</string>
     <string name="home_card_see_lost">Saya Melihat Barang Ini</string>
+    <string name="profile_settings_announcement_popup">Pop-up pengumuman</string>
+    <string name="profile_settings_announcement_popup_desc">Munculkan pengumuman baru sekali saat aplikasi dibuka. Matikan bila mengganggu.</string>
 </resources>

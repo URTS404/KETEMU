@@ -69,6 +69,10 @@ class AppContainer(context: Context) {
     /** Pilihan tema terang/gelap yang bertahan di perangkat. */
     val tema = org.umn.application_ketemu.core.pref.PengaturanTema(context)
 
+    /** Sakelar pop-up pengumuman + penanda "sudah pernah tampil" per akun. */
+    val pengaturanPengumuman =
+        org.umn.application_ketemu.core.pref.PengaturanPengumuman(context)
+
     /**
      * Penghitung sidik rupa foto untuk fitur "Lens" (db/0032).
      *

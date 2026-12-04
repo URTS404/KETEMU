@@ -73,6 +73,8 @@ fun ProfileScreen(
     onTemaGelapChange: (Boolean) -> Unit,
     systemNotificationsEnabled: Boolean,
     onSystemNotificationsEnabledChange: (Boolean) -> Unit,
+    pengumumanPopupAktif: Boolean,
+    onPengumumanPopupChange: (Boolean) -> Unit,
     onOpenAdmin: () -> Unit,
     onOpenStaffKey: () -> Unit,
     onSignOut: () -> Unit,
@@ -214,6 +216,13 @@ fun ProfileScreen(
             SystemNotificationsSetting(
                 enabled = systemNotificationsEnabled,
                 onEnabledChange = onSystemNotificationsEnabledChange
+            )
+
+            // Sakelar terpisah dari notifikasi sistem: pop-up pengumuman hanya
+            // muncul sekali per pengumuman saat aplikasi dibuka.
+            PengumumanPopupSetting(
+                enabled = pengumumanPopupAktif,
+                onEnabledChange = onPengumumanPopupChange
             )
 
             HorizontalDivider()
@@ -395,6 +404,50 @@ private fun TemaGelapSetting(gelap: Boolean, onUbah: (Boolean) -> Unit) {
                 )
             }
             Switch(checked = gelap, onCheckedChange = onUbah)
+        }
+    }
+}
+
+/** Sakelar pop-up pengumuman saat aplikasi dibuka (tanpa izin sistem). */
+@Composable
+private fun PengumumanPopupSetting(
+    enabled: Boolean,
+    onEnabledChange: (Boolean) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = enabled,
+                    role = Role.Switch,
+                    onValueChange = onEnabledChange
+                )
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.profile_settings_announcement_popup),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = stringResource(R.string.profile_settings_announcement_popup_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(checked = enabled, onCheckedChange = null)
         }
     }
 }

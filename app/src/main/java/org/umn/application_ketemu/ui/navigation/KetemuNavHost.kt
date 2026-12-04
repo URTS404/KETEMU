@@ -270,6 +270,13 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         },
                         onOpenPengumuman = {
                             navController.navigate(KetemuRoutes.PENGUMUMAN)
+                        },
+                        popupAktif =
+                            container.pengaturanPengumuman.aktif.collectAsStateWithLifecycle().value,
+                        sudahDilihatPopup =
+                            container.pengaturanPengumuman.sudahDilihat(currentUser.id),
+                        onPopupDilihat = { id ->
+                            container.pengaturanPengumuman.tandaiDilihat(currentUser.id, id)
                         }
                     )
                 }
@@ -354,6 +361,9 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         systemNotificationsEnabled = systemNotificationsEnabled,
                         onSystemNotificationsEnabledChange =
                             container.systemNotificationSettings::setEnabled,
+                        pengumumanPopupAktif =
+                            container.pengaturanPengumuman.aktif.collectAsStateWithLifecycle().value,
+                        onPengumumanPopupChange = container.pengaturanPengumuman::setAktif,
                         onOpenAdmin = { navController.navigate(KetemuRoutes.ADMIN) },
                         onOpenStaffKey = { navController.navigate(KetemuRoutes.STAFF_KEY) },
                         onSignOut = {

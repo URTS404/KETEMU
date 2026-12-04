@@ -54,6 +54,15 @@ data class Pengumuman(
 }
 
 /**
+ * Pengumuman berikutnya yang perlu muncul sebagai pop-up.
+ *
+ * [daftar] dianggap sudah disaring (tayang + cocok sasaran) dan terbaru lebih
+ * dulu; yang dikembalikan adalah yang belum pernah tampil untuk pengguna ini.
+ */
+fun popupPengumuman(daftar: List<Pengumuman>, sudahDilihat: Set<String>): Pengumuman? =
+    daftar.firstOrNull { it.id !in sudahDilihat }
+
+/**
  * Pengumuman yang layak tampil untuk satu pembaca, terbaru lebih dulu.
  *
  * Dipisahkan dari ViewModel supaya bisa diuji tanpa coroutine dan dipakai
