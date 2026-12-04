@@ -5,7 +5,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.Report
-import org.umn.application_ketemu.domain.model.ReportCategory
 import org.umn.application_ketemu.domain.model.ReportStatus
 
 /**
@@ -21,7 +20,7 @@ class KecocokanOtomatisTest {
         id: String,
         type: ItemType,
         ownerId: String = "user-lain",
-        category: ReportCategory = ReportCategory.ELEKTRONIK,
+        category: String = "ELEKTRONIK",
         status: ReportStatus = ReportStatus.DISERAHKAN_KE_POS,
         createdAt: Long = 1_000L
     ) = Report(
@@ -67,12 +66,12 @@ class KecocokanOtomatisTest {
                 "hilang",
                 ItemType.LOST,
                 ownerId = "saya",
-                category = ReportCategory.DOKUMEN
+                category = "DOKUMEN"
             ),
             report(
                 "temuan",
                 ItemType.FOUND,
-                category = ReportCategory.ELEKTRONIK
+                category = "ELEKTRONIK"
             )
         )
 

@@ -11,15 +11,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.umn.application_ketemu.R
-import org.umn.application_ketemu.domain.model.ReportCategory
+import org.umn.application_ketemu.domain.model.KategoriBarang
+import org.umn.application_ketemu.domain.model.KategoriBawaan
 
-/** Pemilih kategori barang (Elektronik / Dokumen / Aksesoris / Lainnya). */
+/**
+ * Pemilih kategori barang.
+ *
+ * Daftar datang dari tabel `categories` (dikelola admin), bukan enum tetap,
+ * supaya kategori baru langsung tersedia tanpa membangun ulang aplikasi.
+ * Daftar kosong (offline / migrasi belum jalan) jatuh ke [KategoriBawaan].
+ */
 @Composable
 fun CategorySelector(
-    selected: ReportCategory,
-    onSelect: (ReportCategory) -> Unit,
-    modifier: Modifier = Modifier
+    selected: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    pilihan: List<KategoriBarang> = KategoriBawaan.DAFTAR
 ) {
+    val daftar = pilihan.ifEmpty { KategoriBawaan.DAFTAR }
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -36,20 +45,13 @@ fun CategorySelector(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            ReportCategory.entries.forEach { category ->
+            daftar.forEach { kategori ->
                 FilterChip(
-                    selected = selected == category,
-                    onClick = { onSelect(category) },
-                    label = { Text(category.displayName()) }
+                    selected = selected == kategori.id,
+                    onClick = { onSelect(kategori.id) },
+                    label = { Text(kategori.nama) }
                 )
             }
         }
     }
-}
-
-private fun ReportCategory.displayName(): String = when (this) {
-    ReportCategory.ELEKTRONIK -> "Elektronik"
-    ReportCategory.DOKUMEN -> "Dokumen"
-    ReportCategory.AKSESORIS -> "Aksesoris"
-    ReportCategory.LAINNYA -> "Lainnya"
 }

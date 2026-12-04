@@ -8,7 +8,6 @@ import org.umn.application_ketemu.domain.model.GeoPoint
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.PosLocation
 import org.umn.application_ketemu.domain.model.Report
-import org.umn.application_ketemu.domain.model.ReportCategory
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.SyncStatus
 
@@ -58,8 +57,7 @@ fun ReportEntity.toDomain(): Report = Report(
     type = runCatching { ItemType.valueOf(type) }.getOrDefault(ItemType.LOST),
     title = title,
     description = description,
-    category = runCatching { ReportCategory.valueOf(categoryId) }
-        .getOrDefault(ReportCategory.LAINNYA),
+    category = categoryId,
     photoUri = photoUri,
     lastSeenLocation = lastSeenLocation,
     pos = posId?.let { PosLocation(id = it, name = posName.orEmpty(), building = posBuilding.orEmpty()) },
@@ -81,7 +79,7 @@ fun Report.toEntity(syncStatus: SyncStatus): ReportEntity = ReportEntity(
     type = type.name,
     title = title,
     description = description,
-    categoryId = category.name,
+    categoryId = category,
     photoUri = photoUri,
     lastSeenLocation = lastSeenLocation,
     posId = pos?.id,

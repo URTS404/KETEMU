@@ -35,6 +35,7 @@ object KetemuRoutes {
     const val ADMIN_USERS = "admin/users"
     const val ADMIN_KEYS = "admin/keys"
     const val ADMIN_MASTER = "admin/master"
+    const val ADMIN_KATEGORI = "admin/kategori"
     const val ADMIN_SHIFT = "admin/shift"
     const val ADMIN_PENGATURAN = "admin/pengaturan"
     const val ADMIN_PENGUMUMAN = "admin/pengumuman"

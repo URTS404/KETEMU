@@ -8,7 +8,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.Report
-import org.umn.application_ketemu.domain.model.ReportCategory
 import org.umn.application_ketemu.domain.model.ReportMatch
 
 /**
@@ -28,7 +27,7 @@ class InMemoryMatchRepositoryTest {
         type = type,
         title = title,
         description = "",
-        category = ReportCategory.AKSESORIS,
+        category = "AKSESORIS",
         lastSeenLocation = "Kampus",
         createdAt = 1_700_000_000_000L
     )

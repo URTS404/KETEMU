@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.domain.model.Report
 import org.umn.application_ketemu.ui.components.EmptyState
+import org.umn.application_ketemu.ui.components.labelKategori
 
 /**
  * Halaman Arsip: laporan yang sudah ditutup/diarsipkan petugas.
@@ -94,7 +95,7 @@ fun AdminArsipScreen(
                     FilterChip(
                         selected = state.kategori == nama,
                         onClick = { viewModel.ubahKategori(nama) },
-                        label = { Text(nama.lowercase().replaceFirstChar { it.uppercase() }) }
+                        label = { Text(labelKategori(nama)) }
                     )
                 }
             }
@@ -147,7 +148,7 @@ private fun KartuArsip(laporan: Report, onPulihkan: () -> Unit) {
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "${laporan.lastSeenLocation} • ${laporan.category.name.lowercase()} • ${laporan.ownerName}",
+                text = "${laporan.lastSeenLocation} • ${labelKategori(laporan.category).lowercase()} • ${laporan.ownerName}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

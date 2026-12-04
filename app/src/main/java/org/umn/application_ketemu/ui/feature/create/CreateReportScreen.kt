@@ -35,7 +35,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.domain.model.GeoPoint
 import org.umn.application_ketemu.domain.model.ItemType
-import org.umn.application_ketemu.domain.model.ReportCategory
+import org.umn.application_ketemu.domain.model.KategoriBawaan
+import org.umn.application_ketemu.domain.model.KategoriBarang
 import org.umn.application_ketemu.ui.components.SubmissionFeedbackDialog
 import org.umn.application_ketemu.ui.components.SubmissionStatus
 
@@ -44,7 +45,7 @@ data class ReportDraft(
     val type: ItemType,
     val title: String,
     val description: String,
-    val category: ReportCategory,
+    val category: String,
     val location: String,
     /** Titik peta opsional; kolom teks [location] tetap wajib dan bisa diubah. */
     val coordinates: GeoPoint? = null,
@@ -71,6 +72,7 @@ fun CreateReportScreen(
 ) {
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
     val saveState by viewModel.saveState.collectAsStateWithLifecycle()
+    val kategori by viewModel.kategori.collectAsStateWithLifecycle()
     val isSaving = saveState is SaveUiState.Saving
 
     val savingTitle = stringResource(R.string.create_saving_title)
@@ -114,6 +116,7 @@ fun CreateReportScreen(
             isOnline = isOnline,
             isSubmitting = isSaving,
             initialType = initialType,
+            kategoriPilihan = kategori,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
@@ -214,13 +217,14 @@ private fun ReportForm(
     isOnline: Boolean,
     isSubmitting: Boolean,
     initialType: ItemType,
+    kategoriPilihan: List<KategoriBarang>,
     onSubmit: (ReportDraft) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var type by rememberSaveable { mutableStateOf(initialType) }
     var title by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf(ReportCategory.LAINNYA) }
+    var category by rememberSaveable { mutableStateOf(KategoriBawaan.LAINNYA) }
     var location by rememberSaveable { mutableStateOf("") }
     // Titik peta disimpan sebagai dua Double (bukan objek GeoPoint) agar tetap
     // bertahan saat rotasi layar lewat rememberSaveable.
@@ -322,7 +326,11 @@ private fun ReportForm(
             }
         )
 
-        CategorySelector(selected = category, onSelect = { category = it })
+        CategorySelector(
+            selected = category,
+            onSelect = { category = it },
+            pilihan = kategoriPilihan
+        )
 
         OutlinedTextField(
             value = location,

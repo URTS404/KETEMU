@@ -130,7 +130,8 @@ fun homeViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
                 networkMonitor = container.networkMonitor,
                 session = container.session,
                 notificationRepository = container.notificationRepository,
-                hitungVektorFoto = container.hitungVektorFoto
+                hitungVektorFoto = container.hitungVektorFoto,
+                kategoriRepository = container.kategoriRepository
             )
         }
     }
@@ -156,7 +157,8 @@ fun createReportViewModelFactory(container: AppContainer): ViewModelProvider.Fac
                 // Tanpa ini foto laporan tersimpan sebagai URI galeri perangkat
                 // sendiri (content://), sehingga perangkat lain tidak bisa melihatnya.
                 unggahFoto = container.unggahFotoLaporan,
-                hitungVektorFoto = container.hitungVektorFoto
+                hitungVektorFoto = container.hitungVektorFoto,
+                kategoriRepository = container.kategoriRepository
             )
         }
     }
@@ -203,6 +205,17 @@ fun adminDashboardViewModelFactory(container: AppContainer): ViewModelProvider.F
                 reportRepository = container.reportRepository,
                 claimRepository = container.claimRepository,
                 auditLogRepository = container.auditLogRepository,
+                session = container.session
+            )
+        }
+    }
+
+/** Panel admin: kategori barang yang dipakai formulir laporan. */
+fun adminKategoriViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            org.umn.application_ketemu.ui.feature.admin.AdminKategoriViewModel(
+                repository = container.kategoriRepository,
                 session = container.session
             )
         }

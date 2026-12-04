@@ -20,7 +20,6 @@ import org.umn.application_ketemu.domain.model.GeoPoint
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.PosLocation
 import org.umn.application_ketemu.domain.model.Report
-import org.umn.application_ketemu.domain.model.ReportCategory
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.SyncStatus
 import org.umn.application_ketemu.domain.repository.ReportRepository
@@ -163,7 +162,7 @@ class SupabaseReportRepository(
                 type = report.type.name,
                 title = report.title,
                 description = report.description,
-                categoryId = report.category.name,
+                categoryId = report.category,
                 photoUrl = report.photoUri,
                 lastSeenLocation = report.lastSeenLocation,
                 latitude = report.coordinates?.latitude,
@@ -200,9 +199,7 @@ private data class ReportInsert(
 /** Memetakan baris PostgREST ke model domain; baris rusak dilewati (null). */
 internal fun ReportRow.toDomain(): Report? {
     val parsedCreatedAt = createdAt.toEpochMillisOrNull() ?: return null
-    val category = categoryId
-        ?.let { runCatching { ReportCategory.valueOf(it) }.getOrNull() }
-        ?: ReportCategory.LAINNYA
+    val category = categoryId ?: "LAINNYA"
 
     // Koordinat hanya dipakai bila lengkap dan berada di rentang bumi; baris
     // dengan data GPS setengah jadi diperlakukan seperti laporan tanpa titik.

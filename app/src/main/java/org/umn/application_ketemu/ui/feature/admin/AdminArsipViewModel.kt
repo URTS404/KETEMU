@@ -25,7 +25,7 @@ data class ArsipUiState(
     /** Daftar setelah disaring kategori & kata kunci. */
     val tampil: List<Report>
         get() = daftar.filter { laporan ->
-            val cocokKategori = kategori == null || laporan.category.name == kategori
+            val cocokKategori = kategori == null || laporan.category == kategori
             val cocokKata = kataKunci.isBlank() ||
                 laporan.title.contains(kataKunci, ignoreCase = true) ||
                 laporan.lastSeenLocation.contains(kataKunci, ignoreCase = true)
@@ -59,7 +59,7 @@ class AdminArsipViewModel(
 
     val kategoriTersedia: StateFlow<List<String>> =
         reportRepository.observeArchivedReports()
-            .map { daftar -> daftar.map { it.category.name }.distinct().sorted() }
+            .map { daftar -> daftar.map { it.category }.distinct().sorted() }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun ubahKategori(kategori: String?) {

@@ -45,7 +45,7 @@ import org.umn.application_ketemu.domain.model.Report
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.SyncStatus
 import org.umn.application_ketemu.ui.components.SyncStatusChip
-import org.umn.application_ketemu.ui.components.label
+import org.umn.application_ketemu.ui.components.labelKategori
 import org.umn.application_ketemu.ui.components.reportStatusColor
 import org.umn.application_ketemu.ui.components.reportStatusLabel
 import org.umn.application_ketemu.ui.theme.BrandOrange
@@ -107,7 +107,7 @@ fun BerandaReportCard(
                             }
                         ) {
                             Text(
-                                text = report.category.label(),
+                                text = labelKategori(report.category),
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 10.sp,

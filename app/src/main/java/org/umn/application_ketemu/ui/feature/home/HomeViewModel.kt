@@ -16,15 +16,18 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.umn.application_ketemu.core.common.UiState
 import org.umn.application_ketemu.core.network.NetworkMonitor
+import org.umn.application_ketemu.data.repository.KategoriLokal
+import org.umn.application_ketemu.data.repository.KategoriStore
 import org.umn.application_ketemu.data.session.SessionStore
 import org.umn.application_ketemu.domain.model.HasilCariFoto
 import org.umn.application_ketemu.domain.model.ItemType
+import org.umn.application_ketemu.domain.model.KategoriBarang
 import org.umn.application_ketemu.domain.model.Report
-import org.umn.application_ketemu.domain.model.ReportCategory
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.SyncStatus
 import org.umn.application_ketemu.domain.model.UserProfile
 import org.umn.application_ketemu.domain.model.visibleTo
+import org.umn.application_ketemu.domain.repository.KategoriRepository
 import org.umn.application_ketemu.domain.repository.NotificationRepository
 import org.umn.application_ketemu.domain.repository.ReportRepository
 
@@ -52,13 +55,24 @@ class HomeViewModel(
      * ViewModel tidak memegang Context dan tetap bisa diuji tanpa model TFLite.
      * `null` berarti fitur cari-dengan-foto tidak tersedia di perangkat ini.
      */
-    private val hitungVektorFoto: (suspend (String) -> FloatArray?)? = null
+    private val hitungVektorFoto: (suspend (String) -> FloatArray?)? = null,
+    /** Sumber daftar kategori (admin); kosong = kategori bawaan. */
+    private val kategoriRepository: KategoriRepository = KategoriLokal(),
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
     private val typeFilter = MutableStateFlow<ItemType?>(null)
     /** Seluruh isian filter Beranda dalam satu objek (lihat [FilterBeranda]). */
     private val filter = MutableStateFlow(FilterBeranda())
+
+    /** Kategori untuk chip filter; dimuat sekali per layar dari server. */
+    val kategoriTersedia: StateFlow<List<KategoriBarang>> = KategoriStore.daftar
+
+    init {
+        viewModelScope.launch {
+            KategoriStore.simpan(kategoriRepository.daftar())
+        }
+    }
 
     /** Sumber status online — menggerakkan banner offline di seluruh aplikasi. */
     val isOnline: StateFlow<Boolean> = networkMonitor.isOnline

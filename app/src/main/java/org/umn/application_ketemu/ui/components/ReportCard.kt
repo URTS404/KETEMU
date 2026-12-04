@@ -75,7 +75,7 @@ fun ReportCard(
                         }
                     )
                     Text(
-                        text = "· ${report.category.label()}",
+                        text = "· ${labelKategori(report.category)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

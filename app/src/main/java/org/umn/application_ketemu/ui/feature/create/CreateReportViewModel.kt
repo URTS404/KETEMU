@@ -13,15 +13,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.umn.application_ketemu.core.network.NetworkMonitor
+import org.umn.application_ketemu.data.repository.KategoriLokal
+import org.umn.application_ketemu.data.repository.KategoriStore
 import org.umn.application_ketemu.data.session.SessionStore
 import org.umn.application_ketemu.domain.model.AppNotification
 import org.umn.application_ketemu.domain.model.AppNotificationType
 import org.umn.application_ketemu.domain.model.GeoPoint
 import org.umn.application_ketemu.domain.model.ItemType
+import org.umn.application_ketemu.domain.model.KategoriBarang
 import org.umn.application_ketemu.domain.model.Report
-import org.umn.application_ketemu.domain.model.ReportCategory
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.SyncStatus
+import org.umn.application_ketemu.domain.repository.KategoriRepository
 import org.umn.application_ketemu.domain.repository.NotificationRepository
 import org.umn.application_ketemu.domain.repository.ReportRepository
 import java.util.UUID
@@ -55,7 +58,7 @@ private data class PendingReport(
     val type: ItemType,
     val title: String,
     val description: String,
-    val category: ReportCategory,
+    val category: String,
     val location: String,
     val coordinates: GeoPoint?,
     val photoUri: String?
@@ -83,7 +86,18 @@ class CreateReportViewModel(
     private val hitungVektorFoto: (suspend (String) -> FloatArray?)? = null,
     /** Mengunggah foto laporan ke Storage; null = tanpa unggahan. */
     private val unggahFoto: (suspend (String) -> String?)? = null,
+    /** Sumber daftar kategori (dikelola admin); kosong = pakai kategori bawaan. */
+    private val kategoriRepository: KategoriRepository = KategoriLokal(),
 ) : ViewModel() {
+
+    /** Kategori yang ditampilkan di formulir; ikut berubah bila admin menambah. */
+    val kategori: StateFlow<List<KategoriBarang>> = KategoriStore.daftar
+
+    init {
+        viewModelScope.launch {
+            KategoriStore.simpan(kategoriRepository.daftar())
+        }
+    }
 
     private val _saveState = MutableStateFlow<SaveUiState>(SaveUiState.Idle)
     val saveState: StateFlow<SaveUiState> = _saveState.asStateFlow()
@@ -98,7 +112,7 @@ class CreateReportViewModel(
         type: ItemType,
         title: String,
         description: String,
-        category: ReportCategory,
+        category: String,
         location: String,
         coordinates: GeoPoint?,
         photoUri: String?

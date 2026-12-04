@@ -1,7 +1,6 @@
 package org.umn.application_ketemu.ui.feature.home
 
 import org.umn.application_ketemu.domain.model.ItemType
-import org.umn.application_ketemu.domain.model.ReportCategory
 import org.umn.application_ketemu.domain.model.ReportStatus
 
 /**
@@ -33,7 +32,7 @@ enum class Urutan {
  */
 data class FilterBeranda(
     val type: ItemType? = null,
-    val kategori: Set<ReportCategory> = emptySet(),
+    val kategori: Set<String> = emptySet(),
     val status: ReportStatus? = null,
     val waktu: RentangWaktu = RentangWaktu.SEMUA,
     val pos: String? = null,
