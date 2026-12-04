@@ -78,6 +78,7 @@ import org.umn.application_ketemu.ui.di.serahTerimaViewModelFactory
 import org.umn.application_ketemu.ui.di.satpamShiftViewModelFactory
 import org.umn.application_ketemu.ui.di.adminArsipViewModelFactory
 import org.umn.application_ketemu.ui.di.adminModerationViewModelFactory
+import org.umn.application_ketemu.ui.di.adminPengembalianViewModelFactory
 import org.umn.application_ketemu.ui.di.staffKeyViewModelFactory
 import org.umn.application_ketemu.ui.di.adminUsersViewModelFactory
 import org.umn.application_ketemu.ui.di.conversationViewModelFactory
@@ -464,6 +465,7 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         onOpenPengumuman = { navController.navigate(KetemuRoutes.ADMIN_PENGUMUMAN) },
                         onOpenSerahTerima = { navController.navigate(KetemuRoutes.ADMIN_SERAH_TERIMA) },
                         onOpenArsip = { navController.navigate(KetemuRoutes.ADMIN_ARSIP) },
+                        onOpenPengembalian = { navController.navigate(KetemuRoutes.ADMIN_PENGEMBALIAN) },
                         onExitPanel = { navController.popBackStack(KetemuRoutes.ADMIN, inclusive = true) }
                     )
                 }
@@ -480,6 +482,25 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                     org.umn.application_ketemu.ui.feature.admin.AdminArsipScreen(
                         viewModel = viewModel,
                         onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = KetemuRoutes.ADMIN_PENGEMBALIAN,
+                    enterTransition = { pushEnter },
+                    exitTransition = { pushExit },
+                    popEnterTransition = { pushPopEnter },
+                    popExitTransition = { pushPopExit }
+                ) {
+                    val viewModel:
+                        org.umn.application_ketemu.ui.feature.admin.AdminPengembalianViewModel =
+                        viewModel(factory = adminPengembalianViewModelFactory(container))
+                    org.umn.application_ketemu.ui.feature.admin.AdminPengembalianScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() },
+                        onOpenReport = { reportId ->
+                            navController.navigate(KetemuRoutes.reportDetail(reportId))
+                        }
                     )
                 }
 

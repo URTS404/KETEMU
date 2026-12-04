@@ -10,4 +10,8 @@
     <files-path
         name="ketemu_internal"
         path="photos/" />
+    <!-- Berkas ekspor (CSV statistik) dibagikan lewat lembar berbagi Android. -->
+    <cache-path
+        name="ketemu_exports"
+        path="exports/" />
 </paths>

@@ -57,6 +57,7 @@ fun AdminDashboardScreen(
     onOpenPengumuman: () -> Unit = {},
     onOpenSerahTerima: () -> Unit = {},
     onOpenArsip: () -> Unit = {},
+    onOpenPengembalian: () -> Unit = {},
     onExitPanel: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -192,9 +193,9 @@ fun AdminDashboardScreen(
                             judul = "Tingkat pengembalian",
                             nilai = "${state.returnRate}%",
                             ikonRes = R.drawable.ic_admin_history,
-                            petunjuk = "Arsip →",
+                            petunjuk = "Detail →",
                             warnaIkon = Color(0xFF059669),
-                            onClick = onOpenModeration
+                            onClick = onOpenPengembalian
                         ),
                         KpiPanel(
                             judul = "Diarsipkan",
@@ -252,6 +253,16 @@ fun AdminDashboardScreen(
             }
             Spacer(modifier = Modifier.height(10.dp))
             AdminReveal(index = 7) {
+                AdminMenuRow(
+                    title = "Statistik pengembalian",
+                    subtitle = "Tren, corong proses, dan rasio barang kembali",
+                    iconRes = R.drawable.ic_admin_history,
+                    tone = tones.blue,
+                    onClick = onOpenPengembalian
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            AdminReveal(index = 8) {
                 AdminMenuRow(
                     title = stringResource(R.string.admin_menu_audit),
                     subtitle = stringResource(R.string.admin_menu_audit_desc),
@@ -354,6 +365,14 @@ fun AdminDashboardScreen(
                     keterangan = "Laporan yang sudah ditutup petugas",
                     ikonRes = R.drawable.ic_admin_archive,
                     onClick = onOpenArsip
+                )
+            )
+            add(
+                MenuPanel(
+                    judul = "Statistik pengembalian",
+                    keterangan = "Tren 6 bulan, corong proses, dan rasio kembali",
+                    ikonRes = R.drawable.ic_admin_history,
+                    onClick = onOpenPengembalian
                 )
             )
             add(

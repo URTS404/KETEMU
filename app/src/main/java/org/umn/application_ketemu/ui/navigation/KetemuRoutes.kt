@@ -39,6 +39,7 @@ object KetemuRoutes {
     const val ADMIN_PENGATURAN = "admin/pengaturan"
     const val ADMIN_PENGUMUMAN = "admin/pengumuman"
     const val ADMIN_SERAH_TERIMA = "admin/serah-terima"
+    const val ADMIN_PENGEMBALIAN = "admin/pengembalian"
 
     // Layar penebusan kunci staf untuk pengguna biasa.
     const val STAFF_KEY = "staff_key"

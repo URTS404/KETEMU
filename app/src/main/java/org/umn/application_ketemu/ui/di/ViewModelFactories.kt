@@ -208,6 +208,19 @@ fun adminDashboardViewModelFactory(container: AppContainer): ViewModelProvider.F
         }
     }
 
+/** Panel admin: statistik tingkat pengembalian. */
+fun adminPengembalianViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            org.umn.application_ketemu.ui.feature.admin.AdminPengembalianViewModel(
+                reportRepository = container.reportRepository,
+                claimRepository = container.claimRepository,
+                userRepository = container.userRepository,
+                session = container.session
+            )
+        }
+    }
+
 /** Panel admin: antrean moderasi laporan. */
 fun adminArsipViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
