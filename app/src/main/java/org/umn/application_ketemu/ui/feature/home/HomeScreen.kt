@@ -90,12 +90,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.core.common.UiState
 import org.umn.application_ketemu.domain.model.ItemType
+import org.umn.application_ketemu.domain.model.Pengumuman
 import org.umn.application_ketemu.domain.model.KategoriBarang
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.ui.components.EmptyState
@@ -135,6 +137,7 @@ fun HomeScreen(
     onReportClick: (String) -> Unit,
     onCreateReportClick: (ItemType) -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenPengumuman: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -157,6 +160,7 @@ fun HomeScreen(
     val galatCariFoto by viewModel.galatCariFoto.collectAsStateWithLifecycle()
     val posTersedia by viewModel.posTersedia.collectAsStateWithLifecycle()
     val kategoriTersedia by viewModel.kategoriTersedia.collectAsStateWithLifecycle()
+    val pengumuman by viewModel.pengumuman.collectAsStateWithLifecycle()
     var tampilkanHasilFoto by rememberSaveable { mutableStateOf(false) }
 
     // Pengambil foto dari galeri untuk fitur cari-dengan-foto. Pemilih foto
@@ -219,6 +223,18 @@ fun HomeScreen(
                         onLaporHilang = { onCreateReportClick(ItemType.LOST) },
                         onLaporTemuan = { onCreateReportClick(ItemType.FOUND) }
                     )
+                }
+
+                // Pengumuman admin: hanya muncul bila ada yang sudah tayang dan
+                // cocok dengan peran/fakultas pengguna.
+                pengumuman.firstOrNull()?.let { terbaru ->
+                    item(key = "pengumuman") {
+                        AnnouncementBanner(
+                            pengumuman = terbaru,
+                            jumlahLain = pengumuman.size,
+                            onLihatSemua = onOpenPengumuman
+                        )
+                    }
                 }
 
                 item(key = "tabs") {
@@ -1190,11 +1206,24 @@ private fun todayLabel(): String =
         DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))
     )
 
-/** Kotak pengumuman (dummy) — mis. jam layanan pos barang temuan. */
+/**
+ * Kartu pengumuman di Beranda.
+ *
+ * Isinya berasal dari tabel `announcements` (bukan teks tetap seperti versi
+ * purwarupa) dan hanya yang sudah tayang + cocok sasaran. Ketuk kartu membuka
+ * daftar seluruh pengumuman agar pesan panjang tetap terbaca.
+ */
 @Composable
-private fun AnnouncementCard(modifier: Modifier = Modifier) {
+private fun AnnouncementBanner(
+    pengumuman: Pengumuman,
+    jumlahLain: Int,
+    onLihatSemua: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onLihatSemua),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.tertiaryContainer
@@ -1219,15 +1248,25 @@ private fun AnnouncementCard(modifier: Modifier = Modifier) {
                     color = MaterialTheme.colorScheme.onTertiaryContainer
                 )
                 Text(
-                    text = stringResource(R.string.home_announcement_title),
+                    text = pengumuman.judul,
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onTertiaryContainer
                 )
                 Text(
-                    text = stringResource(R.string.home_announcement_body),
+                    text = pengumuman.pesan,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
                 )
+                if (jumlahLain > 1) {
+                    Text(
+                        text = "Lihat semua pengumuman ($jumlahLain) →",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                }
             }
         }
     }

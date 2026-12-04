@@ -15,6 +15,7 @@ object KetemuRoutes {
     const val PROFILE = "profile"
     const val MESSAGE = "message"
     const val NOTIFICATIONS = "notifications"
+    const val PENGUMUMAN = "pengumuman"
 
     /**
      * Formulir laporan. Jenis laporan dibawa sebagai argumen supaya tombol

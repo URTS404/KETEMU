@@ -17,6 +17,8 @@ data class PengumumanUiState(
     val pesan: String = "",
     val target: TargetPengumuman = TargetPengumuman.SEMUA,
     val targetNilai: String = "",
+    /** Jadwal tayang (epoch millis); default = sekarang (langsung tayang). */
+    val jadwal: Long = System.currentTimeMillis(),
     val daftar: List<Pengumuman> = emptyList(),
     val bolehKirim: Boolean = false,
     val sibuk: Boolean = false,
@@ -56,6 +58,9 @@ class PengumumanViewModel(
     fun ubahPesan(nilai: String) = _uiState.update { it.copy(pesan = nilai, galat = null) }
     fun ubahTargetNilai(nilai: String) = _uiState.update { it.copy(targetNilai = nilai, galat = null) }
 
+    /** Admin memilih tanggal/jam tayang; mengubahnya tidak mengosongkan formulir. */
+    fun ubahJadwal(millis: Long) = _uiState.update { it.copy(jadwal = millis, galat = null) }
+
     fun pilihTarget(target: TargetPengumuman) = _uiState.update {
         it.copy(
             target = target,
@@ -87,7 +92,8 @@ class PengumumanViewModel(
                     judul = state.judul,
                     pesan = state.pesan,
                     target = state.target,
-                    targetNilai = state.targetNilai.ifBlank { null }
+                    targetNilai = state.targetNilai.ifBlank { null },
+                    publishAt = state.jadwal
                 )
             )
             if (hasil.isSuccess) {
@@ -97,7 +103,8 @@ class PengumumanViewModel(
                         info = "Pengumuman terkirim.",
                         judul = "",
                         pesan = "",
-                        targetNilai = ""
+                        targetNilai = "",
+                        jadwal = System.currentTimeMillis()
                     )
                 }
                 muat()

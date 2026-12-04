@@ -131,7 +131,8 @@ fun homeViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
                 session = container.session,
                 notificationRepository = container.notificationRepository,
                 hitungVektorFoto = container.hitungVektorFoto,
-                kategoriRepository = container.kategoriRepository
+                kategoriRepository = container.kategoriRepository,
+                pengumumanRepository = container.pengumumanRepository
             )
         }
     }
@@ -205,6 +206,17 @@ fun adminDashboardViewModelFactory(container: AppContainer): ViewModelProvider.F
                 reportRepository = container.reportRepository,
                 claimRepository = container.claimRepository,
                 auditLogRepository = container.auditLogRepository,
+                session = container.session
+            )
+        }
+    }
+
+/** Halaman daftar pengumuman untuk pengguna biasa. */
+fun pengumumanUserViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            org.umn.application_ketemu.ui.feature.pengumuman.PengumumanUserViewModel(
+                repository = container.pengumumanRepository,
                 session = container.session
             )
         }
