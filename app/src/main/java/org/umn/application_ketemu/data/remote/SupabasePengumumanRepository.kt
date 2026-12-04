@@ -21,7 +21,9 @@ internal data class PengumumanDto(
     @SerialName("target_type") val targetType: String = "SEMUA",
     @SerialName("target_nilai") val targetNilai: String? = null,
     @SerialName("dibuat_oleh") val dibuatOleh: String? = null,
-    @SerialName("created_at") val createdAt: String? = null
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("publish_at") val publishAt: String? = null,
+    val aktif: Boolean? = null
 )
 
 /** Payload INSERT: kolom yang boleh diisi klien. */
@@ -30,7 +32,8 @@ internal data class PengumumanSisip(
     val judul: String,
     val pesan: String,
     @SerialName("target_type") val targetType: String,
-    @SerialName("target_nilai") val targetNilai: String?
+    @SerialName("target_nilai") val targetNilai: String?,
+    @SerialName("publish_at") val publishAt: String
 )
 
 /**
@@ -58,7 +61,10 @@ class SupabasePengumumanRepository(
                 judul = pengumuman.judul.trim(),
                 pesan = pengumuman.pesan.trim(),
                 targetType = pengumuman.target.name,
-                targetNilai = pengumuman.targetNilai?.trim()?.ifBlank { null }
+                targetNilai = pengumuman.targetNilai?.trim()?.ifBlank { null },
+                publishAt = java.time.Instant.ofEpochMilli(
+                    pengumuman.publishAt.takeIf { it > 0 } ?: System.currentTimeMillis()
+                ).toString()
             )
         )
     }.map { }.onFailure {
@@ -73,6 +79,15 @@ class SupabasePengumumanRepository(
             .getOrDefault(TargetPengumuman.SEMUA),
         targetNilai = targetNilai,
         dibuatOleh = dibuatOleh,
-        dibuatPada = 0L
+        dibuatPada = createdAt.toEpochMillisAtauNol(),
+        publishAt = publishAt.toEpochMillisAtauNol(),
+        aktif = aktif ?: true
     )
+
+    private fun String?.toEpochMillisAtauNol(): Long =
+        this?.let {
+            runCatching {
+                java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli()
+            }.getOrNull()
+        } ?: 0L
 }

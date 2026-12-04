@@ -22,6 +22,8 @@ import org.umn.application_ketemu.data.session.SessionStore
 import org.umn.application_ketemu.domain.model.HasilCariFoto
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.KategoriBarang
+import org.umn.application_ketemu.domain.model.Pengumuman
+import org.umn.application_ketemu.domain.model.pengumumanTayang
 import org.umn.application_ketemu.domain.model.Report
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.SyncStatus
@@ -29,6 +31,8 @@ import org.umn.application_ketemu.domain.model.UserProfile
 import org.umn.application_ketemu.domain.model.visibleTo
 import org.umn.application_ketemu.domain.repository.KategoriRepository
 import org.umn.application_ketemu.domain.repository.NotificationRepository
+import org.umn.application_ketemu.domain.repository.PengumumanMemori
+import org.umn.application_ketemu.domain.repository.PengumumanRepository
 import org.umn.application_ketemu.domain.repository.ReportRepository
 
 /** Angka ringkas yang ditampilkan pada kartu sapaan di Beranda. */
@@ -58,6 +62,8 @@ class HomeViewModel(
     private val hitungVektorFoto: (suspend (String) -> FloatArray?)? = null,
     /** Sumber daftar kategori (admin); kosong = kategori bawaan. */
     private val kategoriRepository: KategoriRepository = KategoriLokal(),
+    /** Pengumuman kampus; kosong saat mode lokal tanpa data. */
+    private val pengumumanRepository: PengumumanRepository = PengumumanMemori(),
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
@@ -79,6 +85,22 @@ class HomeViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     val currentUser: StateFlow<UserProfile> = session.currentUser
+
+    /**
+     * Pengumuman yang sudah tayang dan cocok untuk pengguna ini.
+     *
+     * RLS server sudah menyembunyikan yang belum waktunya; filter [pengumumanTayang]
+     * tetap dijalankan di klien untuk sasaran PERAN/FAKULTAS (RLS tidak bisa
+     * membaca role/fakultas pembaca) dan untuk mode lokal.
+     */
+    val pengumuman: StateFlow<List<Pengumuman>> =
+        combine(
+            flow { emit(pengumumanRepository.daftar()) },
+            currentUser
+        ) { daftar, user ->
+            pengumumanTayang(daftar, user.role.name, user.fakultas)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
 
     /** Laporan yang boleh dilihat pengguna ini di Beranda. */
     private fun Report.terlihatOleh(userId: String): Boolean =

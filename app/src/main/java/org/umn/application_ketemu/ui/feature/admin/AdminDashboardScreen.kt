@@ -296,6 +296,17 @@ fun AdminDashboardScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
+                AdminReveal(index = 12) {
+                    AdminMenuRow(
+                        title = "Pengumuman",
+                        subtitle = "Kabar singkat untuk pengguna, bisa dijadwalkan",
+                        iconRes = R.drawable.ic_admin_document,
+                        tone = tones.amber,
+                        onClick = onOpenPengumuman
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
                 AdminReveal(index = 11) {
                     AdminMenuRow(
                         title = "Kategori barang",

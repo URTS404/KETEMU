@@ -74,6 +74,7 @@ import org.umn.application_ketemu.ui.di.adminKategoriViewModelFactory
 import org.umn.application_ketemu.ui.di.adminKeysViewModelFactory
 import org.umn.application_ketemu.ui.di.adminMasterViewModelFactory
 import org.umn.application_ketemu.ui.di.pengaturanViewModelFactory
+import org.umn.application_ketemu.ui.di.pengumumanUserViewModelFactory
 import org.umn.application_ketemu.ui.di.pengumumanViewModelFactory
 import org.umn.application_ketemu.ui.di.serahTerimaViewModelFactory
 import org.umn.application_ketemu.ui.di.satpamShiftViewModelFactory
@@ -266,7 +267,26 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         },
                         onOpenNotifications = {
                             navController.navigate(KetemuRoutes.NOTIFICATIONS)
+                        },
+                        onOpenPengumuman = {
+                            navController.navigate(KetemuRoutes.PENGUMUMAN)
                         }
+                    )
+                }
+
+                composable(
+                    route = KetemuRoutes.PENGUMUMAN,
+                    enterTransition = { pushEnter },
+                    exitTransition = { pushExit },
+                    popEnterTransition = { pushPopEnter },
+                    popExitTransition = { pushPopExit }
+                ) {
+                    val viewModel:
+                        org.umn.application_ketemu.ui.feature.pengumuman.PengumumanUserViewModel =
+                        viewModel(factory = pengumumanUserViewModelFactory(container))
+                    org.umn.application_ketemu.ui.feature.pengumuman.PengumumanUserScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() }
                     )
                 }
 
