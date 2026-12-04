@@ -6,10 +6,10 @@ supaya pekerjaan tidak bergantung pada ingatan percakapan.
 
 ## Kondisi terakhir yang terverifikasi
 
-- Commit terakhir: `16e3c96` (lonceng seragam; tugas 1 selesai).
-- `./gradlew testDebugUnitTest` → **163 test lulus** (30 kelas, 0 gagal);
+- Commit terakhir: `467e133` (detail laporan berarsip/tautan lama; tugas 2 selesai).
+- `./gradlew testDebugUnitTest` → **165 test lulus** (30 kelas, 0 gagal);
   `assembleDebug` sukses.
-- Emulator `emulator-5554` memakai APK build `16e3c96`.
+- Emulator `emulator-5554` memakai APK build `467e133`.
 - Supabase: `reports` berisi 2 baris (uji), `profiles` 4, `claims` 0.
 - Akun uji: `ester.lumba@umn.ac.id` (ADMIN), `indra.rizky@student.umn.ac.id`,
   `joko.anwar@student.umn.ac.id`, satpam kode `tvq7n4rq5z` — sandi `Ketemu#2026`.
@@ -42,7 +42,11 @@ emulator: bbox lonceng 126×126 px identik di tiga tab (x 1161–1286), badge "1
 tampil sama saat notifikasi di-set belum dibaca, dan ketuk lonceng dari Pesan
 tetap membuka layar Notifikasi.
 
-### 2. Detail notifikasi & aktivitas kosong (#2, #7)
+**Susulan (`71d5584`)**: lonceng Beranda ternyata 4dp lebih turun daripada dua
+tab lain (header hero lebih pendek dari TopAppBar). Digeser `offset(y = -4.dp)`;
+bbox ketiga tab kini identik juga secara vertikal (x 1161–1286, y 192–317 px).
+
+### 2. Detail notifikasi & aktivitas kosong (#2, #7) — SELESAI
 
 **Gejala**: menekan item notifikasi/aktivitas membuka layar detail tanpa isi.
 **Dugaan**: ID laporan tidak diteruskan (`reportId` null) atau layar detail
@@ -51,6 +55,19 @@ memakai `getReport(id)` yang mengembalikan null lalu menampilkan state kosong.
 `MyReportsScreen` → detail; pastikan `reportId` ikut; bila laporan tidak ada,
 tampilkan pesan "Laporan sudah dihapus" alih-alih halaman kosong.
 **Verifikasi**: ketuk satu notifikasi lama, harus tampil judul/lokasi/status.
+
+**Hasil (467e133)**: akar masalahnya bukan `reportId` (ID selalu diteruskan),
+melainkan `ReportDetailViewModel` hanya membaca `observeReports()` yang
+menyaring laporan **berarsip**. `observeMyReports()` (Aktivitas) tidak
+menyaringnya, jadi baris berarsip membuka detail kosong; notifikasi lama yang
+menunjuk laporan terhapus/berarsip juga kosong. Perbaikan: uiState menggabungkan
+`observeReports()` + `observeArchivedReports()`, lalu `getReport()` (yang punya
+`tarikSatu` ke server) hanya bila tak ada di cache. Keadaan kosong kini
+"Laporan tidak ditemukan" + tombol Kembali; detail berarsip diberi catatan
+"diarsipkan petugas". Teruji di emulator dengan laporan uji (dibuat via REST
+sebagai Indra, diarsipkan sebagai Ester, lalu dihapus lagi): laporan berarsip
+tetap terbuka lengkap dari Aktivitas, notifikasi "kursi" menampilkan pesan
+tidak ditemukan, tombol Kembali berfungsi.
 
 ### 3. Notifikasi laporan belum disetujui bocor ke semua pengguna (#1)
 
@@ -95,7 +112,7 @@ filter `publish_at <= now()` pada query, layar pembaca pengumuman di Beranda
 
 ## Cara memulai sesi baru
 
-1. `git log --oneline -5` — pastikan di `cbb69b8` atau setelahnya.
+1. `git log --oneline -5` — pastikan di `467e133` atau setelahnya.
 2. Buka `docs/rencana-perbaikan-lanjutan.md` ini.
-3. Mulai dari tugas nomor 1; jangan lompat ke tugas bermigrasi DB sebelum
-   tugas 1–3 selesai dan teruji di emulator.
+3. Tugas 1–2 selesai. Lanjut tugas 3 (trigger notifikasi moderasi); jangan
+   lompat ke tugas bermigrasi DB sebelum tugas 3 selesai dan teruji di emulator.
