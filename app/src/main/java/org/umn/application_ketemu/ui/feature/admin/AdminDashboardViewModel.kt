@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import org.umn.application_ketemu.data.session.SessionStore
 import org.umn.application_ketemu.domain.model.AuditLogEntry
+import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.Report
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.UserRole
@@ -115,7 +116,8 @@ internal fun hitungRingkasan(
 ): AdminDashboardUiState {
     val ambang = AdminDashboardUiState.STALE_HARI * 24L * 60L * 60L * 1000L
     val semua = laporanAktif + laporanArsip
-    val selesai = semua.count { it.status == ReportStatus.SELESAI_DIKLAIM }
+    val hilang = semua.filter { it.type == ItemType.LOST }
+    val hilangTuntas = hilang.count { it.status == ReportStatus.SELESAI_DIKLAIM }
 
     return AdminDashboardUiState(
         pendingModeration = jumlahAntrean,
@@ -127,7 +129,9 @@ internal fun hitungRingkasan(
         staleCount = semua.count {
             it.status == ReportStatus.DISERAHKAN_KE_POS && sekarang - it.updatedAt > ambang
         },
-        returnRate = if (semua.isEmpty()) 0 else (selesai * 100) / semua.size,
+        // Sama dengan definisi di halaman statistik: tingkat pemulihan dihitung
+        // dari sisi pemilik (laporan hilang yang tuntas), bukan seluruh laporan.
+        returnRate = if (hilang.isEmpty()) 0 else (hilangTuntas * 100) / hilang.size,
         statusCounts = semua.groupingBy { it.status }.eachCount(),
         recentAudit = audit.take(3)
     )

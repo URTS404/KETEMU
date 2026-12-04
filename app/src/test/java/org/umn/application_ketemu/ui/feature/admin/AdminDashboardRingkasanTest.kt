@@ -13,12 +13,13 @@ private val SEKARANG = 1_800_000_000_000L
 private fun laporan(
     id: String,
     status: ReportStatus,
-    umurHari: Long
+    umurHari: Long,
+    type: ItemType = ItemType.FOUND
 ) = Report(
     id = id,
     ownerId = "u-$id",
     ownerName = "Penguji",
-    type = ItemType.FOUND,
+    type = type,
     title = "Barang $id",
     description = "-",
     category = ReportCategory.LAINNYA,
@@ -60,13 +61,13 @@ class AdminDashboardRingkasanTest {
     }
 
     @Test
-    fun tingkatPengembalianMemakaiLaporanSelesai() {
+    fun tingkatPengembalianMemakaiLaporanHilangYangTuntas() {
         val hasil = hitungRingkasan(
             laporanAktif = listOf(
-                laporan("1", ReportStatus.SELESAI_DIKLAIM, 1),
-                laporan("2", ReportStatus.SIAP_DIAMBIL, 1),
-                laporan("3", ReportStatus.DILAPORKAN, 1),
-                laporan("4", ReportStatus.DISERAHKAN_KE_POS, 1)
+                laporan("1", ReportStatus.SELESAI_DIKLAIM, 1, ItemType.LOST),
+                laporan("2", ReportStatus.SIAP_DIAMBIL, 1, ItemType.LOST),
+                laporan("3", ReportStatus.DILAPORKAN, 1, ItemType.LOST),
+                laporan("4", ReportStatus.DISERAHKAN_KE_POS, 1, ItemType.LOST)
             ),
             laporanArsip = emptyList(),
             jumlahAntrean = 0,
@@ -75,8 +76,18 @@ class AdminDashboardRingkasanTest {
             sekarang = SEKARANG
         )
 
-        // 1 dari 4 laporan sudah selesai diklaim.
+        // 1 dari 4 laporan hilang sudah tuntas (barang kembali ke pemilik).
         assertEquals(25, hasil.returnRate)
+        // Laporan temuan tidak ikut penyebut: tingkat ini khusus sisi pemilik.
+        val hanyaTemuan = hitungRingkasan(
+            laporanAktif = listOf(laporan("5", ReportStatus.SELESAI_DIKLAIM, 1)),
+            laporanArsip = emptyList(),
+            jumlahAntrean = 0,
+            jumlahKlaim = 0,
+            audit = emptyList(),
+            sekarang = SEKARANG
+        )
+        assertEquals(0, hanyaTemuan.returnRate)
     }
 
     @Test
