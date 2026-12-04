@@ -6,10 +6,10 @@ supaya pekerjaan tidak bergantung pada ingatan percakapan.
 
 ## Kondisi terakhir yang terverifikasi
 
-- Commit terakhir: pengumuman (f7380a6) + dokumen ini.
-- `./gradlew testDebugUnitTest` → **182 test lulus** (34 kelas, 0 gagal);
+- Commit terakhir: pop-up pengumuman (6ad1e37) + dokumen ini.
+- `./gradlew testDebugUnitTest` → **183 test lulus** (34 kelas, 0 gagal);
   `assembleDebug` sukses.
-- Emulator `emulator-5554` memakai APK build `f7380a6`, login Ester (ADMIN).
+- Emulator `emulator-5554` memakai APK build `6ad1e37`, login Ester (ADMIN).
 - `db/0039_kategori_barang.sql` **sudah dijalankan user** (kolom urutan/aktif
   ada; user menambah kategori "Alat Tulis" saat menguji).
 - **Migrasi `db/0040_pengumuman_jadwal.sql` belum dijalankan user.** Tanpa itu
@@ -219,6 +219,17 @@ dasbor, jadi pengumuman tersimpan tetapi tidak pernah dibaca.
 - Teruji di emulator pada data nyata: kartu "testing1" tampil di Beranda
   (mahasiswa dan admin), halaman daftar terbuka, layar admin menampilkan
   pemilih jadwal dan riwayat bertanggal benar (bukan 1970).
+
+**Susulan pop-up (6ad1e37, permintaan user)**: pengumuman baru muncul sebagai
+**pop-up sekali** saat aplikasi dibuka, di tengah layar, dengan tombol
+"Mengerti". Dapat dimatikan di **Akun → Pengaturan → Pop-up pengumuman**
+(sakelar terpisah dari notifikasi luar aplikasi; banner Beranda tetap tampil).
+- `core/pref/PengaturanPengumuman.kt`: sakelar per perangkat + id yang sudah
+  pernah tampil **per akun** (SharedPreferences, maks 200 id) sehingga akun lain
+  di HP yang sama tetap melihat pengumumannya sendiri.
+- Teruji di emulator: muncul sekali lalu tidak lagi setelah dibuka ulang;
+  pengumuman baru memicu pop-up baru; dengan sakelar mati pengumuman baru tetap
+  masuk banner tetapi tidak memunculkan pop-up. Total **183 test lulus**.
 
 ### 7. Tombol "Sudah ketemu" harus diverifikasi petugas (#9)
 
