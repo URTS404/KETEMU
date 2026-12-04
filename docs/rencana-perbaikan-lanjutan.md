@@ -6,13 +6,10 @@ supaya pekerjaan tidak bergantung pada ingatan percakapan.
 
 ## Kondisi terakhir yang terverifikasi
 
-- Commit terakhir: dokumen ini (tugas 1–3 selesai; kode terakhir `c84d644`).
-  Migrasi `db/0038_notifikasi_moderasi.sql` **sudah dijalankan** user di Supabase
-  dan teruji end-to-end (lihat tugas 3).
-- `./gradlew testDebugUnitTest` → **165 test lulus** (30 kelas, 0 gagal);
+- Commit terakhir: setelah halaman Statistik pengembalian (`a9c4faf`).
+- `./gradlew testDebugUnitTest` → **173 test lulus** (31 kelas, 0 gagal);
   `assembleDebug` sukses.
-- Emulator `emulator-5554` memakai APK `c84d644` (`dist/KETEMU-c84d644.apk`),
-  login Indra, cache dibersihkan (`pm clear`) sehingga data uji tidak tersisa.
+- Emulator `emulator-5554` memakai APK build `a9c4faf`, login Ester (ADMIN).
 - Supabase setelah uji: `reports` 2 baris (keduanya arsip milik Ester),
   `profiles` 5, `claims` 0, `notifications` 4 (semua milik Ester), `matches` 0.
 - Akun uji: `ester.lumba@umn.ac.id` (ADMIN), `indra.rizky@student.umn.ac.id`,
@@ -113,7 +110,7 @@ di Supabase. Isinya:
 Data uji dihapus setelahnya (laporan lewat pemilik via REST, cache app dibersihkan
 `pm clear`); DB kembali 2 laporan arsip + 4 notifikasi milik Ester.
 
-### 4. Halaman Pengembalian (statistik) (#5)
+### 4. Halaman Pengembalian (statistik) (#5) — SELESAI
 
 **Gejala**: KPI "Tingkat pengembalian" membuka Moderasi; tidak ada halaman.
 **Isi yang diminta user**: total barang hilang, fakultas yang paling sering
@@ -125,6 +122,35 @@ pengembalian.
 **Langkah**: `AdminPengembalianViewModel` menghitung agregat dari
 `observeReports()` + peta profil; layar berisi kartu angka + daftar peringkat.
 **Verifikasi**: dengan data uji 2 laporan, angka harus cocok manual.
+
+**Hasil (a9c4faf)**: paket v1 yang disetujui user dibangun tanpa perubahan
+database:
+- `ui/feature/admin/AdminPengembalianViewModel.kt` — agregat dari laporan
+  aktif+arsip, seluruh klaim, dan profil; fungsi murni `hitungStatistik(...)`
+  dapat diuji tanpa coroutine.
+- Definisi metrik: **tingkat pemulihan** = laporan hilang `SELESAI_DIKLAIM` ÷
+  seluruh laporan hilang; **tingkat penyaluran** = temuan `SELESAI_DIKLAIM` ÷
+  temuan terverifikasi; **median** (bukan rata-rata) waktu kembali dari
+  `claims.handed_over_at` − `reports.created_at`.
+- Layar: filter 30 hari/90 hari/Semua, ekspor CSV via FileProvider
+  (`cache/exports/statistik-ketemu.csv`), 6 kartu angka, baris keadaan saat ini
+  (di pos / menunggu verifikasi / >7 hari / klaim menunggu), tren batang 6 bulan,
+  corong 4 tahap temuan, peringkat fakultas/kategori/lokasi Top 5, dan daftar
+  "Perlu tindak lanjut" yang bisa diketuk ke detail laporan.
+- Fakultas diambil dari `profiles.fakultas` lewat `ownerId` (opsi a). Laporan
+  dari akun tanpa fakultas dilaporkan terpisah di bawah peringkat agar angka
+  tidak menyesatkan pembaca.
+- Dasbor memakai definisi tingkat pengembalian yang sama; kartu KPI kini
+  membuka halaman ini (dulu Moderasi). Menu dasbor + lembar menu juga ditambah.
+- Uji: 8 test baru (pemulihan/penyaluran, median genap, median kosong, corong,
+  filter periode, tindak lanjut tanpa dobel, fakultas, CSV) → total 173 lulus.
+- Teruji di emulator sebagai ADMIN: KPI membuka halaman, chip periode berganti,
+  CSV benar dan lembar berbagi terbuka.
+
+**Tidak ada migrasi DB pada tugas ini.** Ide lanjutan yang butuh data baru
+(dicatat agar tidak hilang): `reports.resolved_at` untuk laporan hilang yang
+tuntas tanpa klaim, lokasi terstruktur (gedung) agar statistik lokasi akurat,
+`claims.reject_reason`, dan fakultas wajib saat daftar.
 
 ### 5. Kategori barang bisa diedit admin (#8)
 
@@ -145,7 +171,7 @@ filter `publish_at <= now()` pada query, layar pembaca pengumuman di Beranda
 
 ## Cara memulai sesi baru
 
-1. `git log --oneline -5` — pastikan di `c84d644` atau setelahnya.
+1. `git log --oneline -5` — pastikan di `a9c4faf` atau setelahnya.
 2. Buka `docs/rencana-perbaikan-lanjutan.md` ini.
-3. Tugas 1–3 selesai dan teruji. Lanjut tugas 4 (halaman Pengembalian /
-   statistik tingkat pengembalian).
+3. Tugas 1–4 selesai. Lanjut tugas 5 (kategori barang bisa diedit admin) —
+   **butuh persetujuan user** karena menyentuh model, Room, dan Supabase.
