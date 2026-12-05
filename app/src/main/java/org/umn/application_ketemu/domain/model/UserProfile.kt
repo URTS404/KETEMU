@@ -46,3 +46,12 @@ data class UserProfile(
             emailDomain.endsWith(".$domain", ignoreCase = true)
     }
 }
+
+/**
+ * Akun lama (dibuat sebelum fakultas diwajibkan) wajib melengkapi fakultas
+ * sebelum memakai aplikasi. Staf/satpam/admin tidak diminta — identitas mereka
+ * memakai unit kerja/pos, bukan fakultas.
+ */
+fun butuhLengkapiFakultas(user: UserProfile): Boolean =
+    (user.role == UserRole.USER || user.role == UserRole.DOSEN) &&
+        user.fakultas.isNullOrBlank()

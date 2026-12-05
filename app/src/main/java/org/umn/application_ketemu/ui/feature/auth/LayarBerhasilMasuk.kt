@@ -129,7 +129,7 @@ fun LayarBerhasilMasuk(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "KARTU SIVITAS KETEMU",
+                        text = "KARTU ANGGOTA KETEMU",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Black,
                         letterSpacing = 1.sp,
