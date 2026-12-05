@@ -70,6 +70,13 @@ class SupabaseUserRepository(
         return reloadAndFind(userId)
     }
 
+    override suspend fun updatePhone(userId: String, phone: String): UserProfile? {
+        client.postgrest
+            .from(TABLE)
+            .update({ set("phone", phone.trim().ifBlank { null }) }) { filter { eq("id", userId) } }
+        return reloadAndFind(userId)
+    }
+
     override suspend fun setBanned(userId: String, banned: Boolean): UserProfile? {
         client.postgrest
             .from(TABLE)

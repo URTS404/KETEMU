@@ -49,6 +49,15 @@ class FallbackAuthRepository(
         }
     }
 
+    override suspend fun ubahKataSandi(sandiLama: String, sandiBaru: String): AuthResult {
+        val hasil = primary.ubahKataSandi(sandiLama, sandiBaru)
+        return if (hasil is AuthResult.Failure && hasil.reason == AuthErrorReason.NETWORK) {
+            fallback.ubahKataSandi(sandiLama, sandiBaru)
+        } else {
+            hasil
+        }
+    }
+
     override suspend fun signOut() {
         primary.signOut()
         fallback.signOut()

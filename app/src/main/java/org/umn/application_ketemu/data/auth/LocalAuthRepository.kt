@@ -53,6 +53,9 @@ class LocalAuthRepository(
 
     private val accounts = MutableStateFlow(initialAccounts)
 
+    /** Email akun yang terakhir berhasil masuk; dipakai ubah kata sandi lokal. */
+    private var lastEmail: String? = null
+
     override suspend fun signIn(email: String, password: String): AuthResult {
         val normalized = email.trim().lowercase()
         val account = accounts.value.firstOrNull { it.profile.email.lowercase() == normalized }
@@ -61,6 +64,7 @@ class LocalAuthRepository(
         if (account.password != password) {
             return AuthResult.Failure(AuthErrorReason.INVALID_CREDENTIALS)
         }
+        lastEmail = normalized
         return AuthResult.Success(account.profile)
     }
 
@@ -133,6 +137,20 @@ class LocalAuthRepository(
      * menampilkan konfirmasi bahwa permintaan sudah diproses.
      */
     override suspend fun sendPasswordReset(email: String): AuthResult = AuthResult.Success(null)
+
+    override suspend fun ubahKataSandi(sandiLama: String, sandiBaru: String): AuthResult {
+        val email = lastEmail ?: return AuthResult.Failure(AuthErrorReason.INVALID_CREDENTIALS)
+        val daftar = accounts.value
+        val index = daftar.indexOfFirst { it.profile.email.equals(email, true) }
+        if (index < 0) return AuthResult.Failure(AuthErrorReason.INVALID_CREDENTIALS)
+        if (daftar[index].password != sandiLama) {
+            return AuthResult.Failure(AuthErrorReason.INVALID_CREDENTIALS)
+        }
+        accounts.value = daftar.toMutableList().also {
+            it[index] = it[index].copy(password = sandiBaru)
+        }
+        return AuthResult.Success(null)
+    }
 
     override suspend fun signOut() = Unit
 
