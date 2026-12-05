@@ -6,13 +6,13 @@ supaya pekerjaan tidak bergantung pada ingatan percakapan.
 
 ## Kondisi terakhir yang terverifikasi
 
-- Commit terakhir: alasan penolakan klaim (285e6cc) + dokumen ini.
-- `./gradlew testDebugUnitTest` → **199 test lulus** (38 kelas, 0 gagal);
+- Commit terakhir: fakultas wajib (7f9b1a2) + dokumen ini.
+- `./gradlew testDebugUnitTest` → **201 test lulus** (39 kelas, 0 gagal);
   `assembleDebug` sukses.
 - Dua emulator (RAM 2 GB masing-masing): `emulator-5554` = Indra (mahasiswa),
-  `emulator-5556` = Ester (admin), keduanya APK build `285e6cc`.
-- Migrasi yang SUDAH dijalankan: 0040, 0041, 0042 (dijalankan ulang setelah
-  perbaikan trigger), 0043.
+  `emulator-5556` = Ester (admin), keduanya APK build `7f9b1a2`.
+- Migrasi yang SUDAH dijalankan: 0040, 0041, 0042 (ulang setelah fix trigger),
+  0043. **0044 belum** (diminta ke user).
 - `db/0039_kategori_barang.sql` **sudah dijalankan user** (kolom urutan/aktif
   ada; user menambah kategori "Alat Tulis" saat menguji).
 - **Migrasi `db/0040_pengumuman_jadwal.sql` belum dijalankan user.** Tanpa itu
@@ -351,16 +351,28 @@ detail klaim sisi user menampilkan alasan apa adanya.
   menampilkan "Ditolak — Data pemilik tidak cocok" + jawaban klaimnya.
   Data uji (laporan + klaim) dihapus lewat pemilik laporan.
 
-### 10. Fakultas wajib saat daftar (#12)
+### 10. Fakultas wajib saat daftar (#12) — SELESAI (kode), migrasi belum dijalankan
 
 **Keputusan user**: ternyata belum wajib; setuju diimplementasikan.
-**Rencana**: `profiles.fakultas` diisi wajib di formulir pendaftaran (validasi
-klien + `check`/trigger server), backfill akun lama atau tandai "belum diisi"
-lalu minta saat login berikutnya; statistik fakultas jadi lengkap.
+
+**Hasil** (`7f9b1a2`, migrasi `db/0044_fakultas_wajib.sql`):
+- Formulir Daftar sudah memblokir tombol Daftar tanpa fakultas (mahasiswa/dosen)
+  dan menampilkan error; terverifikasi di emulator.
+- DB: constraint `profiles_fakultas_wajib` untuk USER/DOSEN, dipasang NOT VALID
+  supaya akun lama tidak memblokir migrasi — baris baru/update tetap diperiksa.
+- Akun lama tanpa fakultas diminta lewat **dialog wajib "Lengkapi data akun"**
+  saat login (dropdown fakultas, tidak bisa dilewati, ada opsi keluar akun),
+  disimpan lewat RLS profil sendiri (`UserRepository.updateFakultas`).
+- Teks "KARTU SIVITAS KETEMU" diganti "KARTU ANGGOTA KETEMU".
+- Uji 2 aturan → total **201 test lulus**.
+- Terbukti di emulator: fakultas Indra dikosongkan → dialog muncul → pilih
+  Fakultas Teknik & Informatika → DB terisi lagi.
+- **`db/0044` belum dijalankan user**; setelah dijalankan, pendaftaran baru
+  tanpa fakultas akan ditolak server.
 
 ## Cara memulai sesi baru
 
 1. `git log --oneline -5` — pastikan di `5266770` atau setelahnya.
 2. Buka `docs/rencana-perbaikan-lanjutan.md` ini.
-3. Tugas 1–9 selesai dan teruji. Berikutnya **tugas 10**: fakultas wajib saat
-   daftar akun.
+3. Semua tugas 1–10 selesai di kode. Sisa: user menjalankan `db/0044`, lalu
+   aplikasi dibagikan ke teman untuk uji lapangan.
