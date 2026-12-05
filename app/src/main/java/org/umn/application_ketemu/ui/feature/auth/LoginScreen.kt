@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -201,6 +202,24 @@ fun LoginScreen(
                         modifier = Modifier.align(Alignment.End)
                     ) {
                         Text("Lupa kata sandi?", style = MaterialTheme.typography.labelMedium)
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = uiState.ingatSaya,
+                            onCheckedChange = viewModel::onIngatSayaChange
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Ingat saya", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "Email & kata sandi diisi otomatis setelah keluar. Disimpan terenkripsi di perangkat ini.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 } else {
                     OutlinedTextField(
