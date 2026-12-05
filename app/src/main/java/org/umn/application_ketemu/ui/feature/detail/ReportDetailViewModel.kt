@@ -19,7 +19,10 @@ import org.umn.application_ketemu.domain.model.Claim
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.Report
 import org.umn.application_ketemu.domain.model.ReportStatus
+import org.umn.application_ketemu.domain.model.ResolusiKetemu
+import org.umn.application_ketemu.domain.model.bolehAjukanResolusi
 import org.umn.application_ketemu.domain.repository.ClaimRepository
+import org.umn.application_ketemu.domain.repository.ResolusiRepository
 import org.umn.application_ketemu.domain.repository.MatchRepository
 import org.umn.application_ketemu.domain.repository.ReportRepository
 
@@ -45,6 +48,7 @@ class ReportDetailViewModel(
     private val reportRepository: ReportRepository,
     matchRepository: MatchRepository,
     private val claimRepository: ClaimRepository,
+    private val resolusiRepository: ResolusiRepository,
     private val session: SessionStore,
     private val reportId: String
 ) : ViewModel() {
@@ -152,6 +156,28 @@ class ReportDetailViewModel(
         !report.isArchived && report.ownerId != user.id
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    /**
+     * Pengajuan "barang sudah ketemu" terakhir untuk laporan ini milik pengguna
+     * aktif. Menunggu = tombol diganti kartu status; ditolak = alasan tampil
+     * dan pemilik boleh mengajukan lagi setelah melengkapi bukti di chat.
+     */
+    val resolusiSaya: StateFlow<ResolusiKetemu?> = combine(
+        resolusiRepository.observeMine(),
+        session.currentUser
+    ) { daftar, user ->
+        daftar.firstOrNull { it.reportId == reportId && it.requestedBy == user.id }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Tombol "Barang sudah ketemu" hanya untuk pemilik laporan HILANG yang terbuka. */
+    val bisaAjukanResolusi: StateFlow<Boolean> = combine(
+        uiState,
+        resolusiSaya,
+        session.currentUser
+    ) { state, resolusi, user ->
+        val report = (state as? UiState.Success)?.data ?: return@combine false
+        bolehAjukanResolusi(report, user.id, resolusi?.takeIf { it.menunggu })
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     private val _message = MutableStateFlow<String?>(null)
     /** Pesan sekali tampil untuk snackbar (berhasil/gagal mengirim klaim). */
     val message: StateFlow<String?> = _message.asStateFlow()
@@ -222,6 +248,35 @@ class ReportDetailViewModel(
             } else {
                 ClaimUiText.SUBMIT_FAILED
             }
+        }
+    }
+
+    /**
+     * Mengajukan "barang sudah ketemu".
+     *
+     * Catatan pemilik dikirim apa adanya sebagai konteks untuk petugas; status
+     * laporan TIDAK diubah di sini — database menunggu keputusan petugas
+     * (db/0041), yang juga meminta bukti lewat chat bila perlu.
+     */
+    fun ajukanResolusi(note: String) = viewModelScope.launch {
+        val actor = session.currentUser.value
+        val report = (uiState.value as? UiState.Success)?.data
+        if (report == null) {
+            _message.value = "Laporan tidak ditemukan."
+            return@launch
+        }
+        if (!bolehAjukanResolusi(report, actor.id, resolusiSaya.value?.takeIf { it.menunggu })) {
+            _message.value = "Pengajuan tidak bisa dikirim sekarang."
+            return@launch
+        }
+        try {
+            resolusiRepository.ajukan(report.id, note)
+            _message.value = "Pengajuan terkirim. Petugas akan memverifikasi bukti lewat chat."
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            android.util.Log.e("ReportDetail", "ajukan resolusi gagal: ${e.message}", e)
+            _message.value = "Pengajuan gagal dikirim. Coba lagi sebentar."
         }
     }
 

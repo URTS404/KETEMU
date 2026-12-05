@@ -24,6 +24,7 @@ import org.umn.application_ketemu.data.auth.LocalAuthRepository
 import org.umn.application_ketemu.data.auth.SupabaseAuthRepository
 import org.umn.application_ketemu.data.remote.SupabaseAuditLogRepository
 import org.umn.application_ketemu.data.remote.SupabaseClaimRepository
+import org.umn.application_ketemu.data.remote.SupabaseResolusiRepository
 import org.umn.application_ketemu.data.remote.SupabaseMatchRepository
 import org.umn.application_ketemu.data.remote.SupabaseNotificationRepository
 import org.umn.application_ketemu.data.remote.SupabaseMasterOpsiRepository
@@ -53,6 +54,8 @@ import org.umn.application_ketemu.domain.repository.MatchRepository
 import org.umn.application_ketemu.domain.repository.NotificationRepository
 import org.umn.application_ketemu.domain.repository.MasterOpsiRepository
 import org.umn.application_ketemu.domain.repository.ReportRepository
+import org.umn.application_ketemu.domain.repository.ResolusiRepository
+import org.umn.application_ketemu.domain.repository.ResolusiMemori
 import org.umn.application_ketemu.domain.repository.ChatRepository
 import org.umn.application_ketemu.domain.repository.StaffKeyRepository
 import org.umn.application_ketemu.domain.repository.UserRepository
@@ -205,6 +208,13 @@ class AppContainer(context: Context) {
         SupabaseClaimRepository(SupabaseProvider.client)
     } else {
         InMemoryClaimRepository()
+    }
+
+    /** Pengajuan "barang sudah ketemu" + antrean verifikasi petugas (db/0041). */
+    val resolusiRepository: ResolusiRepository = if (SupabaseProvider.isConfigured) {
+        SupabaseResolusiRepository(SupabaseProvider.client)
+    } else {
+        ResolusiMemori()
     }
 
     /** Log aktivitas moderator (append-only). */
