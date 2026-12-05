@@ -42,6 +42,7 @@ Berkas SQL siap dijalankan manual di **Supabase SQL Editor**. Urutannya penting.
 | `0039_kategori_barang.sql` | Kategori barang dapat ditambah/diubah admin (`categories.urutan`, `.aktif`, nama unik); tidak mengubah baris laporan |
 | `0040_pengumuman_jadwal.sql` | `announcements.publish_at` + policy baca hanya yang sudah tayang (admin tetap lihat jadwal mendatang) |
 | `0041_resolusi_ketemu.sql` | Pengajuan "barang sudah ketemu" + trigger ACC petugas, `reports.resolved_at`, penjaga status hanya petugas |
+| `0042_lokasi_kampus.sql` | Master `locations` + `location_suggestions` (usulan pengguna, ACC admin), seed dari lokasi teks lama |
 
 ## 1. Buat project
 
@@ -83,6 +84,7 @@ Di **SQL Editor**, buka berkas lalu copy-paste isinya, tekan **Run**, urut:
 20. `db/0039_kategori_barang.sql` - kategori barang dikelola admin (jalankan setelah 0038)
 21. `db/0040_pengumuman_jadwal.sql` - jadwal tayang pengumuman (jalankan setelah 0039)
 22. `db/0041_resolusi_ketemu.sql` - verifikasi "barang sudah ketemu" oleh petugas (jalankan setelah 0040)
+23. `db/0042_lokasi_kampus.sql` - dropdown lokasi + usulan lokasi oleh pengguna (jalankan setelah 0041)
 
 Berkas `0004`–`0009` serta `0021` dan `0025` hanya berisi data contoh dan
 pemeriksaan; jalankan bila perlu.

@@ -41,6 +41,9 @@ object KetemuRoutes {
     const val ADMIN_PENGATURAN = "admin/pengaturan"
     const val ADMIN_PENGUMUMAN = "admin/pengumuman"
 
+    /** Master lokasi + usulan pengguna (db/0042). */
+    const val ADMIN_LOKASI = "admin/lokasi"
+
     /** Antrean verifikasi "barang sudah ketemu" (db/0041). */
     const val ADMIN_RESOLUSI = "admin/resolusi"
     const val ADMIN_SERAH_TERIMA = "admin/serah-terima"

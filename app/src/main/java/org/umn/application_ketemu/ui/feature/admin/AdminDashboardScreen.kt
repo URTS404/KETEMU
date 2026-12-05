@@ -57,6 +57,7 @@ fun AdminDashboardScreen(
     onOpenPengaturan: () -> Unit = {},
     onOpenPengumuman: () -> Unit = {},
     onOpenResolusi: () -> Unit = {},
+    onOpenLokasi: () -> Unit = {},
     onOpenSerahTerima: () -> Unit = {},
     onOpenArsip: () -> Unit = {},
     onOpenPengembalian: () -> Unit = {},
@@ -297,6 +298,18 @@ fun AdminDashboardScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
+                AdminReveal(index = 11) {
+                    AdminMenuRow(
+                        title = "Lokasi barang",
+                        subtitle = "Dropdown lokasi laporan + usulan pengguna",
+                        iconRes = R.drawable.ic_map_pin,
+                        tone = tones.blue,
+                        onClick = onOpenLokasi
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
                 AdminReveal(index = 12) {
                     AdminMenuRow(
                         title = "Verifikasi sudah ketemu",
