@@ -65,6 +65,8 @@ data class LoginUiState(
     val error: LoginError? = null,
     /** Alasan blokir dari admin; ditampilkan di layar khusus akun diblokir. */
     val blokirPesan: String? = null,
+    /** Centang "Ingat saya": isi email & sandi otomatis setelah logout. */
+    val ingatSaya: Boolean = false,
     val isSubmitting: Boolean = false,
     /** Terisi bila masuk berhasil; layar menampilkan halaman Berhasil Masuk. */
     val sukses: UserProfile? = null
@@ -109,10 +111,19 @@ class LoginViewModel(
             )
         } else {
             LocalAuthRepository.TRIAL_ACCOUNTS
-        }
+        },
+    /** Penyimpan "Ingat saya" terenkripsi Android Keystore. */
+    private val kredensial: org.umn.application_ketemu.core.pref.KredensialTersimpan? = null
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(LoginUiState())
+    private val ingatan = kredensial?.muat()
+    private val _uiState = MutableStateFlow(
+        LoginUiState(
+            email = ingatan?.email.orEmpty(),
+            password = ingatan?.password.orEmpty(),
+            ingatSaya = ingatan != null
+        )
+    )
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     fun onModeChange(mode: ModeMasuk) =
@@ -133,6 +144,11 @@ class LoginViewModel(
 
     fun onTogglePasswordVisibility() {
         _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
+    }
+
+    fun onIngatSayaChange(nilai: Boolean) {
+        _uiState.update { it.copy(ingatSaya = nilai) }
+        if (!nilai) kredensial?.hapus()
     }
 
     /**
@@ -184,6 +200,7 @@ class LoginViewModel(
                 is AuthResult.Success -> {
                     val user = result.user
                     if (user != null) {
+                        simpanIngatan(state, user)
                         _uiState.update { it.copy(isSubmitting = false, sukses = user) }
                     } else {
                         _uiState.update {
@@ -211,6 +228,21 @@ class LoginViewModel(
     /** Kembali dari layar akun diblokir ke formulir masuk. */
     fun tutupBlokir() {
         _uiState.update { it.copy(error = null, blokirPesan = null, password = "") }
+    }
+
+    private fun simpanIngatan(state: LoginUiState, user: UserProfile) {
+        val store = kredensial ?: return
+        if (state.ingatSaya) {
+            store.simpan(
+                org.umn.application_ketemu.core.pref.KredensialDiingat(
+                    email = user.email,
+                    password = state.password,
+                    nama = user.fullName
+                )
+            )
+        } else {
+            store.hapus()
+        }
     }
 
     private fun AuthErrorReason.toLoginError(): LoginError = when (this) {

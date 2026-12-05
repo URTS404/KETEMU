@@ -79,6 +79,13 @@ class AppContainer(context: Context) {
     val pengaturanPengumuman =
         org.umn.application_ketemu.core.pref.PengaturanPengumuman(context)
 
+    /** Pencatat idle untuk auto-logout setelah aplikasi ditinggal. */
+    val idleSesi = org.umn.application_ketemu.core.sesi.IdleSesi(context)
+
+    /** Penyimpan "Ingat saya" (email + sandi terenkripsi Keystore). */
+    val kredensialTersimpan =
+        org.umn.application_ketemu.core.pref.KredensialTersimpan(context)
+
     /**
      * Penghitung sidik rupa foto untuk fitur "Lens" (db/0032).
      *
@@ -339,17 +346,33 @@ class AppContainer(context: Context) {
             runCatching {
                 val profil = (authRepository as? SupabaseAuthRepository)?.restoreSession()
                 if (profil != null) {
-                    session.signIn(profil)
-                    android.util.Log.i("Auth", "sesi dipulihkan: " + profil.email)
-                    // Antrean hanya bisa dikirim setelah sesi tersedia; tanpa ini
-                    // pesan/gambar tertunda menunggu sampai jaringan berubah.
-                    runCatching { chatRepository.flushPending() }
-                    android.util.Log.i("Chat", "antrean dikirim setelah sesi dipulihkan")
+                    // Aplikasi ditinggal lebih lama dari batas admin: jangan
+                    // pulihkan sesi, langsung minta masuk lagi.
+                    if (idleSesi.kedaluwarsa()) {
+                        android.util.Log.i("Auth", "sesi kedaluwarsa karena idle")
+                        runCatching { authRepository.signOut() }
+                        idleSesi.lupakan()
+                    } else {
+                        session.signIn(profil)
+                        android.util.Log.i("Auth", "sesi dipulihkan: " + profil.email)
+                        // Antrean hanya bisa dikirim setelah sesi tersedia; tanpa ini
+                        // pesan/gambar tertunda menunggu sampai jaringan berubah.
+                        runCatching { chatRepository.flushPending() }
+                        android.util.Log.i("Chat", "antrean dikirim setelah sesi dipulihkan")
+                    }
                 }
             }.onFailure {
                 android.util.Log.w("Auth", "pemulihan sesi gagal: " + it.message)
             }
             session.markRestored()
+        }
+
+        // Cache batas idle dari app_settings supaya pemeriksaan berikutnya
+        // tidak bergantung jaringan.
+        appScope.launch {
+            runCatching { pengaturanRepository.muat() }.getOrNull()?.let { pengaturan ->
+                idleSesi.simpanBatas(pengaturan.idleLogoutMenit)
+            }
         }
 
         appScope.launch {
