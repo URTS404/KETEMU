@@ -71,6 +71,14 @@ class PengaturanViewModel(
         it.copy(isi = it.isi.copy(teksSnk = nilai), pesan = null, berhasil = false)
     }
 
+    fun ubahIdle(nilai: String) = _uiState.update {
+        it.copy(
+            isi = it.isi.copy(idleLogoutMenit = nilai.toIntOrNull() ?: it.isi.idleLogoutMenit),
+            pesan = null,
+            berhasil = false
+        )
+    }
+
     fun simpan() {
         val isi = _uiState.value.isi
         val galat = when {
@@ -80,6 +88,8 @@ class PengaturanViewModel(
                 "Batas pengambilan harus ${Pengaturan.SLA_MIN}–${Pengaturan.SLA_MAKS} hari."
             isi.mengendapHari !in Pengaturan.MENGENDAP_MIN..Pengaturan.MENGENDAP_MAKS ->
                 "Ambang mengendap harus ${Pengaturan.MENGENDAP_MIN}–${Pengaturan.MENGENDAP_MAKS} hari."
+            isi.idleLogoutMenit !in Pengaturan.IDLE_MIN..Pengaturan.IDLE_MAKS ->
+                "Auto-logout harus ${Pengaturan.IDLE_MIN}–${Pengaturan.IDLE_MAKS} menit."
             isi.teksSnk.isBlank() -> "Teks Syarat & Ketentuan tidak boleh kosong."
             else -> null
         }

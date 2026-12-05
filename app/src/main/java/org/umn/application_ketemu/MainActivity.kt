@@ -8,6 +8,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import org.umn.application_ketemu.core.notification.AndroidSystemNotifier
 import org.umn.application_ketemu.data.AppContainer
 import org.umn.application_ketemu.ui.LocalAppContainer
@@ -46,6 +48,21 @@ class MainActivity : ComponentActivity() {
                     KetemuAppGate()
                 }
             }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Waktu aplikasi ditinggal dipakai auto-logout saat dibuka lagi.
+        container.idleSesi.catatKeluar()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (container.session.isLoggedIn.value && container.idleSesi.kedaluwarsa()) {
+            container.idleSesi.lupakan()
+            container.session.signOut()
+            lifecycleScope.launch { runCatching { container.authRepository.signOut() } }
         }
     }
 

@@ -35,7 +35,9 @@ class SupabasePengaturanRepository(
             slaHari = baris[Pengaturan.KEY_SLA]?.toIntOrNull() ?: Pengaturan.BAWAAN.slaHari,
             mengendapHari = baris[Pengaturan.KEY_MENGENDAP]?.toIntOrNull()
                 ?: Pengaturan.BAWAAN.mengendapHari,
-            teksSnk = baris[Pengaturan.KEY_SNK] ?: Pengaturan.BAWAAN.teksSnk
+            teksSnk = baris[Pengaturan.KEY_SNK] ?: Pengaturan.BAWAAN.teksSnk,
+            idleLogoutMenit = baris[Pengaturan.KEY_IDLE_LOGOUT]?.toIntOrNull()
+                ?: Pengaturan.BAWAAN.idleLogoutMenit
         )
     }.onFailure {
         android.util.Log.w(TAG, "gagal memuat pengaturan: ${it.message}")
@@ -47,7 +49,8 @@ class SupabasePengaturanRepository(
             PengaturanDto(Pengaturan.KEY_JAM_TUTUP, pengaturan.jamTutup),
             PengaturanDto(Pengaturan.KEY_SLA, pengaturan.slaHari.toString()),
             PengaturanDto(Pengaturan.KEY_MENGENDAP, pengaturan.mengendapHari.toString()),
-            PengaturanDto(Pengaturan.KEY_SNK, pengaturan.teksSnk)
+            PengaturanDto(Pengaturan.KEY_SNK, pengaturan.teksSnk),
+            PengaturanDto(Pengaturan.KEY_IDLE_LOGOUT, pengaturan.idleLogoutMenit.toString())
         )
         // Upsert: satu baris per key, aman diulang.
         client.postgrest.from(TABLE).upsert(baris)
