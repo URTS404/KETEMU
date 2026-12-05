@@ -119,6 +119,14 @@ class PengumumanTayangTest {
                 targetNilai = "Teknik Informatika"
             ).labelSasaran()
         )
+        // Nilai dropdown sudah mengandung kata "Fakultas" -> tidak digandakan.
+        assertEquals(
+            "Fakultas Teknik & Informatika",
+            pengumuman("c2").copy(
+                target = TargetPengumuman.FAKULTAS,
+                targetNilai = "Fakultas Teknik & Informatika"
+            ).labelSasaran()
+        )
         // Kode peran yang belum dikenal tetap tampil apa adanya, bukan kosong.
         assertEquals(
             "MITRA",
@@ -147,5 +155,22 @@ class PengumumanTayangTest {
         assertEquals(java.time.LocalDate.of(2026, 12, 6), akhir.toLocalDate())
         assertEquals(0, akhir.hour)
         assertEquals(0, akhir.minute)
+    }
+
+    @Test
+    fun pilihanSasaranMemakaiDaftarResmi() {
+        // Peran: nilai yang disimpan harus sama dengan kode UserRole, labelnya
+        // ramah dibaca. Tidak ada isian bebas yang bisa salah ketik.
+        val peran = pilihanSasaran(TargetPengumuman.PERAN)
+        assertEquals(UserRole.entries.size, peran.size)
+        assertEquals(UserRole.entries.map { it.name }, peran.map { it.first })
+        assertTrue(peran.all { it.second.isNotBlank() })
+
+        // Fakultas: persis daftar resmi yang dipakai saat pendaftaran.
+        val fakultas = pilihanSasaran(TargetPengumuman.FAKULTAS)
+        assertEquals(PilihanProfil.FAKULTAS, fakultas.map { it.first })
+        assertTrue(fakultas.all { it.second == it.first })
+
+        assertTrue(pilihanSasaran(TargetPengumuman.SEMUA).isEmpty())
     }
 }
