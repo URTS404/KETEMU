@@ -56,6 +56,7 @@ fun AdminDashboardScreen(
     onOpenShift: () -> Unit = {},
     onOpenPengaturan: () -> Unit = {},
     onOpenPengumuman: () -> Unit = {},
+    onOpenResolusi: () -> Unit = {},
     onOpenSerahTerima: () -> Unit = {},
     onOpenArsip: () -> Unit = {},
     onOpenPengembalian: () -> Unit = {},
@@ -297,6 +298,18 @@ fun AdminDashboardScreen(
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 AdminReveal(index = 12) {
+                    AdminMenuRow(
+                        title = "Verifikasi sudah ketemu",
+                        subtitle = "Pengajuan selesai dari pemilik, menunggu ACC petugas",
+                        iconRes = R.drawable.ic_admin_check_circle,
+                        tone = tones.mint,
+                        onClick = onOpenResolusi
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                AdminReveal(index = 13) {
                     AdminMenuRow(
                         title = "Pengumuman",
                         subtitle = "Kabar singkat untuk pengguna, bisa dijadwalkan",

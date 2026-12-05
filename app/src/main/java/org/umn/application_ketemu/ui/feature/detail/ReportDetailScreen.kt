@@ -72,6 +72,9 @@ import org.umn.application_ketemu.domain.model.Claim
 import org.umn.application_ketemu.domain.model.ClaimStatus
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.Report
+import org.umn.application_ketemu.domain.model.ResolusiKetemu
+import org.umn.application_ketemu.domain.model.StatusResolusi
+import org.umn.application_ketemu.domain.model.ringkasanResolusi
 import org.umn.application_ketemu.ui.components.EmptyState
 import org.umn.application_ketemu.ui.components.LoadingSkeletonList
 import org.umn.application_ketemu.ui.components.ReportCard
@@ -99,12 +102,19 @@ fun ReportDetailScreen(
     val terhapus by viewModel.terhapus.collectAsStateWithLifecycle()
     val sedangBatalKlaim by viewModel.sedangBatalKlaim.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val resolusiSaya by viewModel.resolusiSaya.collectAsStateWithLifecycle()
+    val bisaAjukanResolusi by viewModel.bisaAjukanResolusi.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Formulir klaim: pemilik menuliskan ciri barang, lalu petugas pos yang
     // memverifikasi. Prosedur pengambilan dijelaskan di dialog yang sama supaya
     // tidak ada kejutan saat barang diambil.
     var showClaimForm by remember { mutableStateOf(false) }
+
+    // Pengajuan "barang sudah ketemu": pemilik mengirim niat, petugas yang
+    // memutuskan (db/0041). Catatan bersifat opsional sebagai konteks awal.
+    var showResolusiDialog by remember { mutableStateOf(false) }
+    var catatanResolusi by remember { mutableStateOf("") }
 
     // Menu "Hapus laporan": hanya untuk pemilik, dan selalu lewat konfirmasi
     // karena tindakannya permanen (berbeda dengan Arsipkan milik petugas).
@@ -234,6 +244,10 @@ fun ReportDetailScreen(
                 onChatClick = onChatClick,
                 sedangBatalKlaim = sedangBatalKlaim,
                 onBatalkanKlaim = { viewModel.batalkanKlaim() },
+                tampilkanResolusi = isOwner && state.data.type == ItemType.LOST,
+                resolusi = resolusiSaya,
+                bisaAjukanResolusi = bisaAjukanResolusi,
+                onAjukanResolusi = { catatan -> viewModel.ajukanResolusi(catatan) },
                 modifier = Modifier.padding(innerPadding)
             )
         }
@@ -453,8 +467,16 @@ private fun DetailContent(
     onOpenReport: (String) -> Unit,
     sedangBatalKlaim: Boolean,
     onBatalkanKlaim: () -> Unit,
+    tampilkanResolusi: Boolean,
+    resolusi: ResolusiKetemu?,
+    bisaAjukanResolusi: Boolean,
+    onAjukanResolusi: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Dialog pengajuan disimpan di sini agar DetailContent cukup menerima data.
+    var showResolusiDialog by remember { mutableStateOf(false) }
+    var catatanResolusi by remember { mutableStateOf("") }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -542,6 +564,32 @@ private fun DetailContent(
             )
 
             StatusTimeline(report = report, modifier = Modifier.fillMaxWidth())
+
+            // Pemilik laporan HILANG: pengajuan selesai tidak sepihak. Selama
+            // menunggu, tombol diganti kartu status agar tidak dobel.
+            if (tampilkanResolusi) {
+                ResolusiSection(
+                    resolusi = resolusi,
+                    bisaAjukan = bisaAjukanResolusi,
+                    onAjukan = {
+                        catatanResolusi = ""
+                        showResolusiDialog = true
+                    }
+                )
+            }
+
+            if (showResolusiDialog) {
+                ResolusiAjukanDialog(
+                    sedangKirim = false,
+                    catatan = catatanResolusi,
+                    onCatatanChange = { catatanResolusi = it },
+                    onDismiss = { showResolusiDialog = false },
+                    onKonfirmasi = {
+                        onAjukanResolusi(catatanResolusi)
+                        showResolusiDialog = false
+                    }
+                )
+            }
 
             // Pintu masuk percakapan (db/0019): muncul untuk laporan orang lain,
             // baik laporan HILANG (chat dengan penemu) maupun TEMUAN (chat dengan
@@ -768,3 +816,122 @@ private fun FotoZoomDialog(uri: String, judul: String, onDismiss: () -> Unit) {
 /** Batas pembesaran foto: 1 = pas layar, 6 = paling dekat. */
 private const val SKALA_MIN = 1f
 private const val SKALA_MAKS = 6f
+
+/**
+ * Kartu status pengajuan "barang sudah ketemu" milik pemilik laporan HILANG.
+ *
+ * Tiga keadaan: belum mengajukan (tombol), menunggu verifikasi (petugas akan
+ * meminta bukti lewat chat), dan ditolak (alasan petugas + tombol ajukan lagi).
+ */
+@Composable
+private fun ResolusiSection(
+    resolusi: ResolusiKetemu?,
+    bisaAjukan: Boolean,
+    onAjukan: () -> Unit
+) {
+    when {
+        resolusi != null && resolusi.menunggu -> {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Menunggu verifikasi petugas",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = ringkasanResolusi(resolusi),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
+
+        resolusi != null && resolusi.status == StatusResolusi.DITOLAK -> {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.errorContainer
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Pengajuan ditolak",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    Text(
+                        text = ringkasanResolusi(resolusi),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    if (bisaAjukan) {
+                        OutlinedButton(onClick = onAjukan, modifier = Modifier.fillMaxWidth()) {
+                            Text("Ajukan lagi", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+        }
+
+        bisaAjukan -> {
+            OutlinedButton(
+                onClick = onAjukan,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Barang sudah ketemu",
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        }
+    }
+}
+
+/** Dialog konfirmasi pengajuan; menegaskan bahwa petugas yang memutuskan. */
+@Composable
+private fun ResolusiAjukanDialog(
+    sedangKirim: Boolean,
+    catatan: String,
+    onCatatanChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onKonfirmasi: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Barang sudah ketemu?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "Pengajuan ini dikirim ke petugas pos. Mereka akan meminta bukti " +
+                        "lewat chat sebelum menutup laporan — laporan tidak langsung selesai.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                OutlinedTextField(
+                    value = catatan,
+                    onValueChange = onCatatanChange,
+                    label = { Text("Catatan untuk petugas (opsional)") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onKonfirmasi, enabled = !sedangKirim) {
+                Text("Kirim pengajuan")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Batal") }
+        }
+    )
+}

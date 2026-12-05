@@ -24,6 +24,7 @@ import org.umn.application_ketemu.data.dummy.DummyData
 import org.umn.application_ketemu.data.repository.InMemoryClaimRepository
 import org.umn.application_ketemu.data.repository.InMemoryMatchRepository
 import org.umn.application_ketemu.data.repository.InMemoryReportRepository
+import org.umn.application_ketemu.domain.repository.ResolusiMemori
 import org.umn.application_ketemu.data.session.SessionStore
 import org.umn.application_ketemu.domain.model.ClaimStatus
 import org.umn.application_ketemu.domain.model.Report
@@ -65,6 +66,7 @@ class ReportDetailViewModelTest {
             reportRepository = InMemoryReportRepository(reports),
             matchRepository = InMemoryMatchRepository(matches),
             claimRepository = claimRepository,
+            resolusiRepository = ResolusiMemori(),
             session = session,
             reportId = reportId
         )

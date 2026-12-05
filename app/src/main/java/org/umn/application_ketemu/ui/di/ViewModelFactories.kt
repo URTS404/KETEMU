@@ -173,6 +173,7 @@ fun reportDetailViewModelFactory(
             reportRepository = container.reportRepository,
             matchRepository = container.matchRepository,
             claimRepository = container.claimRepository,
+            resolusiRepository = container.resolusiRepository,
             session = container.session,
             reportId = reportId
         )
@@ -223,6 +224,17 @@ fun pengumumanUserViewModelFactory(container: AppContainer): ViewModelProvider.F
     }
 
 /** Panel admin: kategori barang yang dipakai formulir laporan. */
+/** Panel admin: antrean verifikasi "barang sudah ketemu" (db/0041). */
+fun adminResolusiViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            org.umn.application_ketemu.ui.feature.admin.AdminResolusiViewModel(
+                repository = container.resolusiRepository,
+                session = container.session
+            )
+        }
+    }
+
 fun adminKategoriViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
         initializer {

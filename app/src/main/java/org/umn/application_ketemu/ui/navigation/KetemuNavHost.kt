@@ -71,6 +71,7 @@ import org.umn.application_ketemu.ui.components.NotificationPermissionEffect
 import org.umn.application_ketemu.ui.di.adminAuditViewModelFactory
 import org.umn.application_ketemu.ui.di.adminClaimsViewModelFactory
 import org.umn.application_ketemu.ui.di.adminDashboardViewModelFactory
+import org.umn.application_ketemu.ui.di.adminResolusiViewModelFactory
 import org.umn.application_ketemu.ui.di.adminKategoriViewModelFactory
 import org.umn.application_ketemu.ui.di.adminKeysViewModelFactory
 import org.umn.application_ketemu.ui.di.adminMasterViewModelFactory
@@ -497,6 +498,7 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         onOpenShift = { navController.navigate(KetemuRoutes.ADMIN_SHIFT) },
                         onOpenPengaturan = { navController.navigate(KetemuRoutes.ADMIN_PENGATURAN) },
                         onOpenPengumuman = { navController.navigate(KetemuRoutes.ADMIN_PENGUMUMAN) },
+                        onOpenResolusi = { navController.navigate(KetemuRoutes.ADMIN_RESOLUSI) },
                         onOpenSerahTerima = { navController.navigate(KetemuRoutes.ADMIN_SERAH_TERIMA) },
                         onOpenArsip = { navController.navigate(KetemuRoutes.ADMIN_ARSIP) },
                         onOpenPengembalian = { navController.navigate(KetemuRoutes.ADMIN_PENGEMBALIAN) },
@@ -651,6 +653,21 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                     val viewModel: org.umn.application_ketemu.ui.feature.admin.SerahTerimaViewModel =
                         viewModel(factory = serahTerimaViewModelFactory(container))
                     org.umn.application_ketemu.ui.feature.admin.SerahTerimaScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = KetemuRoutes.ADMIN_RESOLUSI,
+                    enterTransition = { pushEnter },
+                    exitTransition = { pushExit },
+                    popEnterTransition = { pushPopEnter },
+                    popExitTransition = { pushPopExit }
+                ) {
+                    val viewModel: org.umn.application_ketemu.ui.feature.admin.AdminResolusiViewModel =
+                        viewModel(factory = adminResolusiViewModelFactory(container))
+                    org.umn.application_ketemu.ui.feature.admin.AdminResolusiScreen(
                         viewModel = viewModel,
                         onBack = { navController.popBackStack() }
                     )
