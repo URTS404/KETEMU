@@ -64,7 +64,9 @@ class PengumumanViewModel(
     fun pilihTarget(target: TargetPengumuman) = _uiState.update {
         it.copy(
             target = target,
-            targetNilai = if (target == TargetPengumuman.SEMUA) "" else it.targetNilai,
+            // Ganti jenis sasaran = kosongkan nilai lama; "SATPAM" tidak boleh
+            // terbawa saat admin beralih ke Fakultas.
+            targetNilai = if (target == it.target) it.targetNilai else "",
             galat = null
         )
     }

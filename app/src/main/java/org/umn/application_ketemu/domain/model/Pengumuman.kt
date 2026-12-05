@@ -46,7 +46,11 @@ data class Pengumuman(
             ?.replace('_', ' ')
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
-            ?.let { "Fakultas $it" }
+            ?.let { teks ->
+                // Nilai dropdown sudah berbentuk "Fakultas Bisnis"; jangan
+                // ditambah kata "Fakultas" lagi.
+                if (teks.startsWith("Fakultas", ignoreCase = true)) teks else "Fakultas $teks"
+            }
             ?: "Pengguna tertentu"
     }
 
@@ -134,3 +138,16 @@ fun akhirHari(sekarang: Long = System.currentTimeMillis()): Long =
         .atStartOfDay(java.time.ZoneId.systemDefault())
         .toInstant()
         .toEpochMilli()
+
+/**
+ * Pilihan tetap untuk sasaran pengumuman: pasangan (nilai yang disimpan,
+ * label yang dibaca admin). Memakai daftar yang sama dengan pendaftaran agar
+ * tidak ada salah ketik satu huruf yang membuat pengumuman tidak pernah cocok.
+ */
+fun pilihanSasaran(target: TargetPengumuman): List<Pair<String, String>> = when (target) {
+    TargetPengumuman.SEMUA -> emptyList()
+    TargetPengumuman.PERAN ->
+        UserRole.entries.map { it.name to it.labelSingkat }
+    TargetPengumuman.FAKULTAS ->
+        PilihanProfil.FAKULTAS.map { it to it }
+}

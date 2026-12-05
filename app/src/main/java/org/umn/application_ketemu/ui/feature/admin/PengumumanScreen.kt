@@ -13,6 +13,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,12 +30,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.domain.model.TargetPengumuman
+import org.umn.application_ketemu.domain.model.pilihanSasaran
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -94,17 +102,17 @@ fun PengumumanScreen(
             }
 
             if (state.target != TargetPengumuman.SEMUA) {
-                OutlinedTextField(
-                    value = state.targetNilai,
-                    onValueChange = viewModel::ubahTargetNilai,
-                    label = {
-                        Text(
-                            if (state.target == TargetPengumuman.PERAN) "Peran (USER/DOSEN/STAFF/SATPAM)"
-                            else "Nama fakultas"
-                        )
+                // Dropdown, bukan isian bebas: satu huruf salah membuat
+                // pengumuman tidak pernah cocok dengan sasaran mana pun.
+                SasaranDropdown(
+                    label = if (state.target == TargetPengumuman.PERAN) {
+                        "Kirim ke peran"
+                    } else {
+                        "Pilih fakultas"
                     },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                    pilihan = pilihanSasaran(state.target),
+                    nilai = state.targetNilai,
+                    onPilih = viewModel::ubahTargetNilai
                 )
             }
 
@@ -300,3 +308,69 @@ private fun formatJadwal(millis: Long): String =
         .format(
             DateTimeFormatter.ofPattern("EEE, d MMM yyyy HH.mm", Locale.forLanguageTag("id-ID"))
         )
+
+/**
+ * Dropdown sasaran: menampilkan label manusia, menyimpan nilai kanonik
+ * (`SATPAM`, `Fakultas Bisnis`) sehingga cocok dengan data profil pengguna.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SasaranDropdown(
+    label: String,
+    pilihan: List<Pair<String, String>>,
+    nilai: String,
+    onPilih: (String) -> Unit
+) {
+    var terbuka by remember { mutableStateOf(false) }
+    val terpilih = pilihan.firstOrNull { it.first == nilai }?.second ?: ""
+
+    ExposedDropdownMenuBox(
+        expanded = terbuka,
+        onExpandedChange = { terbuka = !terbuka }
+    ) {
+        OutlinedTextField(
+            value = terpilih,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            placeholder = { Text("Pilih dari daftar") },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = terbuka) },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor()
+        )
+        ExposedDropdownMenu(
+            expanded = terbuka,
+            onDismissRequest = { terbuka = false }
+        ) {
+            if (pilihan.isEmpty()) {
+                DropdownMenuItem(
+                    text = { Text("Belum ada pilihan") },
+                    onClick = { terbuka = false },
+                    enabled = false
+                )
+            }
+            pilihan.forEach { (kode, teks) ->
+                DropdownMenuItem(
+                    text = {
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text(teks, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (teks != kode) {
+                                Text(
+                                    text = "  ($kode)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    },
+                    onClick = {
+                        onPilih(kode)
+                        terbuka = false
+                    }
+                )
+            }
+        }
+    }
+}
