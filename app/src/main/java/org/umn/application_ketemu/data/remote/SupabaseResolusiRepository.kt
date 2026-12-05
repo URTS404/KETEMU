@@ -67,13 +67,24 @@ class SupabaseResolusiRepository(
     override suspend fun ajukan(reportId: String, note: String?): ResolusiKetemu {
         val actor = client.auth.currentSessionOrNull()?.user?.id
             ?: error("Sesi berakhir. Masuk ulang untuk mengajukan.")
-        client.postgrest.from(TABLE).insert(
-            ResolusiInsert(
-                reportId = reportId,
-                requestedBy = actor,
-                note = note?.trim()?.ifBlank { null }
+        runCatching {
+            client.postgrest.from(TABLE).insert(
+                ResolusiInsert(
+                    reportId = reportId,
+                    requestedBy = actor,
+                    note = note?.trim()?.ifBlank { null }
+                )
             )
-        )
+        }.onFailure { galat ->
+            // Tabel belum ada = migrasi 0041 belum dijalankan. Pesan mentah
+            // PostgREST ("Could not find the table ...") tidak berguna bagi
+            // pengguna, jadi diterjemahkan di sini.
+            val pesan = galat.message.orEmpty()
+            if (pesan.contains("PGRST205") || pesan.contains("report_resolutions")) {
+                throw IllegalStateException(MIGRASI_BELUM, galat)
+            }
+            throw galat
+        }
         refresh()
         return cache.value.firstOrNull { it.reportId == reportId } ?: error("pengajuan tidak ditemukan")
     }
@@ -107,7 +118,10 @@ class SupabaseResolusiRepository(
         refresh()
     }
 
-    private companion object {
+    companion object {
+        /** Penanda galat agar ViewModel bisa menampilkan langkah perbaikannya. */
+        const val MIGRASI_BELUM = "MIGRASI_0041_BELUM"
+
         const val TAG = "Resolusi"
         const val TABLE = "report_resolutions"
         const val REFRESH_INTERVAL_MS = 20_000L

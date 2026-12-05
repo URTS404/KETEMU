@@ -276,7 +276,16 @@ class ReportDetailViewModel(
             throw cancelled
         } catch (e: Exception) {
             android.util.Log.e("ReportDetail", "ajukan resolusi gagal: ${e.message}", e)
-            _message.value = "Pengajuan gagal dikirim. Coba lagi sebentar."
+            // Fitur ini butuh tabel baru (db/0041). Tanpa itu server menolak;
+            // beri langkah perbaikan, bukan "coba lagi" yang tidak akan berhasil.
+            _message.value =
+                if (e.message ==
+                    org.umn.application_ketemu.data.remote.SupabaseResolusiRepository.MIGRASI_BELUM
+                ) {
+                    "Fitur verifikasi belum aktif. Jalankan db/0041_resolusi_ketemu.sql di Supabase."
+                } else {
+                    "Pengajuan gagal dikirim. Coba lagi sebentar."
+                }
         }
     }
 
