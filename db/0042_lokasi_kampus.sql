@@ -123,7 +123,7 @@ security definer
 set search_path = public, auth
 as $$
 begin
-    insert into public.notifications (recipient_id, actor_id, type, title, message)
+    insert into public.notifications (recipient_id, actor_id, type, title, message, report_id)
     select
         p.id,
         new.proposed_by,
