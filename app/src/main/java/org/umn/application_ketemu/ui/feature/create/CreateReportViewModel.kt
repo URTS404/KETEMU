@@ -128,7 +128,15 @@ class CreateReportViewModel(
         }.onSuccess { hasil ->
             _lokasiInfo.value = hasil.fold(
                 onSuccess = { "Usulan terkirim. Admin akan meninjaunya." },
-                onFailure = { "Usulan gagal dikirim. Pastikan nama belum terdaftar." }
+                onFailure = { galat ->
+                    if (galat.message ==
+                        org.umn.application_ketemu.data.remote.SupabaseLokasiRepository.MIGRASI_BELUM
+                    ) {
+                        "Fitur lokasi belum aktif. Jalankan db/0042_lokasi_kampus.sql di Supabase."
+                    } else {
+                        "Usulan gagal dikirim. Pastikan nama belum terdaftar."
+                    }
+                }
             )
         }.onFailure {
             _lokasiInfo.value = "Usulan gagal dikirim. Coba lagi."

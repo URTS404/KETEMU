@@ -15,6 +15,15 @@ interface LokasiRepository {
 
     suspend fun tambah(nama: String, gedung: String): Result<LokasiBarang>
 
+    /** Mengubah nama/gedung lokasi. Id tidak berubah agar riwayat tetap terbaca. */
+    suspend fun ubah(id: String, nama: String, gedung: String): Result<Unit>
+
+    /**
+     * Menghapus lokasi dari master. Laporan lama menyimpan nama sebagai teks,
+     * jadi riwayatnya tidak ikut terhapus — lokasi hanya hilang dari dropdown.
+     */
+    suspend fun hapus(id: String): Result<Unit>
+
     suspend fun setAktif(id: String, aktif: Boolean): Result<Unit>
 
     suspend fun usulkan(nama: String, gedung: String): Result<Unit>
@@ -32,6 +41,12 @@ class LokasiLokal : LokasiRepository {
 
     override suspend fun tambah(nama: String, gedung: String): Result<LokasiBarang> =
         Result.failure(IllegalStateException("Lokasi hanya bisa diubah saat terhubung ke server"))
+
+    override suspend fun ubah(id: String, nama: String, gedung: String): Result<Unit> =
+        Result.failure(IllegalStateException("Lokasi hanya bisa diubah saat terhubung ke server"))
+
+    override suspend fun hapus(id: String): Result<Unit> =
+        Result.failure(IllegalStateException("Lokasi hanya bisa dihapus saat terhubung ke server"))
 
     override suspend fun setAktif(id: String, aktif: Boolean): Result<Unit> =
         Result.failure(IllegalStateException("Lokasi hanya bisa diubah saat terhubung ke server"))
