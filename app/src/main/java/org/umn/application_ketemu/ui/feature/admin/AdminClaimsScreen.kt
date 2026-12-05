@@ -20,6 +20,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -48,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.core.util.RelativeTime
+import org.umn.application_ketemu.domain.model.AlasanTolakKlaim
 import org.umn.application_ketemu.domain.model.Claim
 import org.umn.application_ketemu.domain.model.Report
 
@@ -235,8 +239,8 @@ fun AdminClaimsScreen(
                 viewModel.approve(claim.id)
                 selected = null
             },
-            onReject = { note ->
-                viewModel.reject(claim.id, note = note)
+            onReject = { code, note ->
+                viewModel.reject(claim.id, code = code, note = note)
                 selected = null
             },
             onDismiss = { selected = null }
@@ -594,15 +598,18 @@ private fun ClaimCard(
  * ciri barang yang ia tulis. Kolom alasan penolakan opsional dikirim ke
  * pengklaim lewat notifikasi, sehingga keputusan tidak pernah "bisu".
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun ClaimReviewDialog(
     claim: Claim,
     report: Report?,
     onApprove: () -> Unit,
-    onReject: (String?) -> Unit,
+    onReject: (String?, String?) -> Unit,
     onDismiss: () -> Unit
 ) {
     var rejectNote by remember(claim.id) { mutableStateOf("") }
+    var rejectCode by remember(claim.id) { mutableStateOf(AlasanTolakKlaim.BUKTI_KURANG.kode) }
+    var pilihAlasan by remember(claim.id) { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -636,6 +643,42 @@ private fun ClaimReviewDialog(
                     label = stringResource(R.string.admin_claim_answer_label),
                     value = claim.answer
                 )
+                // Alasan tetap dulu, catatan bebas sebagai penjelas tambahan.
+                // Kode inilah yang diterjemahkan di layar pemilik barang.
+                ExposedDropdownMenuBox(
+                    expanded = pilihAlasan,
+                    onExpandedChange = { pilihAlasan = !pilihAlasan }
+                ) {
+                    OutlinedTextField(
+                        value = AlasanTolakKlaim.entries
+                            .firstOrNull { it.kode == rejectCode }?.label.orEmpty(),
+                        onValueChange = {},
+                        readOnly = true,
+                        singleLine = true,
+                        label = { Text("Alasan penolakan") },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = pilihAlasan)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = pilihAlasan,
+                        onDismissRequest = { pilihAlasan = false }
+                    ) {
+                        AlasanTolakKlaim.entries.forEach { alasan ->
+                            DropdownMenuItem(
+                                text = { Text(alasan.label) },
+                                onClick = {
+                                    rejectCode = alasan.kode
+                                    pilihAlasan = false
+                                }
+                            )
+                        }
+                    }
+                }
+
                 OutlinedTextField(
                     value = rejectNote,
                     onValueChange = { rejectNote = it },
@@ -657,7 +700,7 @@ private fun ClaimReviewDialog(
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(
-                    onClick = { onReject(rejectNote.trim().ifBlank { null }) }
+                    onClick = { onReject(rejectCode, rejectNote.trim().ifBlank { null }) }
                 ) {
                     Text(text = stringResource(R.string.admin_action_reject))
                 }

@@ -12,6 +12,7 @@ internal data class ClaimRow(
     val answer: String = "",
     val status: String = "MENUNGGU",
     @SerialName("decision_note") val decisionNote: String? = null,
+    @SerialName("reject_code") val rejectCode: String? = null,
     @SerialName("pickup_code") val pickupCode: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("decided_at") val decidedAt: String? = null,

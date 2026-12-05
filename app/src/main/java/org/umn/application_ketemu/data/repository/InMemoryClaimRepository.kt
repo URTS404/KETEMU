@@ -40,7 +40,8 @@ class InMemoryClaimRepository(
         claimId: String,
         approve: Boolean,
         decidedBy: String,
-        note: String?
+        note: String?,
+        rejectCode: String?
     ): Claim? {
         val existing = claims.value.firstOrNull { it.id == claimId } ?: return null
         if (existing.status != ClaimStatus.MENUNGGU) return existing
@@ -50,6 +51,7 @@ class InMemoryClaimRepository(
             decidedAt = System.currentTimeMillis(),
             decidedBy = decidedBy,
             decisionNote = note,
+            rejectCode = if (approve) null else rejectCode,
             pickupCode = if (approve) PickupCode.generate(claimId) else null
         )
         claims.value = claims.value.map { if (it.id == claimId) updated else it }
