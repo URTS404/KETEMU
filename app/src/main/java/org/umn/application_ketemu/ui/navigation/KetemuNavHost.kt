@@ -61,6 +61,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.launch
+import org.umn.application_ketemu.domain.model.akhirHari
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.ui.LocalAppContainer
@@ -271,12 +272,14 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         onOpenPengumuman = {
                             navController.navigate(KetemuRoutes.PENGUMUMAN)
                         },
-                        popupAktif =
-                            container.pengaturanPengumuman.aktif.collectAsStateWithLifecycle().value,
+                        popupAktif = denganPenundaanHariIni(container),
                         sudahDilihatPopup =
                             container.pengaturanPengumuman.sudahDilihat(currentUser.id),
-                        onPopupDilihat = { id ->
-                            container.pengaturanPengumuman.tandaiDilihat(currentUser.id, id)
+                        onPopupDitutup = { ids, janganTampilHariIni ->
+                            container.pengaturanPengumuman.tandaiDilihat(currentUser.id, ids)
+                            if (janganTampilHariIni) {
+                                container.pengaturanPengumuman.setTundaSampai(akhirHari())
+                            }
                         }
                     )
                 }
@@ -361,8 +364,7 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         systemNotificationsEnabled = systemNotificationsEnabled,
                         onSystemNotificationsEnabledChange =
                             container.systemNotificationSettings::setEnabled,
-                        pengumumanPopupAktif =
-                            container.pengaturanPengumuman.aktif.collectAsStateWithLifecycle().value,
+                        pengumumanPopupAktif = denganPenundaanHariIni(container),
                         onPengumumanPopupChange = container.pengaturanPengumuman::setAktif,
                         onOpenAdmin = { navController.navigate(KetemuRoutes.ADMIN) },
                         onOpenStaffKey = { navController.navigate(KetemuRoutes.STAFF_KEY) },
@@ -971,3 +973,14 @@ private fun NavHostController.navigateToTopLevel(route: String) {
  */
 private fun String?.isPanelRoute(): Boolean =
     this != null && (this == "admin" || this.startsWith("admin/"))
+
+/**
+ * Sakelar pop-up yang sebenarnya: menghormati pilihan manual di Akun dan
+ * penundaan "jangan tampilkan lagi hari ini" (kedaluwarsa otomatis besok).
+ */
+@Composable
+private fun denganPenundaanHariIni(container: org.umn.application_ketemu.data.AppContainer): Boolean {
+    val aktif = container.pengaturanPengumuman.aktif.collectAsStateWithLifecycle().value
+    val tunda = container.pengaturanPengumuman.tunda.collectAsStateWithLifecycle().value
+    return aktif && System.currentTimeMillis() >= tunda
+}

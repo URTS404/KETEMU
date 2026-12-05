@@ -103,4 +103,49 @@ class PengumumanTayangTest {
         assertEquals(null, popupPengumuman(daftar, setOf("baru", "lama")))
         assertEquals(null, popupPengumuman(emptyList(), emptySet()))
     }
+
+    @Test
+    fun labelSasaranTidakMemakaiIstilahSivitas() {
+        assertEquals("Semua Pengguna", pengumuman("a").labelSasaran())
+        assertEquals(
+            "Satpam",
+            pengumuman("b").copy(target = TargetPengumuman.PERAN, targetNilai = "SATPAM")
+                .labelSasaran()
+        )
+        assertEquals(
+            "Fakultas Teknik Informatika",
+            pengumuman("c").copy(
+                target = TargetPengumuman.FAKULTAS,
+                targetNilai = "Teknik Informatika"
+            ).labelSasaran()
+        )
+        // Kode peran yang belum dikenal tetap tampil apa adanya, bukan kosong.
+        assertEquals(
+            "MITRA",
+            pengumuman("d").copy(target = TargetPengumuman.PERAN, targetNilai = "MITRA")
+                .labelSasaran()
+        )
+    }
+
+    @Test
+    fun waktuRelatifMembacaUmurPengumuman() {
+        val sekarang = 1_000_000_000_000L
+        assertEquals("Baru saja", waktuRelatif(sekarang - 10_000, sekarang))
+        assertEquals("5 menit lalu", waktuRelatif(sekarang - 5 * 60_000, sekarang))
+        assertEquals("3 jam lalu", waktuRelatif(sekarang - 3 * 3_600_000, sekarang))
+        assertEquals("2 hari lalu", waktuRelatif(sekarang - 2 * 86_400_000, sekarang))
+        // Waktu tidak diketahui -> kosong, bukan "1 Jan 1970".
+        assertEquals("", waktuRelatif(0, sekarang))
+    }
+
+    @Test
+    fun akhirHariAdalahTengahMalamBerikutnya() {
+        val siang = java.time.ZonedDateTime.of(2026, 12, 5, 14, 0, 0, 0, java.time.ZoneId.systemDefault())
+            .toInstant().toEpochMilli()
+        val akhir = java.time.Instant.ofEpochMilli(akhirHari(siang))
+            .atZone(java.time.ZoneId.systemDefault())
+        assertEquals(java.time.LocalDate.of(2026, 12, 6), akhir.toLocalDate())
+        assertEquals(0, akhir.hour)
+        assertEquals(0, akhir.minute)
+    }
 }

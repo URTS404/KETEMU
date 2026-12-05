@@ -21,9 +21,27 @@ class PengaturanPengumuman(context: Context) {
     private val _aktif = MutableStateFlow(preferensi.getBoolean(KUNCI_AKTIF, true))
     val aktif: StateFlow<Boolean> = _aktif.asStateFlow()
 
+    /** Penundaan "jangan tampilkan lagi hari ini"; 0 = tidak ditunda. */
+    private val _tunda = MutableStateFlow(preferensi.getLong(KUNCI_TUNDA, 0L))
+
+    /** Diamati layar Akun & Beranda supaya sakelar ikut berubah saat ditunda. */
+    val tunda: StateFlow<Long> = _tunda.asStateFlow()
+
+    /**
+     * Sakelar sebenarnya yang dilihat pengguna: mati bila dimatikan manual
+     * **atau** sedang ditunda sampai besok. Besok penundaan kedaluwarsa sendiri,
+     * jadi sakelar menyala lagi tanpa interaksi apa pun.
+     */
+    fun aktifSekarang(sekarang: Long = System.currentTimeMillis()): Boolean =
+        _aktif.value && sekarang >= _tunda.value && sekarang >= tundaSampai()
+
     fun setAktif(nilai: Boolean) {
         preferensi.edit().putBoolean(KUNCI_AKTIF, nilai).apply()
         _aktif.value = nilai
+        // Menyalakan kembali secara manual membatalkan penundaan "hari ini",
+        // supaya pengguna yang baru mematikan lalu menyalakan tidak bingung
+        // karena pop-up tetap tidak muncul sampai besok.
+        if (nilai) setTundaSampai(0L)
     }
 
     /** Id pengumuman yang sudah pernah tampil sebagai pop-up untuk [userId]. */
@@ -35,9 +53,31 @@ class PengaturanPengumuman(context: Context) {
      * tidak tumbuh tanpa batas ketika pengumuman terus bertambah.
      */
     fun tandaiDilihat(userId: String, pengumumanId: String) {
-        val baru = (sudahDilihat(userId) + pengumumanId).toList().takeLast(MAKS_SIMPAN).toSet()
+        tandaiDilihat(userId, listOf(pengumumanId))
+    }
+
+    /**
+     * Menandai beberapa pengumuman sekaligus. Dipakai saat pop-up ditutup:
+     * pengumuman yang lebih lama ikut ditandai agar tidak muncul beruntun
+     * satu per satu setiap aplikasi dibuka; isinya tetap ada di banner/daftar.
+     */
+    fun tandaiDilihat(userId: String, pengumumanIds: Collection<String>) {
+        if (pengumumanIds.isEmpty()) return
+        val baru = (sudahDilihat(userId) + pengumumanIds).toList().takeLast(MAKS_SIMPAN).toSet()
         preferensi.edit().putStringSet(kunciSudah(userId), baru).apply()
     }
+
+    /** Epoch millis sampai kapan pop-up ditunda (dari centang "hari ini"). */
+    fun tundaSampai(): Long = preferensi.getLong(KUNCI_TUNDA, 0L)
+
+    fun setTundaSampai(epochMillis: Long) {
+        preferensi.edit().putLong(KUNCI_TUNDA, epochMillis).apply()
+        _tunda.value = epochMillis
+    }
+
+    /** Boleh menampilkan pop-up sekarang? Menghormati sakelar dan penundaan. */
+    fun bolehTampil(sekarang: Long = System.currentTimeMillis()): Boolean =
+        aktifSekarang(sekarang)
 
     /** Menghapus penanda (dipakai saat keluar akun / pengujian). */
     fun lupakan(userId: String) {
@@ -50,6 +90,7 @@ class PengaturanPengumuman(context: Context) {
         const val NAMA_BERKAS = "ketemu_pengumuman"
         const val KUNCI_AKTIF = "popup_aktif"
         const val KUNCI_SUDAH = "sudah_"
+        const val KUNCI_TUNDA = "tunda_sampai"
         const val MAKS_SIMPAN = 200
     }
 }

@@ -34,6 +34,22 @@ data class Pengumuman(
             TargetPengumuman.FAKULTAS -> "Fakultas: ${targetNilai ?: "-"}"
         }
 
+    /**
+     * Sasaran dalam bahasa manusia untuk dialog pop-up: "Semua Pengguna",
+     * "Satpam", atau "Fakultas Teknik Informatika". Tidak memakai istilah
+     * "sivitas" agar tidak ada salah istilah di aplikasi.
+     */
+    fun labelSasaran(): String = when (target) {
+        TargetPengumuman.SEMUA -> "Semua Pengguna"
+        TargetPengumuman.PERAN -> labelPeran(targetNilai)
+        TargetPengumuman.FAKULTAS -> targetNilai
+            ?.replace('_', ' ')
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { "Fakultas $it" }
+            ?: "Pengguna tertentu"
+    }
+
     /** Sudah waktunya tayang dan tidak dinonaktifkan admin. */
     fun sudahTayang(sekarang: Long = System.currentTimeMillis()): Boolean =
         aktif && publishAt <= sekarang
@@ -76,3 +92,45 @@ fun pengumumanTayang(
 ): List<Pengumuman> = daftar
     .filter { it.sudahTayang(sekarang) && it.cocokUntuk(roleKode, fakultas) }
     .sortedByDescending { it.publishAt }
+/** Nama peran yang ramah dibaca; kode tak dikenal dikembalikan apa adanya. */
+fun labelPeran(kode: String?): String = when (kode?.uppercase()) {
+    "USER" -> "Mahasiswa"
+    "DOSEN" -> "Dosen"
+    "STAFF" -> "Staf"
+    "SATPAM" -> "Satpam"
+    "ADMIN" -> "Admin"
+    null -> "Semua Pengguna"
+    else -> kode
+}
+
+/**
+ * Keterangan waktu relatif untuk meta dialog ("Baru saja", "2 jam lalu", ...).
+ * [waktu] 0 berarti tidak diketahui sehingga dikembalikan sebagai string kosong.
+ */
+fun waktuRelatif(waktu: Long, sekarang: Long = System.currentTimeMillis()): String {
+    if (waktu <= 0L) return ""
+    val selisih = sekarang - waktu
+    if (selisih < 60_000L) return "Baru saja"
+    val menit = selisih / 60_000L
+    if (menit < 60L) return "$menit menit lalu"
+    val jam = selisih / 3_600_000L
+    if (jam < 24L) return "$jam jam lalu"
+    val hari = selisih / 86_400_000L
+    if (hari < 7L) return "$hari hari lalu"
+    val tanggal = java.time.Instant.ofEpochMilli(waktu)
+        .atZone(java.time.ZoneId.systemDefault())
+        .toLocalDate()
+    val pola = java.time.format.DateTimeFormatter
+        .ofPattern("d MMM yyyy", java.util.Locale("id", "ID"))
+    return tanggal.format(pola)
+}
+
+/** Epoch millis awal hari berikutnya di zona waktu perangkat. */
+fun akhirHari(sekarang: Long = System.currentTimeMillis()): Long =
+    java.time.Instant.ofEpochMilli(sekarang)
+        .atZone(java.time.ZoneId.systemDefault())
+        .toLocalDate()
+        .plusDays(1)
+        .atStartOfDay(java.time.ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
