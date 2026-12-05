@@ -432,9 +432,24 @@ autofill lokal — karena itu fitur ini opt-in.
   (atau sesi dipulihkan setelah proses mati) sesi diputus bila melewati batas.
 - Nilai batas di-cache lokal dan disegarkan dari server saat aplikasi mulai.
 
+### Uji akhir 5 Des (setelah 0044-0048 dijalankan)
+
+- Akun **testing1@student.umn.ac.id** (Testing Satu, mahasiswa FTI) dibuat lewat
+  formulir: tersimpan `is_verified=true`, fakultas, dan nomor HP; lencana
+  TERVERIFIKASI tampil. Pendaftaran sempat 500 sebelum 0048.
+- Ubah nomor HP & kata sandi (Indra): ganti ke `Testing#2026` berhasil, lalu
+  dikembalikan ke `Ketemu#2026`; nomor tersimpan.
+- Cabut verifikasi oleh admin -> tombol Lapor Hilang menampilkan dialog
+  "Akun belum diverifikasi"; verifikasi dipulihkan.
+- Blokir Indra dengan alasan -> DB `is_banned=true` + alasan; login menampilkan
+  layar merah "Akun Kamu Diblokir" berisi alasan; buka blokir menghapus alasan.
+- Chat audit admin -> Testing Satu dan Indra terbuka sebagai "Audit akun".
+- Ingat saya + auto-logout idle sudah diuji sebelumnya.
+- Label banner chat audit dirapikan menjadi "Percakapan audit admin".
+
 ## Cara memulai sesi baru
 
-1. `git log --oneline -5` — pastikan di `c8c3b0a` atau setelahnya.
+1. `git log --oneline -5` — pastikan di `a09d5af` atau setelahnya.
 2. Buka `docs/rencana-perbaikan-lanjutan.md` ini.
 3. Tugas 1–16 selesai di kode. **Migrasi yang belum dijalankan user:**
    `db/0044_fakultas_wajib.sql`, `db/0045_alasan_blokir.sql`,
