@@ -30,8 +30,8 @@ interface UserRepository {
     /** Menyimpan nomor HP akun sendiri dari layar Akun. */
     suspend fun updatePhone(userId: String, phone: String): UserProfile?
 
-    /** Blokir / buka blokir akun. */
-    suspend fun setBanned(userId: String, banned: Boolean): UserProfile?
+    /** Blokir / buka blokir akun; alasan wajib saat memblokir. */
+    suspend fun setBanned(userId: String, banned: Boolean, alasan: String? = null): UserProfile?
 
     /**
      * Simpan pos penjagaan dan status shift petugas (khusus SATPAM).

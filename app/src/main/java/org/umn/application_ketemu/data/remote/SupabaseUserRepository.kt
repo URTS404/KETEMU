@@ -1,6 +1,7 @@
 package org.umn.application_ketemu.data.remote
 
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
@@ -77,10 +78,26 @@ class SupabaseUserRepository(
         return reloadAndFind(userId)
     }
 
-    override suspend fun setBanned(userId: String, banned: Boolean): UserProfile? {
-        client.postgrest
-            .from(TABLE)
-            .update({ set("is_banned", banned) }) { filter { eq("id", userId) } }
+    override suspend fun setBanned(userId: String, banned: Boolean, alasan: String?): UserProfile? {
+        val adminId = runCatching { client.auth.currentUserOrNull()?.id }.getOrNull()
+        val hasil = runCatching {
+            client.postgrest
+                .from(TABLE)
+                .update({
+                    set("is_banned", banned)
+                    set("banned_reason", (if (banned) alasan?.trim()?.ifBlank { null } else null) as String?)
+                    set("banned_at", (if (banned) java.time.Instant.now().toString() else null) as String?)
+                    set("banned_by", (if (banned) adminId else null) as String?)
+                }) { filter { eq("id", userId) } }
+        }
+        // Sebelum db/0045 dijalankan kolom alasan belum ada: blokir tetap
+        // tersimpan (tanpa alasan) supaya fitur inti tidak ikut mati.
+        if (hasil.isFailure) {
+            android.util.Log.w(TAG, "kolom blokir baru belum ada, memakai is_banned saja: ${hasil.exceptionOrNull()?.message}")
+            client.postgrest
+                .from(TABLE)
+                .update({ set("is_banned", banned) }) { filter { eq("id", userId) } }
+        }
         return reloadAndFind(userId)
     }
 
@@ -90,11 +107,22 @@ class SupabaseUserRepository(
     }
 
     private suspend fun load() {
-        cache.value = client.postgrest
-            .from(TABLE)
-            .select(columns = Columns.raw(SELECT_COLUMNS)) { order("full_name", Order.ASCENDING) }
-            .decodeList<ProfileDto>()
-            .mapNotNull { it.toProfile() }
+        val rows = runCatching {
+            client.postgrest
+                .from(TABLE)
+                .select(columns = Columns.raw(SELECT_COLUMNS)) { order("full_name", Order.ASCENDING) }
+                .decodeList<ProfileDto>()
+        }.getOrElse { galat ->
+            // Sebelum db/0045 dijalankan, kolom banned_reason belum ada dan
+            // seluruh SELECT akan ditolak. Jatuhkan ke kolom lama agar daftar
+            // pengguna tetap tampil; alasan blokir menyusul setelah migrasi.
+            android.util.Log.w(TAG, "SELECT dengan banned_reason gagal, memakai kolom lama: ${galat.message}")
+            client.postgrest
+                .from(TABLE)
+                .select(columns = Columns.raw(SELECT_COLUMNS_LAMA)) { order("full_name", Order.ASCENDING) }
+                .decodeList<ProfileDto>()
+        }
+        cache.value = rows.mapNotNull { it.toProfile() }
     }
 
     override suspend fun setPosDanShift(
@@ -125,6 +153,7 @@ class SupabaseUserRepository(
             role = runCatching { UserRole.valueOf(role) }.getOrDefault(UserRole.USER),
             isVerified = isVerified,
             isBanned = isBanned,
+            bannedReason = bannedReason,
             fakultas = fakultas,
             pekerjaan = pekerjaan,
             posId = posId,
@@ -136,6 +165,8 @@ class SupabaseUserRepository(
         const val TABLE = "profiles"
         const val REFRESH_INTERVAL_MS = 20_000L
         const val SELECT_COLUMNS =
+            "id,email,full_name,nim_nidn,phone,role,is_verified,is_banned,banned_reason,fakultas,pekerjaan,pos_id,shift_status"
+        const val SELECT_COLUMNS_LAMA =
             "id,email,full_name,nim_nidn,phone,role,is_verified,is_banned,fakultas,pekerjaan,pos_id,shift_status"
     }
 }

@@ -103,13 +103,18 @@ class AdminUsersViewModel(
         }
     }
 
-    fun toggleBanned(userId: String) = manage {
+    fun toggleBanned(userId: String, alasan: String? = null) = manage {
         if (userId == _uiState.value.currentUserId) {
             _uiState.value = _uiState.value.copy(message = "Anda tidak dapat memblokir akun sendiri.")
             return@manage
         }
         val target = _uiState.value.accounts.firstOrNull { it.id == userId }
-        val updated = userRepository.setBanned(userId, target?.isBanned != true)
+        val akanMemblokir = target?.isBanned != true
+        if (akanMemblokir && alasan.isNullOrBlank()) {
+            _uiState.value = _uiState.value.copy(message = "Alasan blokir wajib diisi.")
+            return@manage
+        }
+        val updated = userRepository.setBanned(userId, akanMemblokir, alasan)
         messageFor(updated) {
             if (it.isBanned) "${it.fullName} diblokir dan tidak dapat masuk."
             else "Blokir ${it.fullName} dibuka."

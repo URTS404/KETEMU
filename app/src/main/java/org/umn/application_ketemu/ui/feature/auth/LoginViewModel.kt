@@ -63,6 +63,8 @@ data class LoginUiState(
     val kode: String = "",
     val isPasswordVisible: Boolean = false,
     val error: LoginError? = null,
+    /** Alasan blokir dari admin; ditampilkan di layar khusus akun diblokir. */
+    val blokirPesan: String? = null,
     val isSubmitting: Boolean = false,
     /** Terisi bila masuk berhasil; layar menampilkan halaman Berhasil Masuk. */
     val sukses: UserProfile? = null
@@ -191,7 +193,11 @@ class LoginViewModel(
                 }
 
                 is AuthResult.Failure -> _uiState.update {
-                    it.copy(isSubmitting = false, error = result.reason.toLoginError())
+                    it.copy(
+                        isSubmitting = false,
+                        error = result.reason.toLoginError(),
+                        blokirPesan = result.pesan
+                    )
                 }
             }
         }
@@ -200,6 +206,11 @@ class LoginViewModel(
     /** Dipanggil tombol "Masuk ke Beranda" pada layar Berhasil Masuk. */
     fun selesaikan() {
         _uiState.value.sukses?.let(session::signIn)
+    }
+
+    /** Kembali dari layar akun diblokir ke formulir masuk. */
+    fun tutupBlokir() {
+        _uiState.update { it.copy(error = null, blokirPesan = null, password = "") }
     }
 
     private fun AuthErrorReason.toLoginError(): LoginError = when (this) {

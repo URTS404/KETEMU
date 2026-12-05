@@ -8,6 +8,8 @@ import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -40,20 +42,28 @@ class SupabaseAuthRepository(
             this.email = email
             this.password = password
         }
+        // Status akun dibaca lewat RPC SECURITY DEFINER karena baris profiles
+        // milik akun blokir disembunyikan RLS. Bila migrasi 0045 belum ada,
+        // jatuh ke fungsi lama 0014 (tanpa alasan).
+        val status = statusAkun()
+        if (status != null) {
+            if (status["is_banned"]?.jsonPrimitive?.booleanOrNull == true) {
+                val alasan = status["banned_reason"]?.jsonPrimitive?.contentOrNull
+                runCatching { client.auth.signOut() }
+                return AuthResult.Failure(AuthErrorReason.ACCOUNT_BLOCKED, alasan)
+            }
+        } else if (isSelfBanned()) {
+            runCatching { client.auth.signOut() }
+            return AuthResult.Failure(AuthErrorReason.ACCOUNT_BLOCKED)
+        }
         val user = client.auth.currentUserOrNull()?.let { resolveProfile(it) }
         when {
-            // RLS menyembunyikan baris profiles milik akun terblokir, sehingga
-            // status blokir ditanyakan lewat fungsi SECURITY DEFINER (0014).
-            isSelfBanned() -> {
-                runCatching { client.auth.signOut() }
-                AuthResult.Failure(AuthErrorReason.ACCOUNT_BLOCKED)
-            }
             user == null -> AuthResult.Failure(AuthErrorReason.INVALID_CREDENTIALS)
             user.isBanned -> {
                 // Akun diblokir admin: tutup sesi lagi supaya token tidak
                 // tertinggal di perangkat, lalu laporkan alasannya ke layar.
                 runCatching { client.auth.signOut() }
-                AuthResult.Failure(AuthErrorReason.ACCOUNT_BLOCKED)
+                AuthResult.Failure(AuthErrorReason.ACCOUNT_BLOCKED, user.bannedReason)
             }
             else -> AuthResult.Success(user)
         }
@@ -139,6 +149,12 @@ class SupabaseAuthRepository(
      * SECURITY DEFINER `my_account_banned()` (0014) menjawab satu bit informasi
      * tanpa membuka kolom lain.
      */
+    private suspend fun statusAkun(): JsonObject? = runCatching {
+        client.postgrest.rpc("my_account_status").decodeAs<JsonObject>()
+    }.onFailure {
+        android.util.Log.w("SupabaseAuth", "status akun (0045) belum tersedia: ${it.message}")
+    }.getOrNull()
+
     private suspend fun isSelfBanned(): Boolean = runCatching {
         client.postgrest.rpc("my_account_banned").decodeAs<Boolean>()
     }.onFailure {

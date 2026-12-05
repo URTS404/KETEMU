@@ -69,6 +69,7 @@ fun AdminUsersScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     // Akun yang sedang diangkat menjadi STAFF: butuh kunci sebelum dikirim.
     var promotionTarget by remember { mutableStateOf<UserProfile?>(null) }
+    var banTarget by remember { mutableStateOf<UserProfile?>(null) }
 
     LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
@@ -152,7 +153,13 @@ fun AdminUsersScreen(
                                 }
                             },
                             onToggleVerified = { viewModel.toggleVerified(user.id) },
-                            onToggleBanned = { viewModel.toggleBanned(user.id) }
+                            onToggleBanned = {
+                                if (user.isBanned) {
+                                    viewModel.toggleBanned(user.id)
+                                } else {
+                                    banTarget = user
+                                }
+                            }
                         )
                     }
                 }
@@ -169,6 +176,18 @@ fun AdminUsersScreen(
                 }
             }
         }
+    }
+
+    // Blokir wajib disertai alasan supaya pengguna tahu sebabnya saat masuk.
+    banTarget?.let { target ->
+        DialogBlokirAkun(
+            nama = target.fullName,
+            onDismiss = { banTarget = null },
+            onKonfirmasi = { alasan ->
+                viewModel.toggleBanned(target.id, alasan)
+                banTarget = null
+            }
+        )
     }
 
     // Kenaikan peran hanya sah bila disertai kunci staf (jalur C).
@@ -475,4 +494,46 @@ private fun UsersEmptyCard(modifier: Modifier = Modifier) {
             )
         }
     }
+}
+
+/**
+ * Dialog blokir: alasan wajib diisi karena akan ditampilkan apa adanya di
+ * layar "Akun Kamu Diblokir" milik pengguna.
+ */
+@Composable
+private fun DialogBlokirAkun(
+    nama: String,
+    onDismiss: () -> Unit,
+    onKonfirmasi: (String) -> Unit
+) {
+    var alasan by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Blokir $nama?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Akun tidak bisa masuk sampai blokir dibuka. Tulis alasan yang akan dibaca pengguna.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = alasan,
+                    onValueChange = { alasan = it },
+                    label = { Text("Alasan blokir") },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onKonfirmasi(alasan) },
+                enabled = alasan.isNotBlank()
+            ) { Text("Blokir") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Batal") }
+        }
+    )
 }

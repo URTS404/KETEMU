@@ -17,6 +17,9 @@ data class UserProfile(
      * diubah ADMIN, baik di aplikasi maupun lewat RLS di Supabase.
      */
     val isBanned: Boolean = false,
+
+    /** Alasan yang ditulis admin saat memblokir; ditampilkan ke pengguna. */
+    val bannedReason: String? = null,
     /**
      * Fakultas (mahasiswa/dosen) atau unit kerja (staf). Dipakai formulir
      * pendaftaran dan baris identitas di Beranda.

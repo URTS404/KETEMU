@@ -69,6 +69,15 @@ fun LoginScreen(
         return
     }
 
+    if (uiState.error == LoginError.ACCOUNT_BLOCKED) {
+        LayarAkunDiblokir(
+            alasan = uiState.blokirPesan,
+            onKembali = viewModel::tutupBlokir,
+            modifier = modifier
+        )
+        return
+    }
+
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background
