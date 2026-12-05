@@ -44,6 +44,7 @@ Berkas SQL siap dijalankan manual di **Supabase SQL Editor**. Urutannya penting.
 | `0041_resolusi_ketemu.sql` | Pengajuan "barang sudah ketemu" + trigger ACC petugas, `reports.resolved_at`, penjaga status hanya petugas |
 | `0042_lokasi_kampus.sql` | Master `locations` + `location_suggestions` (usulan pengguna, ACC admin), seed dari lokasi teks lama |
 | `0043_alasan_tolak_klaim.sql` | Kolom `claims.reject_code` (alasan tetap) + catatan bebas tetap di `decision_note` |
+| `0044_fakultas_wajib.sql` | Constraint `profiles_fakultas_wajib` (USER/DOSEN wajib fakultas, NOT VALID agar akun lama bisa melengkapi) |
 
 ## 1. Buat project
 
@@ -87,6 +88,7 @@ Di **SQL Editor**, buka berkas lalu copy-paste isinya, tekan **Run**, urut:
 22. `db/0041_resolusi_ketemu.sql` - verifikasi "barang sudah ketemu" oleh petugas (jalankan setelah 0040)
 23. `db/0042_lokasi_kampus.sql` - dropdown lokasi + usulan lokasi oleh pengguna (jalankan setelah 0041)
 24. `db/0043_alasan_tolak_klaim.sql` - kode alasan penolakan klaim terlihat pemilik (jalankan setelah 0042)
+25. `db/0044_fakultas_wajib.sql` - fakultas wajib untuk mahasiswa/dosen (jalankan setelah 0043)
 
 Berkas `0004`–`0009` serta `0021` dan `0025` hanya berisi data contoh dan
 pemeriksaan; jalankan bila perlu.

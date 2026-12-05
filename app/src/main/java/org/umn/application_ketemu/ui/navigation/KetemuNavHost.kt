@@ -39,6 +39,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -71,6 +74,7 @@ import org.umn.application_ketemu.ui.components.NotificationPermissionEffect
 import org.umn.application_ketemu.ui.di.adminAuditViewModelFactory
 import org.umn.application_ketemu.ui.di.adminClaimsViewModelFactory
 import org.umn.application_ketemu.ui.di.adminDashboardViewModelFactory
+import org.umn.application_ketemu.domain.model.butuhLengkapiFakultas
 import org.umn.application_ketemu.ui.di.adminLokasiViewModelFactory
 import org.umn.application_ketemu.ui.di.adminResolusiViewModelFactory
 import org.umn.application_ketemu.ui.di.adminKategoriViewModelFactory
@@ -186,6 +190,38 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
     val isOnline by mainViewModel.isOnline.collectAsStateWithLifecycle()
     val pendingCount by mainViewModel.pendingCount.collectAsStateWithLifecycle()
     val currentUser by mainViewModel.currentUser.collectAsStateWithLifecycle()
+    val isLoggedIn by mainViewModel.isLoggedIn.collectAsStateWithLifecycle()
+
+    // Akun lama (sebelum fakultas diwajibkan) diminta melengkapi fakultas dulu;
+    // akun baru sudah mengisinya saat mendaftar.
+    var fakultasSedangSimpan by remember { mutableStateOf(false) }
+    var fakultasGalat by remember { mutableStateOf<String?>(null) }
+    if (isLoggedIn && butuhLengkapiFakultas(currentUser)) {
+        org.umn.application_ketemu.ui.components.LengkapiFakultasDialog(
+            user = currentUser,
+            sedangMenyimpan = fakultasSedangSimpan,
+            pesanGalat = fakultasGalat,
+            onSimpan = { fakultas ->
+                if (!fakultasSedangSimpan) {
+                    fakultasSedangSimpan = true
+                    fakultasGalat = null
+                    scope.launch {
+                        val hasil = runCatching {
+                            container.userRepository.updateFakultas(currentUser.id, fakultas)
+                        }.getOrNull()
+                        fakultasSedangSimpan = false
+                        if (hasil != null) {
+                            container.session.signIn(hasil)
+                        } else {
+                            fakultasGalat = "Gagal menyimpan fakultas. Periksa koneksi lalu coba lagi."
+                        }
+                    }
+                }
+            },
+            onKeluar = { scope.launch { container.authRepository.signOut() } }
+        )
+    }
+
 
     // Lonceng di Aktivitas dan Pesan memakai sumber yang sama dengan Beranda supaya
     // badge-nya tidak pernah berbeda antar tab.

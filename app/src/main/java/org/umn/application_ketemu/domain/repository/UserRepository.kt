@@ -24,6 +24,9 @@ interface UserRepository {
     /** Tandai akun sudah diverifikasi kampus (atau batalkan). */
     suspend fun setVerified(userId: String, verified: Boolean): UserProfile?
 
+    /** Menyimpan fakultas akun sendiri (dipakai layar "Lengkapi data"). */
+    suspend fun updateFakultas(userId: String, fakultas: String): UserProfile?
+
     /** Blokir / buka blokir akun. */
     suspend fun setBanned(userId: String, banned: Boolean): UserProfile?
 

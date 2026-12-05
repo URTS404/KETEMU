@@ -30,6 +30,9 @@ class InMemoryUserRepository(
     override suspend fun setVerified(userId: String, verified: Boolean): UserProfile? =
         update(userId) { it.copy(isVerified = verified) }
 
+    override suspend fun updateFakultas(userId: String, fakultas: String): UserProfile? =
+        update(userId) { it.copy(fakultas = fakultas.trim()) }
+
     override suspend fun setBanned(userId: String, banned: Boolean): UserProfile? =
         update(userId) { it.copy(isBanned = banned) }
 
