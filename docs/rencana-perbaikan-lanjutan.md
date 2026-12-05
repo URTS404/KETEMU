@@ -370,9 +370,70 @@ detail klaim sisi user menampilkan alasan apa adanya.
 - **`db/0044` belum dijalankan user**; setelah dijalankan, pendaftaran baru
   tanpa fakultas akan ditolak server.
 
+### 11. Layar sambutan: hapus tombol ke form daftar + turunkan konten — SELESAI
+
+**Hasil** (`ec0b98d`): tombol "Kembali ke Form Daftar" dihapus beserta parameter
+`onGantiAkun`; konten memakai `statusBarsPadding` + padding atas 32dp supaya
+logo/judul tidak tertutup kamera depan/poni. Teruji login Indra di emulator-5554.
+
+### 12. Ubah nomor HP & kata sandi dari layar Akun — SELESAI
+
+**Hasil** (`f08878c`): kartu "Keamanan akun" berisi dua dialog. Nomor HP divalidasi
+9–15 digit (boleh +62) dan disimpan ke `profiles.phone` lewat RLS sendiri; kata
+sandi lama diverifikasi dengan login ulang sebelum `auth.updateUser`. Teruji:
+nomor 081234567890 tersimpan dan tampil tanpa perlu login ulang.
+
+### 13. Blokir akun dengan alasan + layar merah — SELESAI (kode), migrasi belum
+
+**Hasil** (`31243e0`, migrasi `db/0045_alasan_blokir.sql`):
+- Kolom `banned_reason/banned_at/banned_by`; trigger 0011 dikunci juga untuk
+  kolom baru; RPC `my_account_status()` mengembalikan status milik pemanggil.
+- Dialog admin mewajibkan alasan; unban menghapus alasan.
+- Layar merah "Akun Kamu Diblokir" menampilkan alasan + hanya tombol Kembali.
+- Sebelum 0045 dijalankan, blokir tetap menyimpan `is_banned` (fallback) dan
+  login menampilkan pesan tanpa alasan. **0045 belum dijalankan user.**
+
+### 14. Tiga status akun + verifikasi otomatis + audit chat — SELESAI (kode)
+
+**Keputusan user**: semua akun baru auto-verifikasi; admin boleh menurunkan
+status bila anomali, mengaudit lewat chat, lalu memulihkan atau memblokir.
+Akun belum verifikasi dilarang membuat laporan DAN mengajukan klaim; membaca
+serta chat tetap boleh.
+
+**Hasil** (`19325d2`, migrasi `db/0046_auto_verifikasi.sql` + `db/0047_chat_audit.sql`):
+- Akun baru `is_verified = true` (handle_new_user), akun lama yang belum
+  terverifikasi ikut diselaraskan kecuali yang diblokir.
+- Trigger server menolak laporan/klaim dari USER/DOSEN belum verifikasi;
+  aplikasi menahan tombol lapor dengan dialog dan klaim dengan pesan.
+- Percakapan audit: `conversations.report_id` boleh null + `jenis`, RPC
+  `start_audit_conversation` (ADMIN saja), view memberi judul "Audit akun";
+  tombol "Chat audit" ada di setiap kartu layar Pengguna.
+- Layar Akun menampilkan status terverifikasi/belum; blokir hanya tampil di
+  admin dan di layar merah saat login. **0046 & 0047 belum dijalankan user.**
+
+### 15. "Ingat saya" (email + sandi otomatis) — SELESAI
+
+**Hasil** (`59eb268`): checkbox di formulir Masuk. Data disimpan di prefs privat
+dan dienkripsi AES-GCM dengan kunci Android Keystore (bukan plaintext, bukan
+cache yang bisa dibersihkan sistem). Default mati; mematikan centang menghapus
+simpanan. Batasnya: perangkat yang sudah terbuka dan di-root tetap bisa membaca
+autofill lokal — karena itu fitur ini opt-in.
+
+### 16. Auto-logout setelah aplikasi ditinggal — SELESAI
+
+**Hasil** (`c8c3b0a`, tanpa migrasi baru):
+- `Pengaturan.idleLogoutMenit` (default 5, 1–60) ditambahkan ke `app_settings`
+  dan bisa diubah admin di layar Pengaturan.
+- `MainActivity.onStop` mencatat waktu ditinggal; saat aplikasi dibuka lagi
+  (atau sesi dipulihkan setelah proses mati) sesi diputus bila melewati batas.
+- Nilai batas di-cache lokal dan disegarkan dari server saat aplikasi mulai.
+
 ## Cara memulai sesi baru
 
-1. `git log --oneline -5` — pastikan di `5266770` atau setelahnya.
+1. `git log --oneline -5` — pastikan di `c8c3b0a` atau setelahnya.
 2. Buka `docs/rencana-perbaikan-lanjutan.md` ini.
-3. Semua tugas 1–10 selesai di kode. Sisa: user menjalankan `db/0044`, lalu
-   aplikasi dibagikan ke teman untuk uji lapangan.
+3. Tugas 1–16 selesai di kode. **Migrasi yang belum dijalankan user:**
+   `db/0044_fakultas_wajib.sql`, `db/0045_alasan_blokir.sql`,
+   `db/0046_auto_verifikasi.sql`, `db/0047_chat_audit.sql` (urut).
+4. Setelah keempatnya jalan: uji ulang login akun diblokir (alasan tampil),
+   pendaftaran baru (langsung terverifikasi), dan Chat audit dari layar Pengguna.

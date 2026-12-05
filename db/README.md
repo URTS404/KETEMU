@@ -46,6 +46,9 @@ Berkas SQL siap dijalankan manual di **Supabase SQL Editor**. Urutannya penting.
 | `0043_alasan_tolak_klaim.sql` | Kolom `claims.reject_code` (alasan tetap) + catatan bebas tetap di `decision_note` |
 | `0044_fakultas_wajib.sql` | Constraint `profiles_fakultas_wajib` (USER/DOSEN wajib fakultas, NOT VALID agar akun lama bisa melengkapi) |
 
+| `0045_alasan_blokir.sql` | Alasan blokir + RPC status akun untuk layar akun diblokir |
+| `0046_auto_verifikasi.sql` | Akun baru otomatis terverifikasi + trigger laporan/klaim wajib verifikasi |
+| `0047_chat_audit.sql` | Percakapan audit admin tanpa laporan + view chat_threads |
 ## 1. Buat project
 
 1. Buka <https://supabase.com/dashboard> → **New project**.
@@ -89,6 +92,9 @@ Di **SQL Editor**, buka berkas lalu copy-paste isinya, tekan **Run**, urut:
 23. `db/0042_lokasi_kampus.sql` - dropdown lokasi + usulan lokasi oleh pengguna (jalankan setelah 0041)
 24. `db/0043_alasan_tolak_klaim.sql` - kode alasan penolakan klaim terlihat pemilik (jalankan setelah 0042)
 25. `db/0044_fakultas_wajib.sql` - fakultas wajib untuk mahasiswa/dosen (jalankan setelah 0043)
+26. `db/0045_alasan_blokir.sql` - alasan blokir akun + my_account_status()
+27. `db/0046_auto_verifikasi.sql` - verifikasi otomatis akun baru + penjaga laporan/klaim
+28. `db/0047_chat_audit.sql` - percakapan audit admin tanpa laporan
 
 Berkas `0004`–`0009` serta `0021` dan `0025` hanya berisi data contoh dan
 pemeriksaan; jalankan bila perlu.
