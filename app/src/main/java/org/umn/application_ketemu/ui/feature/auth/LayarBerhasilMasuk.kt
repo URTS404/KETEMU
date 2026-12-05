@@ -11,13 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,7 +56,6 @@ import org.umn.application_ketemu.ui.theme.BrandTealSoft
 fun LayarBerhasilMasuk(
     user: UserProfile,
     onLanjut: () -> Unit,
-    onGantiAkun: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     // Latar eksplisit dari tema: dulu layar ini transparan sehingga pada mode
@@ -69,8 +68,11 @@ fun LayarBerhasilMasuk(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
+            // Konten diturunkan dari kamera depan/poni layar: statusBarsPadding
+            // saja tidak cukup pada HP dengan cutout tinggi.
+            .padding(horizontal = 20.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -215,15 +217,6 @@ fun LayarBerhasilMasuk(
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold
             )
-        }
-        OutlinedButton(
-            onClick = onGantiAkun,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(18.dp)
-        ) {
-            Text("Kembali ke Form Daftar", style = MaterialTheme.typography.labelLarge)
         }
     }
     }
