@@ -48,6 +48,8 @@ import org.umn.application_ketemu.ui.components.PesanSnackbarHost
 fun AdminResolusiScreen(
     viewModel: AdminResolusiViewModel,
     onBack: () -> Unit,
+    /** Membuka utas chat dengan pemilik laporan agar bukti diminta di sana. */
+    onOpenChat: (reportId: String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val daftar by viewModel.pending.collectAsStateWithLifecycle()
@@ -136,6 +138,12 @@ fun AdminResolusiScreen(
                             )
                         }
                         Spacer(Modifier.height(6.dp))
+                        TextButton(
+                            onClick = { onOpenChat(resolusi.reportId) },
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                        ) {
+                            Text("Chat dengan pemilik (minta bukti)")
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = {

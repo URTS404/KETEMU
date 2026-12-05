@@ -669,7 +669,18 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         viewModel(factory = adminResolusiViewModelFactory(container))
                     org.umn.application_ketemu.ui.feature.admin.AdminResolusiScreen(
                         viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        onOpenChat = { reportId ->
+                            scope.launch {
+                                val conversationId =
+                                    container.chatRepository.startConversation(reportId)
+                                if (conversationId != null) {
+                                    navController.navigate(
+                                        KetemuRoutes.conversation(conversationId)
+                                    )
+                                }
+                            }
+                        }
                     )
                 }
 
