@@ -6,11 +6,12 @@ supaya pekerjaan tidak bergantung pada ingatan percakapan.
 
 ## Kondisi terakhir yang terverifikasi
 
-- Commit terakhir: redesign pop-up (f54ca7a) + dokumen ini.
-- `./gradlew testDebugUnitTest` → **186 test lulus** (34 kelas, 0 gagal);
+- Commit terakhir: dropdown sasaran pengumuman (fe1730b) + dokumen ini.
+- `./gradlew testDebugUnitTest` → **187 test lulus** (34 kelas, 0 gagal);
   `assembleDebug` sukses.
 - Dua emulator (RAM 2 GB masing-masing): `emulator-5554` = Indra (mahasiswa),
-  `emulator-5556` = Ester (admin), keduanya APK build `f54ca7a`.
+  `emulator-5556` = Ester (admin), keduanya APK build `fe1730b`.
+- `db/0040_pengumuman_jadwal.sql` sudah dijalankan; `publish_at` aktif.
 - `db/0039_kategori_barang.sql` **sudah dijalankan user** (kolom urutan/aktif
   ada; user menambah kategori "Alat Tulis" saat menguji).
 - **Migrasi `db/0040_pengumuman_jadwal.sql` belum dijalankan user.** Tanpa itu
@@ -254,6 +255,22 @@ sasaran ("Untuk: Semua Pengguna" / "Satpam" / "Fakultas ..."), meta waktu
   admin `Ester`. Hasil: pop-up tampil sekali → tidak muncul saat dibuka ulang →
   muncul lagi saat simulasi hari baru → tidak muncul bila sakelar dimatikan
   manual. Total **186 test lulus**.
+
+**Revisi sasaran (fe1730b, permintaan user)**: pilihan **peran dan fakultas
+memakai dropdown**, bukan isian bebas — salah satu huruf salah membuat
+pengumuman tidak pernah cocok dengan profil pengguna.
+- Peran diambil dari `UserRole` (nilai `USER/DOSEN/STAFF/SATPAM/ADMIN`, label
+  "Mahasiswa/Dosen/Staf/Satpam/Admin"); fakultas dari `PilihanProfil.FAKULTAS`
+  — daftar yang sama dengan formulir pendaftaran (4 fakultas).
+- Berganti jenis sasaran mengosongkan nilai lama ("SATPAM" tidak terbawa ke
+  Fakultas). Label pop-up tidak lagi menggandakan kata "Fakultas".
+- Teruji di 2 emulator: dropdown peran 5 pilihan, fakultas 4 pilihan; kirim ke
+  Fakultas Teknik & Informatika tersimpan `target_nilai` persis dan pop-up
+  mahasiswa FTI menampilkan "Untuk: Fakultas Teknik & Informatika".
+  Total **187 test lulus**. Data uji dihapus.
+
+`db/0040_pengumuman_jadwal.sql` **sudah dijalankan user** (5 Des 2026); baris
+lama ter-backfill dan `publish_at` sekarang terisi saat admin memilih jadwal.
 
 ### 7. Tombol "Sudah ketemu" harus diverifikasi petugas (#9)
 
