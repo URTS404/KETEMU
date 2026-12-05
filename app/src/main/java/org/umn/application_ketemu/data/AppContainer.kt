@@ -24,6 +24,7 @@ import org.umn.application_ketemu.data.auth.LocalAuthRepository
 import org.umn.application_ketemu.data.auth.SupabaseAuthRepository
 import org.umn.application_ketemu.data.remote.SupabaseAuditLogRepository
 import org.umn.application_ketemu.data.remote.SupabaseClaimRepository
+import org.umn.application_ketemu.data.remote.SupabaseLokasiRepository
 import org.umn.application_ketemu.data.remote.SupabaseResolusiRepository
 import org.umn.application_ketemu.data.remote.SupabaseMatchRepository
 import org.umn.application_ketemu.data.remote.SupabaseNotificationRepository
@@ -53,6 +54,8 @@ import org.umn.application_ketemu.domain.repository.ConversationRepository
 import org.umn.application_ketemu.domain.repository.MatchRepository
 import org.umn.application_ketemu.domain.repository.NotificationRepository
 import org.umn.application_ketemu.domain.repository.MasterOpsiRepository
+import org.umn.application_ketemu.domain.repository.LokasiLokal
+import org.umn.application_ketemu.domain.repository.LokasiRepository
 import org.umn.application_ketemu.domain.repository.ReportRepository
 import org.umn.application_ketemu.domain.repository.ResolusiRepository
 import org.umn.application_ketemu.domain.repository.ResolusiMemori
@@ -208,6 +211,13 @@ class AppContainer(context: Context) {
         SupabaseClaimRepository(SupabaseProvider.client)
     } else {
         InMemoryClaimRepository()
+    }
+
+    /** Master lokasi kampus + usulan lokasi (db/0042). */
+    val lokasiRepository: LokasiRepository = if (SupabaseProvider.isConfigured) {
+        SupabaseLokasiRepository(SupabaseProvider.client)
+    } else {
+        LokasiLokal()
     }
 
     /** Pengajuan "barang sudah ketemu" + antrean verifikasi petugas (db/0041). */

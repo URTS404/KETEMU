@@ -19,12 +19,16 @@ import org.umn.application_ketemu.data.session.SessionStore
 import org.umn.application_ketemu.domain.model.AppNotification
 import org.umn.application_ketemu.domain.model.AppNotificationType
 import org.umn.application_ketemu.domain.model.GeoPoint
+import org.umn.application_ketemu.data.repository.LokasiStore
 import org.umn.application_ketemu.domain.model.ItemType
+import org.umn.application_ketemu.domain.model.LokasiBarang
 import org.umn.application_ketemu.domain.model.KategoriBarang
 import org.umn.application_ketemu.domain.model.Report
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.SyncStatus
 import org.umn.application_ketemu.domain.repository.KategoriRepository
+import org.umn.application_ketemu.domain.repository.LokasiLokal
+import org.umn.application_ketemu.domain.repository.LokasiRepository
 import org.umn.application_ketemu.domain.repository.NotificationRepository
 import org.umn.application_ketemu.domain.repository.ReportRepository
 import java.util.UUID
@@ -88,14 +92,46 @@ class CreateReportViewModel(
     private val unggahFoto: (suspend (String) -> String?)? = null,
     /** Sumber daftar kategori (dikelola admin); kosong = pakai kategori bawaan. */
     private val kategoriRepository: KategoriRepository = KategoriLokal(),
+    /** Sumber master lokasi (db/0042); usulan diteruskan ke admin. */
+    private val lokasiRepository: LokasiRepository = LokasiLokal(),
 ) : ViewModel() {
 
     /** Kategori yang ditampilkan di formulir; ikut berubah bila admin menambah. */
     val kategori: StateFlow<List<KategoriBarang>> = KategoriStore.daftar
 
+    /** Lokasi yang bisa dipilih di formulir; ikut berubah saat admin menambah. */
+    val lokasi: StateFlow<List<LokasiBarang>> = LokasiStore.daftar
+
     init {
         viewModelScope.launch {
             KategoriStore.simpan(kategoriRepository.daftar())
+            runCatching { LokasiStore.simpan(lokasiRepository.daftar()) }
+        }
+    }
+
+    private val _lokasiInfo = MutableStateFlow<String?>(null)
+
+    /** Pesan sekali tampil setelah mengusulkan lokasi baru. */
+    val lokasiInfo: StateFlow<String?> = _lokasiInfo.asStateFlow()
+
+    fun bersihkanLokasiInfo() {
+        _lokasiInfo.value = null
+    }
+
+    /**
+     * Mengusulkan lokasi baru. Tidak menambah lokasi langsung — usulan masuk
+     * antrean admin (db/0042) supaya hanya admin yang menambah lokasi.
+     */
+    fun usulkanLokasi(nama: String, gedung: String) = viewModelScope.launch {
+        runCatching {
+            lokasiRepository.usulkan(nama.trim(), gedung)
+        }.onSuccess { hasil ->
+            _lokasiInfo.value = hasil.fold(
+                onSuccess = { "Usulan terkirim. Admin akan meninjaunya." },
+                onFailure = { "Usulan gagal dikirim. Pastikan nama belum terdaftar." }
+            )
+        }.onFailure {
+            _lokasiInfo.value = "Usulan gagal dikirim. Coba lagi."
         }
     }
 

@@ -22,6 +22,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.remember
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,11 +36,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.domain.model.GeoPoint
 import org.umn.application_ketemu.domain.model.ItemType
+import org.umn.application_ketemu.domain.model.LokasiBarang
 import org.umn.application_ketemu.domain.model.KategoriBawaan
 import org.umn.application_ketemu.domain.model.KategoriBarang
 import org.umn.application_ketemu.ui.components.SubmissionFeedbackDialog
@@ -73,6 +81,8 @@ fun CreateReportScreen(
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
     val saveState by viewModel.saveState.collectAsStateWithLifecycle()
     val kategori by viewModel.kategori.collectAsStateWithLifecycle()
+    val lokasiTersedia by viewModel.lokasi.collectAsStateWithLifecycle()
+    val lokasiInfo by viewModel.lokasiInfo.collectAsStateWithLifecycle()
     val isSaving = saveState is SaveUiState.Saving
 
     val savingTitle = stringResource(R.string.create_saving_title)
@@ -117,6 +127,10 @@ fun CreateReportScreen(
             isSubmitting = isSaving,
             initialType = initialType,
             kategoriPilihan = kategori,
+            lokasiPilihan = lokasiTersedia,
+            lokasiInfo = lokasiInfo,
+            onUsulkanLokasi = viewModel::usulkanLokasi,
+            onBersihkanLokasiInfo = viewModel::bersihkanLokasiInfo,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
@@ -218,6 +232,10 @@ private fun ReportForm(
     isSubmitting: Boolean,
     initialType: ItemType,
     kategoriPilihan: List<KategoriBarang>,
+    lokasiPilihan: List<LokasiBarang>,
+    lokasiInfo: String?,
+    onUsulkanLokasi: (String, String) -> Unit,
+    onBersihkanLokasiInfo: () -> Unit,
     onSubmit: (ReportDraft) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -226,6 +244,10 @@ private fun ReportForm(
     var description by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(KategoriBawaan.LAINNYA) }
     var location by rememberSaveable { mutableStateOf("") }
+
+    var showUsulanDialog by remember { mutableStateOf(false) }
+    var usulanNama by remember { mutableStateOf("") }
+    var usulanGedung by remember { mutableStateOf("") }
     // Titik peta disimpan sebagai dua Double (bukan objek GeoPoint) agar tetap
     // bertahan saat rotasi layar lewat rememberSaveable.
     var latitude by rememberSaveable { mutableStateOf<Double?>(null) }
@@ -332,21 +354,74 @@ private fun ReportForm(
             pilihan = kategoriPilihan
         )
 
-        OutlinedTextField(
-            value = location,
-            onValueChange = { location = it },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            shape = MaterialTheme.shapes.small,
-            label = { Text(stringResource(R.string.create_field_location)) },
-            placeholder = { Text(stringResource(R.string.create_field_location_hint)) },
+        // Lokasi kini dipilih dari master (db/0042), bukan diketik bebas:
+        // statistik lokasi tetap rapi dan pengguna tidak menulis tempat fiktif.
+        // Bila belum ada, pengguna mengusulkan dan ADMIN yang menambahkannya.
+        LokasiField(
+            pilihan = lokasiPilihan,
+            terpilih = location,
             isError = showErrors && location.isBlank(),
-            supportingText = if (showErrors && location.isBlank()) {
-                { Text(stringResource(R.string.create_error_location)) }
-            } else {
-                null
+            onPilih = { location = it },
+            onUsulkan = {
+                usulanNama = ""
+                usulanGedung = ""
+                showUsulanDialog = true
             }
         )
+
+        if (lokasiInfo != null) {
+            AlertDialog(
+                onDismissRequest = { onBersihkanLokasiInfo() },
+                title = { Text("Usulan lokasi") },
+                text = { Text(lokasiInfo.orEmpty()) },
+                confirmButton = {
+                    TextButton(onClick = { onBersihkanLokasiInfo() }) {
+                        Text("Mengerti")
+                    }
+                }
+            )
+        }
+
+        if (showUsulanDialog) {
+            AlertDialog(
+                onDismissRequest = { showUsulanDialog = false },
+                title = { Text("Usulkan lokasi baru") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            "Usulan dikirim ke ADMIN untuk ditambahkan. Setelah " +
+                                "disetujui, lokasi muncul di dropdown semua pengguna.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        OutlinedTextField(
+                            value = usulanNama,
+                            onValueChange = { usulanNama = it },
+                            label = { Text("Nama lokasi") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = usulanGedung,
+                            onValueChange = { usulanGedung = it },
+                            label = { Text("Gedung / patokan (opsional)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            onUsulkanLokasi(usulanNama, usulanGedung)
+                            showUsulanDialog = false
+                        }
+                    ) { Text("Kirim usulan") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showUsulanDialog = false }) { Text("Batal") }
+                }
+            )
+        }
 
         LocationPickerField(
             point = coordinates,
@@ -394,6 +469,74 @@ private fun ReportForm(
             Text(
                 text = stringResource(R.string.create_save),
                 style = MaterialTheme.typography.labelLarge
+            )
+        }
+    }
+}
+
+/**
+ * Dropdown lokasi: nilai yang disimpan adalah **nama** lokasi (kolom
+ * `last_seen_location` tetap dipakai laporan lama dan statistik), tetapi asalnya
+ * selalu dari master `locations`. Pilihan terakhir membuka usulan ke admin.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LokasiField(
+    pilihan: List<LokasiBarang>,
+    terpilih: String,
+    isError: Boolean,
+    onPilih: (String) -> Unit,
+    onUsulkan: () -> Unit
+) {
+    var terbuka by remember { mutableStateOf(false) }
+
+    ExposedDropdownMenuBox(
+        expanded = terbuka,
+        onExpandedChange = { terbuka = !terbuka }
+    ) {
+        OutlinedTextField(
+            value = terpilih,
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(),
+            shape = MaterialTheme.shapes.small,
+            label = { Text(stringResource(R.string.create_field_location)) },
+            placeholder = { Text(stringResource(R.string.create_field_location_hint)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = terbuka) },
+            isError = isError,
+            supportingText = if (isError) {
+                { Text(stringResource(R.string.create_error_location)) }
+            } else {
+                null
+            }
+        )
+        ExposedDropdownMenu(
+            expanded = terbuka,
+            onDismissRequest = { terbuka = false }
+        ) {
+            pilihan.forEach { lokasi ->
+                DropdownMenuItem(
+                    text = { Text(lokasi.label(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    onClick = {
+                        onPilih(lokasi.name)
+                        terbuka = false
+                    }
+                )
+            }
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        "+ Usulkan lokasi baru…",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                },
+                onClick = {
+                    terbuka = false
+                    onUsulkan()
+                }
             )
         }
     }

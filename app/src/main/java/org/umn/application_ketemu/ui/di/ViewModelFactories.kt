@@ -159,7 +159,8 @@ fun createReportViewModelFactory(container: AppContainer): ViewModelProvider.Fac
                 // sendiri (content://), sehingga perangkat lain tidak bisa melihatnya.
                 unggahFoto = container.unggahFotoLaporan,
                 hitungVektorFoto = container.hitungVektorFoto,
-                kategoriRepository = container.kategoriRepository
+                kategoriRepository = container.kategoriRepository,
+                lokasiRepository = container.lokasiRepository
             )
         }
     }
@@ -224,6 +225,17 @@ fun pengumumanUserViewModelFactory(container: AppContainer): ViewModelProvider.F
     }
 
 /** Panel admin: kategori barang yang dipakai formulir laporan. */
+/** Panel admin: master lokasi + usulan (db/0042). */
+fun adminLokasiViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            org.umn.application_ketemu.ui.feature.admin.AdminLokasiViewModel(
+                repository = container.lokasiRepository,
+                session = container.session
+            )
+        }
+    }
+
 /** Panel admin: antrean verifikasi "barang sudah ketemu" (db/0041). */
 fun adminResolusiViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
