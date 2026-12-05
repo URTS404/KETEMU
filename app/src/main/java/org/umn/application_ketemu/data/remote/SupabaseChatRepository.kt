@@ -144,6 +144,16 @@ class SupabaseChatRepository(
         android.util.Log.e("Chat", "start_conversation gagal: ${it.message}")
     }.getOrNull()
 
+    override suspend fun startAuditConversation(userId: String): String? = runCatching {
+        val id = client.postgrest
+            .rpc("start_audit_conversation", buildJsonObject { put("p_user_id", userId) })
+            .decodeAs<String>()
+        refresh()
+        id
+    }.onFailure {
+        android.util.Log.e("Chat", "start_audit_conversation gagal: ${it.message}")
+    }.getOrNull()
+
     override suspend fun send(conversationId: String, body: String, isTemplate: Boolean): Boolean {
         val teks = body.trim()
         if (teks.isEmpty()) return false
@@ -565,7 +575,7 @@ class SupabaseChatRepository(
     @Serializable
     internal data class ConversationRow(
         val id: String = "",
-        @SerialName("report_id") val reportId: String = "",
+        @SerialName("report_id") val reportId: String? = null,
         @SerialName("report_title") val reportTitle: String? = null,
         @SerialName("report_type") val reportType: String? = null,
         @SerialName("partner_name") val partnerName: String? = null,
@@ -575,10 +585,12 @@ class SupabaseChatRepository(
     ) {
         /** View `chat_threads` sudah memilih lawan bicara sesuai pembaca. */
         fun toThread(@Suppress("UNUSED_PARAMETER") currentUserId: String?): ChatThread? {
+            // Percakapan audit tidak punya laporan; judulnya sudah di-coalesce
+            // oleh view menjadi "Audit akun". Selain itu judul laporan wajib ada.
             val title = reportTitle ?: return null
             return ChatThread(
                 id = id,
-                reportId = reportId,
+                reportId = reportId.orEmpty(),
                 reportTitle = title,
                 reportType = reportType.orEmpty(),
                 partnerName = partnerName?.ifBlank { null } ?: "Pengguna",

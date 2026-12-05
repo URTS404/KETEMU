@@ -46,6 +46,22 @@ class InMemoryChatRepository(
         return id
     }
 
+    override suspend fun startAuditConversation(userId: String): String {
+        threads.value.firstOrNull { it.reportId.isBlank() && it.id.contains(userId) }?.let { return it.id }
+        val id = "local-audit-$userId"
+        threads.value = threads.value + ChatThread(
+            id = id,
+            reportId = "",
+            reportTitle = "Audit akun",
+            reportType = "AUDIT",
+            partnerName = "Pengguna",
+            partnerRole = "USER",
+            lastMessage = "",
+            lastMessageAt = System.currentTimeMillis()
+        )
+        return id
+    }
+
     override suspend fun send(conversationId: String, body: String, isTemplate: Boolean): Boolean {
         val message = ChatMessage(
             id = UUID.randomUUID().toString(),

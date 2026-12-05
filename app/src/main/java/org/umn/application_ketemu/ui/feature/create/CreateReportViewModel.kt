@@ -212,6 +212,14 @@ class CreateReportViewModel(
                 val online = isOnline.first()
                 val now = System.currentTimeMillis()
                 val owner = session.currentUser.value
+                // Lapis kedua setelah tombol Beranda: deep link tetap ditolak.
+                if ((owner.role == org.umn.application_ketemu.domain.model.UserRole.USER ||
+                        owner.role == org.umn.application_ketemu.domain.model.UserRole.DOSEN) &&
+                    !owner.isVerified
+                ) {
+                    _saveState.value = SaveUiState.Error
+                    return@launch
+                }
 
                 // Foto diunggah lebih dulu: baris laporan harus menyimpan URL
                 // https, bukan URI lokal HP yang tak terbaca perangkat lain.

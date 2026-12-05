@@ -49,7 +49,8 @@ fun loginViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
         initializer {
             LoginViewModel(
                 session = container.session,
-                authRepository = container.authRepository
+                authRepository = container.authRepository,
+                kredensial = container.kredensialTersimpan
             )
         }
     }
@@ -336,6 +337,7 @@ fun adminUsersViewModelFactory(container: AppContainer): ViewModelProvider.Facto
             AdminUsersViewModel(
                 userRepository = container.userRepository,
                 staffKeyRepository = container.staffKeyRepository,
+                chatRepository = container.chatRepository,
                 session = container.session
             )
         }

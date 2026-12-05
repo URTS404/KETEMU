@@ -33,6 +33,12 @@ interface ChatRepository {
      */
     suspend fun startConversation(reportId: String): String?
 
+    /**
+     * Mulai (atau buka ulang) percakapan audit dengan pengguna mana pun,
+     * tanpa terikat laporan. Hanya ADMIN; server menolak peran lain.
+     */
+    suspend fun startAuditConversation(userId: String): String?
+
     /** Kirim pesan; [isTemplate] menandai pemakaian balasan cepat petugas. */
     suspend fun send(conversationId: String, body: String, isTemplate: Boolean = false): Boolean
 

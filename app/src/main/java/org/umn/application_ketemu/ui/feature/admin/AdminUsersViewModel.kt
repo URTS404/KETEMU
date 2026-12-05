@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.umn.application_ketemu.data.session.SessionStore
+import org.umn.application_ketemu.domain.repository.ChatRepository
 import org.umn.application_ketemu.domain.model.UserProfile
 import org.umn.application_ketemu.domain.model.UserRole
 import org.umn.application_ketemu.domain.repository.StaffKeyRepository
@@ -35,6 +36,7 @@ data class AdminUsersUiState(
 class AdminUsersViewModel(
     private val userRepository: UserRepository,
     private val staffKeyRepository: StaffKeyRepository,
+    private val chatRepository: ChatRepository,
     private val session: SessionStore
 ) : ViewModel() {
 
@@ -118,6 +120,25 @@ class AdminUsersViewModel(
         messageFor(updated) {
             if (it.isBanned) "${it.fullName} diblokir dan tidak dapat masuk."
             else "Blokir ${it.fullName} dibuka."
+        }
+    }
+
+    /**
+     * Buka percakapan "Audit akun" dengan pengguna ini (tanpa laporan).
+     * Hanya ADMIN; server juga menolak peran lain lewat RPC 0047.
+     */
+    fun bukaChatAudit(userId: String, onBerhasil: (String) -> Unit) = manage {
+        if (!session.currentUser.value.role.canManageUsers) {
+            _uiState.value = _uiState.value.copy(message = AdminUiText.ACCESS_DENIED)
+            return@manage
+        }
+        val id = chatRepository.startAuditConversation(userId)
+        if (id == null) {
+            _uiState.value = _uiState.value.copy(
+                message = "Percakapan audit belum tersedia. Jalankan db/0047_chat_audit.sql."
+            )
+        } else {
+            onBerhasil(id)
         }
     }
 

@@ -12,6 +12,8 @@ internal object ClaimUiText {
     const val MIN_ANSWER_LENGTH = 15
 
     const val REPORT_NOT_FOUND = "Laporan tidak ditemukan."
+    const val BELUM_VERIFIKASI =
+        "Akun belum diverifikasi, jadi belum bisa mengajukan klaim. Hubungi admin KETEMU."
     const val OWN_REPORT = "Ini laporan Anda sendiri, jadi tidak perlu diklaim."
     const val NOT_AT_POS =
         "Klaim hanya bisa diajukan untuk barang temuan yang sudah dititipkan di pos."
