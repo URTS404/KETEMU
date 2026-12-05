@@ -56,7 +56,8 @@ private class ClaimRepoPalsu(awal: List<Claim>) : ClaimRepository {
         claimId: String,
         approve: Boolean,
         decidedBy: String,
-        note: String?
+        note: String?,
+        rejectCode: String?
     ): Claim? = null
 
     override suspend fun completeHandover(claimId: String, code: String?): HandoverResult {

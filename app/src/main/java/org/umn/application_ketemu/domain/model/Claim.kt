@@ -20,6 +20,8 @@ data class Claim(
     val decidedAt: Long? = null,
     val decidedBy: String? = null,
     val decisionNote: String? = null,
+    /** Kode alasan penolakan (mis. `BUKTI_KURANG`), `null` bila klaim disetujui/menunggu. */
+    val rejectCode: String? = null,
     val pickupCode: String? = null,
     /**
      * Status laporan temuan yang diklaim. Dipakai panel petugas untuk memisahkan
@@ -29,3 +31,22 @@ data class Claim(
     /** Waktu petugas benar-benar menyerahkan barang (db/0028), `null` bila belum. */
     val handedOverAt: Long? = null
 )
+
+/** Alasan penolakan klaim yang dipilih petugas (db/0043). */
+enum class AlasanTolakKlaim(val kode: String, val label: String) {
+    BUKTI_KURANG("BUKTI_KURANG", "Bukti / ciri barang belum cukup"),
+    BUKAN_PEMILIK("BUKAN_PEMILIK", "Data pemilik tidak cocok"),
+    BARANG_BELUM_DI_POS("BARANG_BELUM_DI_POS", "Barang belum diterima pos"),
+    DUPLIKAT("DUPLIKAT", "Klaim ganda / sudah pernah diklaim"),
+    LAINNYA("LAINNYA", "Alasan lain")
+}
+
+/**
+ * Label alasan penolakan untuk pemilik barang. Kode tak dikenal tetap
+ * ditampilkan apa adanya supaya catatan lama (sebelum 0043) tidak hilang.
+ */
+fun labelAlasanTolak(kode: String?): String? {
+    val bersih = kode?.trim().orEmpty()
+    if (bersih.isEmpty()) return null
+    return AlasanTolakKlaim.entries.firstOrNull { it.kode == bersih }?.label ?: bersih
+}

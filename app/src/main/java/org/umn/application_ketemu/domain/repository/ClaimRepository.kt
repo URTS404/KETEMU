@@ -46,7 +46,8 @@ interface ClaimRepository {
         claimId: String,
         approve: Boolean,
         decidedBy: String,
-        note: String? = null
+        note: String? = null,
+        rejectCode: String? = null
     ): Claim?
 
     /**

@@ -73,6 +73,7 @@ import org.umn.application_ketemu.domain.model.ClaimStatus
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.Report
 import org.umn.application_ketemu.domain.model.ResolusiKetemu
+import org.umn.application_ketemu.domain.model.labelAlasanTolak
 import org.umn.application_ketemu.domain.model.StatusResolusi
 import org.umn.application_ketemu.domain.model.ringkasanResolusi
 import org.umn.application_ketemu.ui.components.EmptyState
@@ -426,12 +427,18 @@ private fun MyClaimCard(
                 }
 
                 claim.status == ClaimStatus.DITOLAK -> {
+                    // Alasan tetap (kode) + catatan bebas petugas, apa adanya —
+                    // pemilik harus tahu apa yang harus diperbaiki.
+                    val alasan = labelAlasanTolak(claim.rejectCode)
+                    val catatan = claim.decisionNote?.takeIf { it.isNotBlank() }
                     Text(
-                        text = claim.decisionNote?.takeIf { it.isNotBlank() }
-                            ?.let { note ->
-                                stringResource(R.string.claim_status_rejected_note, note)
-                            }
-                            ?: stringResource(R.string.claim_status_rejected_desc),
+                        text = when {
+                            alasan != null && catatan != null -> "$alasan. $catatan"
+                            alasan != null -> alasan
+                            catatan != null ->
+                                stringResource(R.string.claim_status_rejected_note, catatan)
+                            else -> stringResource(R.string.claim_status_rejected_desc)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

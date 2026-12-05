@@ -106,9 +106,15 @@ class AdminClaimsViewModel(
 
     fun approve(claimId: String) = decide(claimId, approve = true, note = null)
 
-    fun reject(claimId: String, note: String? = null) = decide(claimId, approve = false, note = note)
+    fun reject(claimId: String, code: String? = null, note: String? = null) =
+        decide(claimId, approve = false, note = note, rejectCode = code)
 
-    private fun decide(claimId: String, approve: Boolean, note: String?) = viewModelScope.launch {
+    private fun decide(
+        claimId: String,
+        approve: Boolean,
+        note: String?,
+        rejectCode: String? = null
+    ) = viewModelScope.launch {
         val actor = session.currentUser.value
         if (!actor.role.canModerate) {
             _message.value = AdminUiText.ACCESS_DENIED
@@ -120,7 +126,7 @@ class AdminClaimsViewModel(
                 claimId = claimId,
                 approve = approve,
                 decidedBy = actor.fullName,
-                note = note
+                note = note, rejectCode = rejectCode
             ) ?: run {
                 _message.value = AdminUiText.CLAIM_NOT_FOUND
                 return@launch

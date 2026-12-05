@@ -93,7 +93,8 @@ class SupabaseClaimRepository(
         claimId: String,
         approve: Boolean,
         decidedBy: String,
-        note: String?
+        note: String?,
+        rejectCode: String?
     ): Claim? {
         // `decided_by` bertipe uuid; parameter domain berisi nama moderator, jadi
         // id-nya dicari dulu. Bila tidak ketemu, kolom dibiarkan null (aksi tetap
@@ -107,13 +108,30 @@ class SupabaseClaimRepository(
         }.getOrNull()
 
         val decidedAt = OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-        client.postgrest.from(TABLE).update({
-            set("status", if (approve) ClaimStatus.DISETUJUI.name else ClaimStatus.DITOLAK.name)
-            set("decided_by", moderatorId)
-            set("decided_at", decidedAt)
-            set("decision_note", note)
-        }) {
-            filter { eq("id", claimId) }
+        runCatching {
+            client.postgrest.from(TABLE).update({
+                set("status", if (approve) ClaimStatus.DISETUJUI.name else ClaimStatus.DITOLAK.name)
+                set("decided_by", moderatorId)
+                set("decided_at", decidedAt)
+                set("decision_note", note)
+                set("reject_code", if (approve) null else rejectCode)
+            }) {
+                filter { eq("id", claimId) }
+            }
+        }.onFailure { galat ->
+            val pesan = galat.message.orEmpty()
+            // Sebelum db/0043 dijalankan kolom reject_code belum ada. Keputusan
+            // tetap harus bisa disimpan (tanpa kode) agar petugas tidak macet.
+            if (!pesan.contains("reject_code") && !pesan.contains("PGRST204")) throw galat
+            android.util.Log.w("Claims", "reject_code belum ada, simpan tanpa kode: $pesan")
+            client.postgrest.from(TABLE).update({
+                set("status", if (approve) ClaimStatus.DISETUJUI.name else ClaimStatus.DITOLAK.name)
+                set("decided_by", moderatorId)
+                set("decided_at", decidedAt)
+                set("decision_note", note)
+            }) {
+                filter { eq("id", claimId) }
+            }
         }
         refresh()
         return getClaim(claimId)
@@ -280,7 +298,7 @@ class SupabaseClaimRepository(
 
         /** `profiles` harus diberi nama constraint karena tabel ini punya dua FK ke sana. */
         const val SELECT_COLUMNS =
-            "id,report_id,claimant_id,answer,status,decision_note,pickup_code,created_at,decided_at," +
+            "id,report_id,claimant_id,answer,status,decision_note,reject_code,pickup_code,created_at,decided_at," +
                 "handed_over_at," +
                 "reports(id,title,status)," +
                 "profiles!claims_claimant_id_fkey(full_name,email)"
@@ -305,6 +323,7 @@ internal fun ClaimRow.toDomain(): Claim? {
         decidedAt = decidedAt?.toEpochMillisOrNull(),
         decidedBy = null,
         decisionNote = decisionNote,
+        rejectCode = rejectCode,
         pickupCode = pickupCode,
         reportStatus = reports?.status?.let { runCatching { ReportStatus.valueOf(it) }.getOrNull() },
         handedOverAt = handedOverAt?.toEpochMillisOrNull()
