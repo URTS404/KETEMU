@@ -609,7 +609,8 @@ private fun ReportContextBanner(title: String) {
             )
             Column {
                 Text(
-                    text = stringResource(R.string.chat_about_report),
+                    text = if (title == "Audit akun") "Percakapan audit admin"
+                    else stringResource(R.string.chat_about_report),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
