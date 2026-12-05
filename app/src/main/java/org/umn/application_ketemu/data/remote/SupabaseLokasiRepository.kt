@@ -25,12 +25,16 @@ class SupabaseLokasiRepository(
 ) : LokasiRepository {
 
     override suspend fun daftar(termasukNonaktif: Boolean): List<LokasiBarang> {
-        val rows = client.postgrest
+        val rows = try {
+            client.postgrest
             .from(TABLE)
             .select(columns = Columns.raw("id,name,building,aktif")) {
                 order("name", Order.ASCENDING)
             }
             .decodeList<LokasiRow>()
+        } catch (galat: Exception) {
+            throw terjemahkan(galat)
+        }
         return rows.mapNotNull { it.toDomain() }
             .filter { termasukNonaktif || it.aktif }
     }
@@ -44,6 +48,25 @@ class SupabaseLokasiRepository(
         )
         LokasiBarang(id = id, name = bersih, building = gedung.trim())
     }.onFailure { Log.w(TAG, "tambah lokasi gagal: ${it.message}", it) }
+
+    override suspend fun ubah(id: String, nama: String, gedung: String): Result<Unit> = runCatching {
+        val bersih = nama.trim()
+        require(bersih.isNotEmpty()) { "Nama lokasi wajib diisi" }
+        client.postgrest.from(TABLE).update({
+            set("name", bersih)
+            set("building", gedung.trim())
+        }) {
+            filter { eq("id", id) }
+        }
+        Unit
+    }.onFailure { Log.w(TAG, "ubah lokasi gagal: ${it.message}", it) }
+
+    override suspend fun hapus(id: String): Result<Unit> = runCatching {
+        client.postgrest.from(TABLE).delete {
+            filter { eq("id", id) }
+        }
+        Unit
+    }.onFailure { Log.w(TAG, "hapus lokasi gagal: ${it.message}", it) }
 
     override suspend fun setAktif(id: String, aktif: Boolean): Result<Unit> = runCatching {
         client.postgrest.from(TABLE).update({ set("aktif", aktif) }) {
@@ -66,12 +89,16 @@ class SupabaseLokasiRepository(
     }.onFailure { Log.w(TAG, "usulkan lokasi gagal: ${it.message}", it) }
 
     override suspend fun daftarUsulan(): List<UsulanLokasi> {
-        val rows = client.postgrest
-            .from(SUGGESTION_TABLE)
-            .select(columns = Columns.raw(SELECT_USULAN)) {
-                order("created_at", Order.DESCENDING)
-            }
-            .decodeList<UsulanRow>()
+        val rows = try {
+            client.postgrest
+                .from(SUGGESTION_TABLE)
+                .select(columns = Columns.raw(SELECT_USULAN)) {
+                    order("created_at", Order.DESCENDING)
+                }
+                .decodeList<UsulanRow>()
+        } catch (galat: Exception) {
+            throw terjemahkan(galat)
+        }
         return rows.mapNotNull { it.toDomain() }
     }
 
@@ -101,7 +128,21 @@ class SupabaseLokasiRepository(
         Unit
     }.onFailure { Log.w(TAG, "putuskan usulan gagal: ${it.message}", it) }
 
-    private companion object {
+    /** PGRST205 = tabel belum ada (migrasi 0042 belum dijalankan). */
+    private fun terjemahkan(galat: Exception): Exception {
+        val pesan = galat.message.orEmpty()
+        return if (pesan.contains("PGRST205") || pesan.contains("locations") ||
+            pesan.contains("location_suggestions")
+        ) {
+            IllegalStateException(MIGRASI_BELUM, galat)
+        } else {
+            galat
+        }
+    }
+
+    companion object {
+        const val MIGRASI_BELUM = "MIGRASI_0042_BELUM"
+
         const val TAG = "Lokasi"
         const val TABLE = "locations"
         const val SUGGESTION_TABLE = "location_suggestions"

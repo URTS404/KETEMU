@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -53,6 +58,7 @@ fun AdminLokasiScreen(
     val daftar by viewModel.daftar.collectAsStateWithLifecycle()
     val usulan by viewModel.usulan.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
+    val migrasiBelum by viewModel.migrasiBelum.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
 
@@ -60,6 +66,10 @@ fun AdminLokasiScreen(
     var namaBaru by remember { mutableStateOf("") }
     var gedungBaru by remember { mutableStateOf("") }
     var memutuskan by remember { mutableStateOf<UsulanLokasi?>(null) }
+    var diubah by remember { mutableStateOf<LokasiBarang?>(null) }
+    var namaUbah by remember { mutableStateOf("") }
+    var gedungUbah by remember { mutableStateOf("") }
+    var dihapus by remember { mutableStateOf<LokasiBarang?>(null) }
     var setuju by remember { mutableStateOf(true) }
     var catatan by remember { mutableStateOf("") }
 
@@ -92,6 +102,26 @@ fun AdminLokasiScreen(
             if (!isAdmin) {
                 item(key = "akses") { AdminAccessDenied() }
                 return@LazyColumn
+            }
+
+            if (migrasiBelum) {
+                item(key = "migrasi") {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer
+                        )
+                    ) {
+                        Text(
+                            text = "Master lokasi belum ada di server. Jalankan " +
+                                "db/0042_lokasi_kampus.sql di Supabase, lalu buka ulang halaman ini.",
+                            modifier = Modifier.padding(14.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
             }
 
             item(key = "usulan-judul") {
@@ -170,7 +200,16 @@ fun AdminLokasiScreen(
             }
 
             items(daftar, key = { it.id }) { lokasi ->
-                LokasiRow(lokasi = lokasi, onToggle = { viewModel.setAktif(lokasi) })
+                LokasiRow(
+                    lokasi = lokasi,
+                    onToggle = { viewModel.setAktif(lokasi) },
+                    onEdit = {
+                        diubah = lokasi
+                        namaUbah = lokasi.name
+                        gedungUbah = lokasi.building
+                    },
+                    onHapus = { dihapus = lokasi }
+                )
             }
         }
     }
@@ -243,10 +282,78 @@ fun AdminLokasiScreen(
             }
         )
     }
+
+    diubah?.let { target ->
+        AlertDialog(
+            onDismissRequest = { diubah = null },
+            title = { Text("Ubah lokasi") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Nama baru langsung dipakai dropdown. Id lokasi tetap, " +
+                            "sehingga laporan lama tidak berubah.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedTextField(
+                        value = namaUbah,
+                        onValueChange = { namaUbah = it },
+                        label = { Text("Nama lokasi") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = gedungUbah,
+                        onValueChange = { gedungUbah = it },
+                        label = { Text("Gedung / patokan (opsional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.ubah(target, namaUbah, gedungUbah)
+                    diubah = null
+                }) { Text("Simpan") }
+            },
+            dismissButton = {
+                TextButton(onClick = { diubah = null }) { Text("Batal") }
+            }
+        )
+    }
+
+    dihapus?.let { target ->
+        AlertDialog(
+            onDismissRequest = { dihapus = null },
+            title = { Text("Hapus lokasi?") },
+            text = {
+                Text(
+                    "\"${target.name}\" akan hilang dari dropdown. Laporan yang sudah " +
+                        "memakai lokasi ini tetap menampilkan namanya dan tidak ikut terhapus. " +
+                        "Bila hanya ingin menyembunyikan sementara, matikan sakelar aktif saja.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.hapus(target)
+                    dihapus = null
+                }) { Text("Hapus") }
+            },
+            dismissButton = {
+                TextButton(onClick = { dihapus = null }) { Text("Batal") }
+            }
+        )
+    }
 }
 
 @Composable
-private fun LokasiRow(lokasi: LokasiBarang, onToggle: () -> Unit) {
+private fun LokasiRow(
+    lokasi: LokasiBarang,
+    onToggle: () -> Unit,
+    onEdit: () -> Unit,
+    onHapus: () -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp)
@@ -271,6 +378,18 @@ private fun LokasiRow(lokasi: LokasiBarang, onToggle: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+            }
+            IconButton(onClick = onEdit) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Ubah lokasi ${lokasi.name}"
+                )
+            }
+            IconButton(onClick = onHapus) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "Hapus lokasi ${lokasi.name}"
+                )
             }
             Switch(checked = lokasi.aktif, onCheckedChange = { onToggle() })
         }

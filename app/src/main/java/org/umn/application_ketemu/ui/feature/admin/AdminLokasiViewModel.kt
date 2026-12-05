@@ -36,6 +36,11 @@ class AdminLokasiViewModel(
     private val _usulan = MutableStateFlow<List<UsulanLokasi>>(emptyList())
     val usulan: StateFlow<List<UsulanLokasi>> = _usulan.asStateFlow()
 
+    private val _migrasiBelum = MutableStateFlow(false)
+
+    /** Tabel `locations` belum ada -> tampilkan langkah perbaikan, bukan kosong. */
+    val migrasiBelum: StateFlow<Boolean> = _migrasiBelum.asStateFlow()
+
     private val _memuat = MutableStateFlow(true)
     val memuat: StateFlow<Boolean> = _memuat.asStateFlow()
 
@@ -49,7 +54,14 @@ class AdminLokasiViewModel(
     fun muat() = viewModelScope.launch {
         _memuat.value = true
         runCatching { repository.daftar(termasukNonaktif = true) }
-            .onSuccess { _daftar.value = it }
+            .onSuccess {
+                _migrasiBelum.value = false
+                _daftar.value = it
+            }
+            .onFailure { galat ->
+                _migrasiBelum.value = galat.message ==
+                    org.umn.application_ketemu.data.remote.SupabaseLokasiRepository.MIGRASI_BELUM
+            }
         runCatching { repository.daftarUsulan() }
             .onSuccess { _usulan.value = it.filter { u -> u.menunggu } }
         _memuat.value = false
@@ -71,6 +83,24 @@ class AdminLokasiViewModel(
         } catch (e: Exception) {
             _message.value = "Gagal menambah lokasi. Coba lagi."
         }
+    }
+
+    fun ubah(lokasi: LokasiBarang, nama: String, gedung: String) = viewModelScope.launch {
+        repository.ubah(lokasi.id, nama, gedung)
+            .onSuccess {
+                _message.value = "Lokasi diperbarui menjadi \"${nama.trim()}\"."
+                muat()
+            }
+            .onFailure { _message.value = "Gagal memperbarui lokasi (mungkin nama sudah dipakai)." }
+    }
+
+    fun hapus(lokasi: LokasiBarang) = viewModelScope.launch {
+        repository.hapus(lokasi.id)
+            .onSuccess {
+                _message.value = "Lokasi \"${lokasi.name}\" dihapus dari dropdown."
+                muat()
+            }
+            .onFailure { _message.value = "Gagal menghapus lokasi. Coba lagi." }
     }
 
     fun setAktif(lokasi: LokasiBarang) = viewModelScope.launch {
