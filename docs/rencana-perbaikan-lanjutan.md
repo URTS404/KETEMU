@@ -6,12 +6,12 @@ supaya pekerjaan tidak bergantung pada ingatan percakapan.
 
 ## Kondisi terakhir yang terverifikasi
 
-- Commit terakhir: dropdown sasaran pengumuman (fe1730b) + dokumen ini.
-- `./gradlew testDebugUnitTest` → **187 test lulus** (34 kelas, 0 gagal);
+- Commit terakhir: verifikasi "sudah ketemu" (eb27da9) + dokumen ini.
+- `./gradlew testDebugUnitTest` → **193 test lulus** (36 kelas, 0 gagal);
   `assembleDebug` sukses.
 - Dua emulator (RAM 2 GB masing-masing): `emulator-5554` = Indra (mahasiswa),
-  `emulator-5556` = Ester (admin), keduanya APK build `fe1730b`.
-- `db/0040_pengumuman_jadwal.sql` sudah dijalankan; `publish_at` aktif.
+  `emulator-5556` = Ester (admin), keduanya APK build `eb27da9`.
+- `db/0040` dan `db/0041_resolusi_ketemu.sql` sudah dijalankan user.
 - `db/0039_kategori_barang.sql` **sudah dijalankan user** (kolom urutan/aktif
   ada; user menambah kategori "Alat Tulis" saat menguji).
 - **Migrasi `db/0040_pengumuman_jadwal.sql` belum dijalankan user.** Tanpa itu
@@ -272,17 +272,39 @@ pengumuman tidak pernah cocok dengan profil pengguna.
 `db/0040_pengumuman_jadwal.sql` **sudah dijalankan user** (5 Des 2026); baris
 lama ter-backfill dan `publish_at` sekarang terisi saat admin memilih jadwal.
 
-### 7. Tombol "Sudah ketemu" harus diverifikasi petugas (#9)
+### 7. Tombol "Sudah ketemu" harus diverifikasi petugas (#9) — SELESAI
 
-**Keputusan user (4 Des 2026)**: penanda selesai tidak boleh sepihak. Alur yang
-diminta: pemilik menekan "Barang sudah ketemu" → **satpam/admin wajib acc** dan
-**meminta bukti lewat chat** sebelum laporan dianggap tuntas. Tujuannya menutup
-celah laporan palsu dan klaim berulang yang menghabiskan kuota Supabase.
-**Rencana**: kolom `reports.resolved_at` + status pengajuan (mis. `MENUNGGU_KETEMU`);
-antrean persetujuan di panel (satpam/admin), bukti tersimpan di percakapan yang
-sudah ada (jangan menambah Storage baru); batasi satu pengajuan aktif per
-laporan + jangan izinkan pengajuan ulang beruntun; user melihat alasan bila
-ditolak. Statistik "tingkat pemulihan" baru menghitung laporan yang **disetujui**.
+**Gejala**: pemilik laporan bisa menutup laporannya sendiri (policy
+`reports_update` mengizinkan owner mengubah semua kolom, termasuk status),
+sehingga laporan palsu / klaim berulang tidak terkendali.
+
+**Keputusan user (4 Des 2026)**: penanda selesai tidak boleh sepihak. Pemilik
+menekan "Barang sudah ketemu" → **satpam/admin wajib ACC** dan **meminta bukti
+lewat chat** sebelum laporan dianggap tuntas.
+
+**Hasil** (`63209fb`, chat `eb27da9`, migrasi `db/0041_resolusi_ketemu.sql`):
+- Tabel `report_resolutions` + `reports.resolved_at`; satu pengajuan aktif per
+  laporan (unique index parsial) sehingga tidak bisa di-spam.
+- **Penjaga di database**: trigger `reports_guard_status` menolak perubahan
+  status laporan oleh selain petugas — menutup celah PATCH langsung.
+- Trigger ACC menutup laporan (`SELESAI_DIKLAIM` + `resolved_at`) dan mengirim
+  notifikasi ke pemilik; trigger insert memberi tahu SATPAM/ADMIN.
+- Sisi pemilik: tombol "Barang sudah ketemu" + dialog penjelasan, kartu
+  "Menunggu verifikasi petugas", kartu merah berisi **alasan penolakan** +
+  "Ajukan lagi".
+- Sisi petugas: menu **"Verifikasi sudah ketemu"** di panel, kartu antrean
+  dengan **"Chat dengan pemilik (minta bukti)"**, lalu Setujui/Tolak (alasan
+  wajib saat menolak). Chat dibuka tanpa pindah tab.
+- Pesan galat jelas bila migrasi belum dijalankan ("Jalankan
+  db/0041_resolusi_ketemu.sql di Supabase"), bukan "coba lagi".
+- Uji: 6 test aturan (`bolehAjukanResolusi`, alasan penolakan) → **193 lulus**.
+
+**Teruji end-to-end di 2 emulator** (masing-masing 2 GB): Indra mengajukan →
+antrean Ester menampilkan pengajuan → **Tolak** dengan alasan "Bukti foto kurang
+jelas" → pemilik melihat alasan dan mengajukan ulang → **Setujui** → DB
+`reports.status = SELESAI_DIKLAIM`, `resolved_at` terisi, notifikasi
+"Pengajuan disetujui" diterima pemilik, timeline detail selesai. Data uji
+tambahan dihapus.
 
 ### 8. Lokasi barang dari dropdown + usulan lokasi oleh user (#10)
 
@@ -312,8 +334,5 @@ lalu minta saat login berikutnya; statistik fakultas jadi lengkap.
 
 1. `git log --oneline -5` — pastikan di `5266770` atau setelahnya.
 2. Buka `docs/rencana-perbaikan-lanjutan.md` ini.
-3. Tugas 1–6 selesai. Jalankan `db/0040_pengumuman_jadwal.sql`, lalu uji
-   pengumuman terjadwal (kirim dengan jadwal 2 menit ke depan → belum tampil;
-   setelah waktunya lewat → tampil).
-4. Tugas 7–10 sudah berisi keputusan user (4 Des 2026) dan siap dikerjakan
-   berurutan.
+3. Tugas 1–7 selesai dan teruji. Berikutnya **tugas 8**: lokasi barang dari
+   dropdown + usulan lokasi oleh user (admin yang menambah).
