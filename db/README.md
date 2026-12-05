@@ -49,6 +49,7 @@ Berkas SQL siap dijalankan manual di **Supabase SQL Editor**. Urutannya penting.
 | `0045_alasan_blokir.sql` | Alasan blokir + RPC status akun untuk layar akun diblokir |
 | `0046_auto_verifikasi.sql` | Akun baru otomatis terverifikasi + trigger laporan/klaim wajib verifikasi |
 | `0047_chat_audit.sql` | Percakapan audit admin tanpa laporan + view chat_threads |
+| `0048_perbaikan_trigger_daftar.sql` | Perbaiki trigger daftar: fakultas/HP/unit kerja ikut tersimpan (bug 500 setelah 0044) |
 ## 1. Buat project
 
 1. Buka <https://supabase.com/dashboard> → **New project**.
@@ -95,6 +96,7 @@ Di **SQL Editor**, buka berkas lalu copy-paste isinya, tekan **Run**, urut:
 26. `db/0045_alasan_blokir.sql` - alasan blokir akun + my_account_status()
 27. `db/0046_auto_verifikasi.sql` - verifikasi otomatis akun baru + penjaga laporan/klaim
 28. `db/0047_chat_audit.sql` - percakapan audit admin tanpa laporan
+29. `db/0048_perbaikan_trigger_daftar.sql` - WAJIB sebelum pendaftaran baru (memperbaiki 500 akibat constraint fakultas)
 
 Berkas `0004`–`0009` serta `0021` dan `0025` hanya berisi data contoh dan
 pemeriksaan; jalankan bila perlu.

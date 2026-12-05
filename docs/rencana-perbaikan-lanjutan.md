@@ -408,6 +408,10 @@ serta chat tetap boleh.
 - Percakapan audit: `conversations.report_id` boleh null + `jenis`, RPC
   `start_audit_conversation` (ADMIN saja), view memberi judul "Audit akun";
   tombol "Chat audit" ada di setiap kartu layar Pengguna.
+- **Temuan saat uji 5 Des:** pendaftaran baru gagal 500 karena trigger daftar
+  tidak menyalin fakultas sehingga melanggar constraint 0044. Perbaikan ada di
+  `db/0048_perbaikan_trigger_daftar.sql` (salin phone/fakultas/pekerjaan, peran
+  hanya USER/DOSEN/STAFF). **0048 belum dijalankan user.**
 - Layar Akun menampilkan status terverifikasi/belum; blokir hanya tampil di
   admin dan di layar merah saat login. **0046 & 0047 belum dijalankan user.**
 
