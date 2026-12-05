@@ -1,6 +1,6 @@
 ================================================================================
  KETEMU - Campus Lost & Found Hub
- IF570L Lab Mobile Application Programming - Mid Exam (UTS) 2026/2027
+ IF570L Lab Mobile Application Programming - Final Exam (UAS) 2026/2027
 ================================================================================
 
 1. DESKRIPSI SINGKAT APLIKASI
@@ -347,6 +347,19 @@ Skrip SQL dijalankan berurutan di Supabase -> SQL Editor:
   0030_pengingat_pengambilan.sql pengingat pengambilan (jadwal pg_cron)
 0031_hapus_laporan.sql        pemilik boleh menghapus laporannya sendiri
 0032_lens.sql                 pencarian barang dengan foto (pgvector + MobileNetV3)
+  0033_foto_storage_klaim.sql   foto bukti klaim di Storage
+  0034_email_kampus.sql         validasi domain email kampus
+  0035_peran_fakultas_kode_satpam.sql  peran DOSEN/SATPAM, fakultas, kode satpam
+  0036a_enum_peran.sql          enum peran baru
+  0036b_master_opsi.sql         master fakultas/unit/pos yang bisa diubah admin
+  0037_fitur_baru.sql           kolom pendukung fitur lanjutan
+  0038_notifikasi_moderasi.sql  notifikasi hanya setelah laporan diverifikasi
+  0039_kategori_barang.sql      kategori barang yang bisa diubah admin
+  0040_pengumuman_jadwal.sql    jadwal tayang pengumuman
+  0041_resolusi_ketemu.sql      pengajuan "barang sudah ketemu" + ACC petugas
+  0042_lokasi_kampus.sql        master lokasi + usulan lokasi dari pengguna
+  0043_alasan_tolak_klaim.sql   kode alasan penolakan klaim
+  0044_fakultas_wajib.sql       fakultas wajib untuk mahasiswa/dosen
 
 Konfigurasi aplikasi ada di local.properties (tidak ikut repositori):
   SUPABASE_URL=...              URL proyek
@@ -390,8 +403,10 @@ Uji cepat (5 menit):
     perangkat offline.
   - Bila terjadi perubahan yang sama di dua tempat, perubahan lokal ("PENDING")
     yang menang sampai berhasil terkirim.
-  - Hapus laporan permanen belum tersedia di aplikasi (hanya lewat SQL Editor
-    Supabase); yang ada adalah arsip oleh moderator.
+  - Hapus laporan permanen tersedia untuk pemilik (menu titik-tiga di detail).
+    Karena bergantung pada kebijakan RLS `reports_delete_own`, penghapusan
+    memerlukan koneksi; saat offline pengguna diminta mencoba setelah online.
+    Moderator tetap memakai Arsipkan (bisa dipulihkan).
   - URL gambar chat berlaku 1 jam; bila kedaluwarsa gambar perlu dimuat ulang
     dengan tombol muat ulang di kanan atas percakapan.
   - Pencocokan barang masih berbasis kemiripan judul, belum membandingkan foto.
@@ -404,3 +419,19 @@ Uji cepat (5 menit):
   - Klaim yang ditolak boleh diajukan ulang hanya setelah
     `db/0029_claim_resubmit.sql` dijalankan; sebelum itu constraint lama tetap
     memblokir pengajuan ulang oleh orang yang sama.
+
+================================================================================
+13. KRITIK DAMPAK FITUR NATIVE (bahan demo/rubrik UAS)
+--------------------------------------------------------------------------------
+  - Kamera (CameraX): foto diambil hanya saat layar kamera terbuka, lalu
+    dikompresi sebelum disimpan/diunggah. Dampak: RAM dan kuota jauh lebih
+    kecil daripada mengunggah foto 12 MP apa adanya, baterai hanya terpakai
+    selama kamera aktif.
+  - GPS + peta: lokasi diminta sekali saat pengguna menekan "Gunakan lokasi
+    saya", bukan update terus-menerus di latar belakang. Dampak: hemat baterai;
+    peta OpenStreetMap memakai cache ubin sehingga hemat kuota dan tetap bisa
+    dilihat saat sinyal lemah.
+  - Notifikasi: sinkronisasi latar memakai WorkManager (berkala 15 menit +
+    syarat jaringan tersambung), bukan polling sendiri. Dampak: OS yang mengatur
+    waktu bangun sehingga lebih hemat baterai; konsekuensinya notifikasi bukan
+    push seketika (itu memerlukan FCM).
