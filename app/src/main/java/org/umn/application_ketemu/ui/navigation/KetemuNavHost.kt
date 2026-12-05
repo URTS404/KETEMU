@@ -40,6 +40,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
@@ -297,13 +299,39 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                     val viewModel: HomeViewModel = viewModel(
                         factory = homeViewModelFactory(container)
                     )
+                    // Akun belum terverifikasi hanya boleh membaca & chat;
+                    // membuat laporan ditahan di sini agar tidak masuk formulir.
+                    var tampilkanPeringatanVerifikasi by remember { mutableStateOf(false) }
+                    val bolehMelapor = currentUser.isVerified ||
+                        currentUser.role.name !in setOf("USER", "DOSEN")
+                    if (tampilkanPeringatanVerifikasi) {
+                        AlertDialog(
+                            onDismissRequest = { tampilkanPeringatanVerifikasi = false },
+                            title = { Text("Akun belum diverifikasi") },
+                            text = {
+                                Text(
+                                    "Akunmu sedang diaudit admin, jadi belum bisa membuat laporan " +
+                                        "hilang/temuan atau mengajukan klaim. Membaca Beranda dan chat tetap boleh."
+                                )
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { tampilkanPeringatanVerifikasi = false }) {
+                                    Text("Mengerti")
+                                }
+                            }
+                        )
+                    }
                     HomeScreen(
                         viewModel = viewModel,
                         onReportClick = { reportId ->
                             navController.navigate(KetemuRoutes.reportDetail(reportId))
                         },
                         onCreateReportClick = { jenis ->
-                            navController.navigate(KetemuRoutes.createReport(jenis))
+                            if (bolehMelapor) {
+                                navController.navigate(KetemuRoutes.createReport(jenis))
+                            } else {
+                                tampilkanPeringatanVerifikasi = true
+                            }
                         },
                         onOpenNotifications = {
                             navController.navigate(KetemuRoutes.NOTIFICATIONS)
@@ -681,7 +709,10 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                     )
                     AdminUsersScreen(
                         viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        onOpenChatThread = { id ->
+                            navController.navigate(KetemuRoutes.conversation(id))
+                        }
                     )
                 }
 

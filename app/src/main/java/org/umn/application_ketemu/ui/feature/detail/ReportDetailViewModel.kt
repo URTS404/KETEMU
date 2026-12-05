@@ -19,6 +19,7 @@ import org.umn.application_ketemu.domain.model.Claim
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.Report
 import org.umn.application_ketemu.domain.model.ReportStatus
+import org.umn.application_ketemu.domain.model.UserRole
 import org.umn.application_ketemu.domain.model.ResolusiKetemu
 import org.umn.application_ketemu.domain.model.bolehAjukanResolusi
 import org.umn.application_ketemu.domain.repository.ClaimRepository
@@ -194,6 +195,11 @@ class ReportDetailViewModel(
         val report = (uiState.value as? UiState.Success)?.data
 
         when {
+            (actor.role == UserRole.USER || actor.role == UserRole.DOSEN) && !actor.isVerified -> {
+                _message.value = ClaimUiText.BELUM_VERIFIKASI
+                return@launch
+            }
+
             report == null -> {
                 _message.value = ClaimUiText.REPORT_NOT_FOUND
                 return@launch

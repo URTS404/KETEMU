@@ -62,7 +62,8 @@ import org.umn.application_ketemu.ui.components.InitialsAvatar
 @Composable
 fun AdminUsersScreen(
     viewModel: AdminUsersViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenChatThread: (String) -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val tones = rememberAdminTones()
@@ -159,6 +160,9 @@ fun AdminUsersScreen(
                                 } else {
                                     banTarget = user
                                 }
+                            },
+                            onChatAudit = {
+                                viewModel.bukaChatAudit(user.id, onOpenChatThread)
                             }
                         )
                     }
@@ -269,6 +273,7 @@ private fun UserCard(
     onRoleChange: (UserRole) -> Unit,
     onToggleVerified: () -> Unit,
     onToggleBanned: () -> Unit,
+    onChatAudit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tones = rememberAdminTones()
@@ -400,6 +405,14 @@ private fun UserCard(
                                 MaterialTheme.colorScheme.error
                             }
                         )
+                    }
+                    if (canManage && !isSelf) {
+                        TextButton(onClick = onChatAudit) {
+                            Text(
+                                text = "Chat audit",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
                     }
                 }
             }

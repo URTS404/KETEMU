@@ -53,7 +53,12 @@ class AdminUsersViewModelTest {
             }
         )
         return Fixture(
-            AdminUsersViewModel(users, InMemoryStaffKeyRepository(), session),
+            AdminUsersViewModel(
+                users,
+                InMemoryStaffKeyRepository(),
+                org.umn.application_ketemu.data.repository.InMemoryChatRepository(),
+                session
+            ),
             users
         )
     }
