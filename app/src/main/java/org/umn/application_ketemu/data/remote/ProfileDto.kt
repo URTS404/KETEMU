@@ -27,5 +27,6 @@ internal data class ProfileDto(
     @SerialName("pos_id") val posId: String? = null,
     @SerialName("shift_status") val shiftStatus: String? = null,
     @SerialName("is_verified") val isVerified: Boolean = false,
-    @SerialName("is_banned") val isBanned: Boolean = false
+    @SerialName("is_banned") val isBanned: Boolean = false,
+    @SerialName("banned_reason") val bannedReason: String? = null
 )

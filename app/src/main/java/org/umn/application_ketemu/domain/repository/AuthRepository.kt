@@ -48,7 +48,7 @@ sealed interface AuthResult {
      * email (tidak dipakai pada implementasi lokal fase UTS).
      */
     data class Success(val user: UserProfile?) : AuthResult
-    data class Failure(val reason: AuthErrorReason) : AuthResult
+    data class Failure(val reason: AuthErrorReason, val pesan: String? = null) : AuthResult
 }
 
 /**

@@ -46,7 +46,7 @@ private class UserRepoPalsu(private val profil: UserProfile) : UserRepository {
     override suspend fun setVerified(userId: String, verified: Boolean) = profil
     override suspend fun updateFakultas(userId: String, fakultas: String) = profil
     override suspend fun updatePhone(userId: String, phone: String) = profil
-    override suspend fun setBanned(userId: String, banned: Boolean) = profil
+    override suspend fun setBanned(userId: String, banned: Boolean, alasan: String?) = profil
 
     override suspend fun setPosDanShift(
         userId: String,

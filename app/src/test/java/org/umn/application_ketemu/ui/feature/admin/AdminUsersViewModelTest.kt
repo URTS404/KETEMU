@@ -109,7 +109,7 @@ class AdminUsersViewModelTest {
     fun `admin dapat memblokir akun lain`() = runTest {
         val fixture = fixtureAs(UserRole.ADMIN)
 
-        fixture.viewModel.toggleBanned(DummyData.student.id)
+        fixture.viewModel.toggleBanned(DummyData.student.id, "Laporan palsu berulang")
 
         val student = fixture.users.observeUsers().value
             .first { it.id == DummyData.student.id }
