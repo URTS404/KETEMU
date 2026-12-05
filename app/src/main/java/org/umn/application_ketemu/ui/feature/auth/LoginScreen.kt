@@ -64,7 +64,6 @@ fun LoginScreen(
         LayarBerhasilMasuk(
             user = sukses,
             onLanjut = viewModel::selesaikan,
-            onGantiAkun = { viewModel.onModeChange(ModeMasuk.EMAIL) },
             modifier = modifier
         )
         return

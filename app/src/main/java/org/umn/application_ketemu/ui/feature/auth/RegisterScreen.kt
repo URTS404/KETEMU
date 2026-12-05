@@ -56,7 +56,6 @@ fun RegisterScreen(
         LayarBerhasilMasuk(
             user = sukses,
             onLanjut = viewModel::selesaikan,
-            onGantiAkun = onMasukClick,
             modifier = modifier
         )
         return
