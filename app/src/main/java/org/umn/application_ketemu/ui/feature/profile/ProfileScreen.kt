@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,9 +42,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.core.notification.SystemNotificationAccess
 import org.umn.application_ketemu.domain.model.UserProfile
@@ -69,6 +74,7 @@ import androidx.compose.material3.Surface
 @Composable
 fun ProfileScreen(
     user: UserProfile,
+    viewModel: ProfileViewModel,
     temaGelap: Boolean,
     onTemaGelapChange: (Boolean) -> Unit,
     systemNotificationsEnabled: Boolean,
@@ -212,6 +218,8 @@ fun ProfileScreen(
             )
 
             TemaGelapSetting(gelap = temaGelap, onUbah = onTemaGelapChange)
+
+            KeamananAkunSection(user = user, viewModel = viewModel)
 
             SystemNotificationsSetting(
                 enabled = systemNotificationsEnabled,
@@ -449,5 +457,208 @@ private fun PengumumanPopupSetting(
             }
             Switch(checked = enabled, onCheckedChange = null)
         }
+    }
+}
+
+/** Jenis dialog keamanan akun yang sedang terbuka. */
+private enum class DialogAkun { NOMOR_HP, KATA_SANDI }
+
+/**
+ * Kartu "Keamanan akun": ubah nomor HP dan kata sandi tanpa keluar aplikasi.
+ *
+ * Keduanya adalah data milik sendiri; server tetap memeriksa lewat RLS
+ * (profiles) dan Supabase Auth (kata sandi), jadi perubahan tidak bisa
+ * diarahkan ke akun lain meski permintaannya dimodifikasi.
+ */
+@Composable
+private fun KeamananAkunSection(
+    user: UserProfile,
+    viewModel: ProfileViewModel
+) {
+    var dialog by remember { mutableStateOf<DialogAkun?>(null) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        )
+    ) {
+        Column {
+            Text(
+                text = "Keamanan akun",
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp)
+            )
+            BarisPengaturan(
+                judul = "Nomor HP",
+                nilai = user.phone.ifBlank { "Belum diisi (memakai chat in-app)" },
+                aksi = "Ubah"
+            ) { dialog = DialogAkun.NOMOR_HP }
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            BarisPengaturan(
+                judul = "Kata sandi",
+                nilai = "••••••••",
+                aksi = "Ubah"
+            ) { dialog = DialogAkun.KATA_SANDI }
+        }
+    }
+
+    when (dialog) {
+        DialogAkun.NOMOR_HP -> DialogUbahNomorHp(
+            nomorAwal = user.phone,
+            state = state,
+            onSimpan = viewModel::simpanNomorHp,
+            onTutup = {
+                dialog = null
+                viewModel.bersihkanPesan()
+            }
+        )
+        DialogAkun.KATA_SANDI -> DialogUbahSandi(
+            state = state,
+            onSimpan = viewModel::ubahKataSandi,
+            onTutup = {
+                dialog = null
+                viewModel.bersihkanPesan()
+            }
+        )
+        null -> Unit
+    }
+}
+
+@Composable
+private fun BarisPengaturan(
+    judul: String,
+    nilai: String,
+    aksi: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(text = judul, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = nilai,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        TextButton(onClick = onClick) { Text(aksi) }
+    }
+}
+
+@Composable
+private fun DialogUbahNomorHp(
+    nomorAwal: String,
+    state: ProfilUiState,
+    onSimpan: (String) -> Unit,
+    onTutup: () -> Unit
+) {
+    var nomor by remember { mutableStateOf(nomorAwal) }
+    AlertDialog(
+        onDismissRequest = { if (!state.sibuk) onTutup() },
+        title = { Text("Ubah nomor HP") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Nomor ini dipakai petugas untuk menghubungi Anda. Kosongkan bila ingin memakai chat in-app saja.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = nomor,
+                    onValueChange = { nomor = it },
+                    label = { Text("Nomor HP") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                PesanDialog(state)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSimpan(nomor) },
+                enabled = !state.sibuk
+            ) { Text(if (state.sibuk) "Menyimpan…" else "Simpan") }
+        },
+        dismissButton = {
+            TextButton(onClick = onTutup, enabled = !state.sibuk) { Text("Tutup") }
+        }
+    )
+}
+
+@Composable
+private fun DialogUbahSandi(
+    state: ProfilUiState,
+    onSimpan: (String, String, String) -> Unit,
+    onTutup: () -> Unit
+) {
+    var lama by remember { mutableStateOf("") }
+    var baru by remember { mutableStateOf("") }
+    var ulangi by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { if (!state.sibuk) onTutup() },
+        title = { Text("Ubah kata sandi") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = lama,
+                    onValueChange = { lama = it },
+                    label = { Text("Kata sandi lama") },
+                    singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = baru,
+                    onValueChange = { baru = it },
+                    label = { Text("Kata sandi baru (min. 8)") },
+                    singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = ulangi,
+                    onValueChange = { ulangi = it },
+                    label = { Text("Ulangi kata sandi baru") },
+                    singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                PesanDialog(state)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSimpan(lama, baru, ulangi) },
+                enabled = !state.sibuk
+            ) { Text(if (state.sibuk) "Menyimpan…" else "Simpan") }
+        },
+        dismissButton = {
+            TextButton(onClick = onTutup, enabled = !state.sibuk) { Text("Tutup") }
+        }
+    )
+}
+
+@Composable
+private fun PesanDialog(state: ProfilUiState) {
+    val pesan = state.galat ?: state.pesan
+    if (pesan != null) {
+        Text(
+            text = pesan,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (state.galat != null) MaterialTheme.colorScheme.error
+            else MaterialTheme.colorScheme.primary
+        )
     }
 }

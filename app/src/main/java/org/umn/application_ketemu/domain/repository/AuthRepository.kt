@@ -73,5 +73,13 @@ interface AuthRepository {
 
     suspend fun sendPasswordReset(email: String): AuthResult
 
+    /**
+     * Ubah kata sandi akun yang sedang login.
+     *
+     * [sandiLama] diverifikasi ulang ke server supaya perangkat yang ditinggal
+     * terbuka tidak bisa dipakai orang lain untuk mengganti sandi.
+     */
+    suspend fun ubahKataSandi(sandiLama: String, sandiBaru: String): AuthResult
+
     suspend fun signOut()
 }

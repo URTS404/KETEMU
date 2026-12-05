@@ -200,6 +200,24 @@ class SupabaseAuthRepository(
         return resolveProfile(user)
     }
 
+    override suspend fun ubahKataSandi(sandiLama: String, sandiBaru: String): AuthResult = try {
+        val email = client.auth.currentUserOrNull()?.email
+            ?: return AuthResult.Failure(AuthErrorReason.NETWORK)
+        // Verifikasi sandi lama dengan login ulang; bila salah, jangan ubah apa pun.
+        try {
+            client.auth.signInWith(Email) {
+                this.email = email
+                this.password = sandiLama
+            }
+        } catch (_: Exception) {
+            return AuthResult.Failure(AuthErrorReason.INVALID_CREDENTIALS)
+        }
+        client.auth.updateUser { password = sandiBaru }
+        AuthResult.Success(null)
+    } catch (e: Exception) {
+        AuthResult.Failure(e.toAuthErrorReason())
+    }
+
     override suspend fun signOut() {        try {
             client.auth.signOut()
         } catch (_: Exception) {

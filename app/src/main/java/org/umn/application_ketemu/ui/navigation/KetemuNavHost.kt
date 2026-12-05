@@ -82,6 +82,7 @@ import org.umn.application_ketemu.ui.di.adminKeysViewModelFactory
 import org.umn.application_ketemu.ui.di.adminMasterViewModelFactory
 import org.umn.application_ketemu.ui.di.pengaturanViewModelFactory
 import org.umn.application_ketemu.ui.di.pengumumanUserViewModelFactory
+import org.umn.application_ketemu.ui.di.profileViewModelFactory
 import org.umn.application_ketemu.ui.di.pengumumanViewModelFactory
 import org.umn.application_ketemu.ui.di.serahTerimaViewModelFactory
 import org.umn.application_ketemu.ui.di.satpamShiftViewModelFactory
@@ -395,8 +396,11 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                     // dan tetap benar setelah aplikasi dibuka ulang.
                     val systemNotificationsEnabled by container.systemNotificationSettings.enabled
                         .collectAsStateWithLifecycle()
+                    val profileViewModel: org.umn.application_ketemu.ui.feature.profile.ProfileViewModel =
+                        viewModel(factory = profileViewModelFactory(container))
                     ProfileScreen(
                         user = currentUser,
+                        viewModel = profileViewModel,
                         temaGelap = container.tema.gelap.collectAsStateWithLifecycle().value,
                         onTemaGelapChange = container.tema::setGelap,
                         systemNotificationsEnabled = systemNotificationsEnabled,

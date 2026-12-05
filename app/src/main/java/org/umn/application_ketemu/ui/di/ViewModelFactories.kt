@@ -362,3 +362,15 @@ fun staffKeyViewModelFactory(container: AppContainer): ViewModelProvider.Factory
             )
         }
     }
+
+/** Layar Akun: ubah nomor HP & kata sandi milik sendiri. */
+fun profileViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            org.umn.application_ketemu.ui.feature.profile.ProfileViewModel(
+                authRepository = container.authRepository,
+                userRepository = container.userRepository,
+                session = container.session
+            )
+        }
+    }

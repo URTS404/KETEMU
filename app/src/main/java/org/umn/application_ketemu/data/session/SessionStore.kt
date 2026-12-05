@@ -64,6 +64,16 @@ class SessionStore {
     }
 
     /**
+     * Ganti profil sesi setelah pengguna mengubah datanya sendiri (nomor HP,
+     * fakultas) supaya layar Akun/Beranda langsung memakai nilai baru tanpa
+     * menunggu login ulang.
+     */
+    fun perbaruiProfil(user: UserProfile) {
+        authenticatedUser = user.copy(role = authenticatedUser.role)
+        _currentUser.value = authenticatedUser
+    }
+
+    /**
      * Ganti peran aktif — HANYA untuk keperluan demonstrasi di kelas.
      *
      * Yang diubah hanya `role` dari profil asli; id/nama/email/NIM/NIDN tetap

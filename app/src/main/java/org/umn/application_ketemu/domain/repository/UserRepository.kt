@@ -27,6 +27,9 @@ interface UserRepository {
     /** Menyimpan fakultas akun sendiri (dipakai layar "Lengkapi data"). */
     suspend fun updateFakultas(userId: String, fakultas: String): UserProfile?
 
+    /** Menyimpan nomor HP akun sendiri dari layar Akun. */
+    suspend fun updatePhone(userId: String, phone: String): UserProfile?
+
     /** Blokir / buka blokir akun. */
     suspend fun setBanned(userId: String, banned: Boolean): UserProfile?
 

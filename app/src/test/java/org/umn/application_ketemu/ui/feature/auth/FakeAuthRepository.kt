@@ -67,6 +67,17 @@ class FakeAuthRepository : AuthRepository {
         return AuthResult.Success(null)
     }
 
+    override suspend fun ubahKataSandi(sandiLama: String, sandiBaru: String): AuthResult {
+        if (networkError) return AuthResult.Failure(AuthErrorReason.NETWORK)
+        val email = users.entries.firstOrNull { true }?.key
+            ?: return AuthResult.Failure(AuthErrorReason.INVALID_CREDENTIALS)
+        if (users[email] != sandiLama) {
+            return AuthResult.Failure(AuthErrorReason.INVALID_CREDENTIALS)
+        }
+        users[email] = sandiBaru
+        return AuthResult.Success(null)
+    }
+
     override suspend fun signOut() = Unit
 
     private fun profileFor(email: String, fullName: String? = null): UserProfile = UserProfile(
