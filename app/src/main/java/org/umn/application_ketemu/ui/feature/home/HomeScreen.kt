@@ -57,7 +57,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
@@ -72,7 +71,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -99,6 +97,7 @@ import org.umn.application_ketemu.R
 import org.umn.application_ketemu.core.common.UiState
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.Pengumuman
+import org.umn.application_ketemu.ui.components.PengumumanPopupDialog
 import org.umn.application_ketemu.domain.model.popupPengumuman
 import org.umn.application_ketemu.domain.model.KategoriBarang
 import org.umn.application_ketemu.domain.model.ReportStatus
@@ -143,7 +142,7 @@ fun HomeScreen(
     /** Sakelar dari layar Akun; false = jangan tampilkan pop-up sama sekali. */
     popupAktif: Boolean = true,
     sudahDilihatPopup: Set<String> = emptySet(),
-    onPopupDilihat: (String) -> Unit = {},
+    onPopupDitutup: (ids: List<String>, janganTampilHariIni: Boolean) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -178,20 +177,12 @@ fun HomeScreen(
     val isiPopup = pengumuman.firstOrNull { it.id == popupId }
 
     if (isiPopup != null) {
-        AlertDialog(
-            onDismissRequest = {
-                onPopupDilihat(isiPopup.id)
+        PengumumanPopupDialog(
+            pengumuman = isiPopup,
+            sekarang = System.currentTimeMillis(),
+            onTutup = { janganTampilHariIni ->
+                onPopupDitutup(pengumuman.map { it.id }, janganTampilHariIni)
                 popupId = null
-            },
-            title = { Text(isiPopup.judul) },
-            text = { Text(isiPopup.pesan) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onPopupDilihat(isiPopup.id)
-                        popupId = null
-                    }
-                ) { Text("Mengerti") }
             }
         )
     }

@@ -80,7 +80,10 @@ class SupabasePengumumanRepository(
         targetNilai = targetNilai,
         dibuatOleh = dibuatOleh,
         dibuatPada = createdAt.toEpochMillisAtauNol(),
-        publishAt = publishAt.toEpochMillisAtauNol(),
+        // Baris lama (sebelum db/0040) tidak punya publish_at; pakai created_at
+        // supaya dialog tetap bisa menampilkan "kapan pengumuman diberikan".
+        publishAt = publishAt.toEpochMillisAtauNol()
+            .takeIf { it > 0 } ?: createdAt.toEpochMillisAtauNol(),
         aktif = aktif ?: true
     )
 
