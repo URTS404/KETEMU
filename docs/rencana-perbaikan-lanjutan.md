@@ -6,12 +6,13 @@ supaya pekerjaan tidak bergantung pada ingatan percakapan.
 
 ## Kondisi terakhir yang terverifikasi
 
-- Commit terakhir: verifikasi "sudah ketemu" (eb27da9) + dokumen ini.
-- `./gradlew testDebugUnitTest` → **193 test lulus** (36 kelas, 0 gagal);
+- Commit terakhir: alasan penolakan klaim (285e6cc) + dokumen ini.
+- `./gradlew testDebugUnitTest` → **199 test lulus** (38 kelas, 0 gagal);
   `assembleDebug` sukses.
 - Dua emulator (RAM 2 GB masing-masing): `emulator-5554` = Indra (mahasiswa),
-  `emulator-5556` = Ester (admin), keduanya APK build `eb27da9`.
-- `db/0040` dan `db/0041_resolusi_ketemu.sql` sudah dijalankan user.
+  `emulator-5556` = Ester (admin), keduanya APK build `285e6cc`.
+- Migrasi yang SUDAH dijalankan: 0040, 0041, 0042 (dijalankan ulang setelah
+  perbaikan trigger), 0043.
 - `db/0039_kategori_barang.sql` **sudah dijalankan user** (kolom urutan/aktif
   ada; user menambah kategori "Alat Tulis" saat menguji).
 - **Migrasi `db/0040_pengumuman_jadwal.sql` belum dijalankan user.** Tanpa itu
@@ -306,22 +307,49 @@ jelas" → pemilik melihat alasan dan mengajukan ulang → **Setujui** → DB
 "Pengajuan disetujui" diterima pemilik, timeline detail selesai. Data uji
 tambahan dihapus.
 
-### 8. Lokasi barang dari dropdown + usulan lokasi oleh user (#10)
+### 8. Lokasi barang dari dropdown + usulan lokasi oleh user (#10) — SELESAI
 
 **Keputusan user**: saat membuat laporan (temuan maupun hilang) lokasi dipilih
 dari **dropdown** yang sama, bukan teks bebas. Bila lokasi belum ada, user boleh
 **mengusulkan lokasi baru**; usulan itu masuk antrean dan **hanya admin** yang
-boleh menambah/menyetujui (satpam tidak, tugasnya hanya acc barang).
-**Rencana**: tabel/master `LOKASI` (kode + nama + gedung), `reports.location_id`,
-seed dari lokasi teks yang ada, layar admin untuk usulan; statistik lokasi
-otomatis rapi karena tidak ada lagi "Gedung c" vs "Gedung c 1010".
+boleh menambah/menyetujui (satpam tidak).
 
-### 9. Alasan penolakan klaim terlihat user (#11)
+**Hasil** (`9d933eb`, ubah/hapus `fe30efc`, migrasi `db/0042_lokasi_kampus.sql`):
+- Tabel `locations` (id slug, nama, gedung, aktif) + `location_suggestions`;
+  seed awal dari lokasi teks lama; unique satu usulan aktif per nama.
+- Formulir: `LokasiField` dropdown dari master + opsi "+ Usulkan lokasi baru…"
+  (dialog nama/gedung). Nilai yang disimpan tetap **nama** lokasi supaya laporan
+  lama dan statistik tetap terbaca.
+- Panel admin "Lokasi barang": antrean usulan (Setujui/Tolak + alasan), daftar
+  lokasi dengan **ubah** (nama/gedung) dan **hapus** (dengan penjelasan bahwa
+  laporan lama tidak ikut terhapus), serta sakelar aktif dan tombol tambah.
+- RLS: baca semua, tulis/hapus/putuskan hanya ADMIN.
+- Uji 4 aturan usulan → total **199 test lulus**.
+- **Terbukti di 2 emulator**: Indra mengusulkan "Parkiran Gedung F" (tersimpan
+  MENUNGGU) → antrean Ester → Setujui → muncul di `locations`
+  (`PARKIRAN_GEDUNG_F`) dan di dropdown dengan label "· Depan Gedung F" →
+  laporan uji tersimpan dengan `last_seen_location = "Parkiran Gedung F"`.
+  Rename "gedung c"→"Gedung C" dan hapus "gedung c 1010" juga terverifikasi.
+  Data uji (laporan) dihapus; lokasi "Parkiran Gedung F" sengaja dibiarkan.
+
+### 9. Alasan penolakan klaim terlihat user (#11) — SELESAI
 
 **Keputusan user**: setuju tanpa masukan tambahan.
-**Rencana**: kolom `claims.reject_reason` (kode alasan tetap + catatan bebas),
-dialog tolak klaim di panel memilih alasan, dan detail klaim di sisi user
-menampilkan alasan tersebut apa adanya.
+**Rencana**: kode alasan tetap + catatan bebas, dialog tolak memilih alasan, dan
+detail klaim sisi user menampilkan alasan apa adanya.
+
+**Hasil** (`285e6cc`, migrasi `db/0043_alasan_tolak_klaim.sql`):
+- Kolom `claims.reject_code`; `decision_note` tetap untuk penjelasan tambahan.
+- Dialog tolak di panel: dropdown alasan (bukti kurang / bukan pemilik / barang
+  belum di pos / duplikat / lainnya) + catatan opsional.
+- Kartu klaim pemilik: terjemahan kode + catatan apa adanya; kode lama/tak
+  dikenal tetap ditampilkan.
+- Bila 0043 belum dijalankan, keputusan tetap tersimpan tanpa kode (fallback).
+- Uji label alasan (2 test) → total **199 test lulus**.
+- **Terbukti di 2 emulator**: klaim Indra atas barang temuan ditolak Ester
+  dengan kode `BUKAN_PEMILIK` (DB terverifikasi) → detail laporan Indra
+  menampilkan "Ditolak — Data pemilik tidak cocok" + jawaban klaimnya.
+  Data uji (laporan + klaim) dihapus lewat pemilik laporan.
 
 ### 10. Fakultas wajib saat daftar (#12)
 
@@ -334,5 +362,5 @@ lalu minta saat login berikutnya; statistik fakultas jadi lengkap.
 
 1. `git log --oneline -5` — pastikan di `5266770` atau setelahnya.
 2. Buka `docs/rencana-perbaikan-lanjutan.md` ini.
-3. Tugas 1–7 selesai dan teruji. Berikutnya **tugas 8**: lokasi barang dari
-   dropdown + usulan lokasi oleh user (admin yang menambah).
+3. Tugas 1–9 selesai dan teruji. Berikutnya **tugas 10**: fakultas wajib saat
+   daftar akun.
