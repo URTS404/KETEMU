@@ -6,10 +6,11 @@ supaya pekerjaan tidak bergantung pada ingatan percakapan.
 
 ## Kondisi terakhir yang terverifikasi
 
-- Commit terakhir: pop-up pengumuman (6ad1e37) + dokumen ini.
-- `./gradlew testDebugUnitTest` → **183 test lulus** (34 kelas, 0 gagal);
+- Commit terakhir: redesign pop-up (f54ca7a) + dokumen ini.
+- `./gradlew testDebugUnitTest` → **186 test lulus** (34 kelas, 0 gagal);
   `assembleDebug` sukses.
-- Emulator `emulator-5554` memakai APK build `6ad1e37`, login Ester (ADMIN).
+- Dua emulator (RAM 2 GB masing-masing): `emulator-5554` = Indra (mahasiswa),
+  `emulator-5556` = Ester (admin), keduanya APK build `f54ca7a`.
 - `db/0039_kategori_barang.sql` **sudah dijalankan user** (kolom urutan/aktif
   ada; user menambah kategori "Alat Tulis" saat menguji).
 - **Migrasi `db/0040_pengumuman_jadwal.sql` belum dijalankan user.** Tanpa itu
@@ -230,6 +231,29 @@ dasbor, jadi pengumuman tersimpan tetapi tidak pernah dibaca.
 - Teruji di emulator: muncul sekali lalu tidak lagi setelah dibuka ulang;
   pengumuman baru memicu pop-up baru; dengan sakelar mati pengumuman baru tetap
   masuk banner tetapi tidak memunculkan pop-up. Total **183 test lulus**.
+
+**Redesign pop-up (f54ca7a, gambar referensi Gemini)**: dialog mengikuti
+referensi — header gradien teal + ikon perisai, lencana `PENGUMUMAN`, baris
+sasaran ("Untuk: Semua Pengguna" / "Satpam" / "Fakultas ..."), meta waktu
+("Baru saja • Admin KETEMU"), judul besar, isi, kotak **Waktu tayang**, centang
+"Jangan tampilkan lagi hari ini", dan **satu** tombol "Tutup / Mengerti"
+(tombol "Lihat Lokasi Pos Alternatif" tidak dipakai).
+- Waktu tayang memakai `publish_at`; bila kolom belum ada/belum dijalankan
+  (`db/0040`) dipakai `created_at`, jadi tidak pernah tampil 1 Jan 1970.
+- Istilah "sivitas" sengaja tidak dipakai di pop-up (label sasaran memakai
+  "pengguna"/nama peran/fakultas).
+- Centang **"Jangan tampilkan lagi hari ini"** = tunda sampai tengah malam
+  perangkat (`tunda_sampai`): sakelar di Akun tampak mati hari itu dan menyala
+  sendiri besok. Mematikan lewat Pengaturan tetap permanen (tidak ditimpa
+  penundaan), dan menyalakan sakelar manual membatalkan penundaan. Tidak ada
+  hitung mundur yang ditampilkan ke pengguna.
+- Menutup pop-up menandai **semua** pengumuman yang sedang tampil, sehingga
+  pengumuman lama tidak muncul beruntun satu per satu di pembukaan berikutnya;
+  isinya tetap ada di banner dan halaman daftar.
+- Diuji pada **2 emulator** (masing-masing RAM 2 GB): mahasiswa `Indra` dan
+  admin `Ester`. Hasil: pop-up tampil sekali → tidak muncul saat dibuka ulang →
+  muncul lagi saat simulasi hari baru → tidak muncul bila sakelar dimatikan
+  manual. Total **186 test lulus**.
 
 ### 7. Tombol "Sudah ketemu" harus diverifikasi petugas (#9)
 
