@@ -12,7 +12,9 @@ data class Pengaturan(
     val jamTutup: String = "17:00",
     val slaHari: Int = 7,
     val mengendapHari: Int = 14,
-    val teksSnk: String = ""
+    val teksSnk: String = "",
+    /** Lama aplikasi boleh ditinggal sebelum sesi diakhiri otomatis. */
+    val idleLogoutMenit: Int = 5
 ) {
     companion object {
         const val KEY_JAM_BUKA = "jam_buka"
@@ -20,6 +22,7 @@ data class Pengaturan(
         const val KEY_SLA = "sla_hari"
         const val KEY_MENGENDAP = "mengendap_hari"
         const val KEY_SNK = "teks_snk"
+        const val KEY_IDLE_LOGOUT = "idle_logout_menit"
 
         /** Nilai awal bila tabel belum terisi. */
         val BAWAAN = Pengaturan(
@@ -33,5 +36,9 @@ data class Pengaturan(
         val SLA_MAKS = 30
         val MENGENDAP_MIN = 3
         val MENGENDAP_MAKS = 60
+
+        /** Batas idle: 1 menit (demo cepat) sampai 60 menit. */
+        val IDLE_MIN = 1
+        val IDLE_MAKS = 60
     }
 }

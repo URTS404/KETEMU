@@ -123,6 +123,16 @@ fun PengaturanScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            OutlinedTextField(
+                value = state.isi.idleLogoutMenit.toString(),
+                onValueChange = viewModel::ubahIdle,
+                label = { Text("Auto-logout bila aplikasi ditinggal (menit)") },
+                supportingText = { Text("Sesi berakhir otomatis setelah aplikasi ditutup/ditinggal lebih lama dari ini.") },
+                singleLine = true,
+                enabled = bisa,
+                modifier = Modifier.fillMaxWidth()
+            )
+
             state.pesan?.let { pesan ->
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
