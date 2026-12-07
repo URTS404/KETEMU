@@ -38,7 +38,8 @@ Berkas SQL siap dijalankan manual di **Supabase SQL Editor**. Urutannya penting.
 | `0032_lens.sql` | Cari barang dengan foto: ekstensi pgvector, kolom `photo_embedding`, fungsi `simpan_vektor_foto` & `cari_barang_mirip` |
 | `0033_foto_storage_klaim.sql` | Bucket `foto-laporan` + kebijakan unggah/ubah/hapus, dan `claims_delete_own_pending` (pengklaim boleh membatalkan klaim selagi MENUNGGU) |
 | `0034_email_kampus.sql` | Trigger `wajib_email_kampus` di `auth.users`: pendaftaran wajib memakai email `@umn.ac.id`/`@student.umn.ac.id`, sementara verifikasi email tetap dimatikan |
-| `0038_notifikasi_moderasi.sql` | Siaran `NEW_FOUND_ITEM` dan `POSSIBLE_MATCH` baru dikirim setelah laporan temuan disetujui petugas (status keluar dari `DILAPORKAN`) + pembersihan siaran lama yang terlanjur bocor |
+| `0038_notifikasi_moderasi.sql` | Siaran `NEW_FOUND_ITEM` dan `POSSIBLE_MATCH` baru dikirim setelah laporan temuan disetujui petugas (status keluar dari `DILAPORKAN`) + pembersihan siaran lama yang terlanjur bocor |
+
 | `0039_kategori_barang.sql` | Kategori barang dapat ditambah/diubah admin (`categories.urutan`, `.aktif`, nama unik); tidak mengubah baris laporan |
 | `0040_pengumuman_jadwal.sql` | `announcements.publish_at` + policy baca hanya yang sudah tayang (admin tetap lihat jadwal mendatang) |
 | `0041_resolusi_ketemu.sql` | Pengajuan "barang sudah ketemu" + trigger ACC petugas, `reports.resolved_at`, penjaga status hanya petugas |
@@ -50,6 +51,8 @@ Berkas SQL siap dijalankan manual di **Supabase SQL Editor**. Urutannya penting.
 | `0046_auto_verifikasi.sql` | Akun baru otomatis terverifikasi + trigger laporan/klaim wajib verifikasi |
 | `0047_chat_audit.sql` | Percakapan audit admin tanpa laporan + view chat_threads |
 | `0048_perbaikan_trigger_daftar.sql` | Perbaiki trigger daftar: fakultas/HP/unit kerja ikut tersimpan (bug 500 setelah 0044) |
+| `0049_perbaikan_satpam.sql` | Pulihkan pendaftaran satpam (kode 10 karakter) + kunci staf 10 karakter |
+
 ## 1. Buat project
 
 1. Buka <https://supabase.com/dashboard> → **New project**.
@@ -97,6 +100,7 @@ Di **SQL Editor**, buka berkas lalu copy-paste isinya, tekan **Run**, urut:
 27. `db/0046_auto_verifikasi.sql` - verifikasi otomatis akun baru + penjaga laporan/klaim
 28. `db/0047_chat_audit.sql` - percakapan audit admin tanpa laporan
 29. `db/0048_perbaikan_trigger_daftar.sql` - WAJIB sebelum pendaftaran baru (memperbaiki 500 akibat constraint fakultas)
+30. `db/0049_perbaikan_satpam.sql` - WAJIB untuk pendaftaran satpam (memulihkan validasi kode + kode 10 karakter)
 
 Berkas `0004`–`0009` serta `0021` dan `0025` hanya berisi data contoh dan
 pemeriksaan; jalankan bila perlu.
