@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.umn.application_ketemu.ui.theme.LocalTemaGelap
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.SyncStatus
@@ -62,7 +63,7 @@ fun SyncStatusChip(
     if (syncStatus == SyncStatus.SYNCED) return
 
     val accent = if (syncStatus == SyncStatus.PENDING) {
-        if (isSystemInDarkTheme()) StatusPendingSyncDark else StatusPendingSyncLight
+        if (LocalTemaGelap.current) StatusPendingSyncDark else StatusPendingSyncLight
     } else {
         MaterialTheme.colorScheme.error
     }
@@ -85,7 +86,7 @@ private fun TagSurface(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalTemaGelap.current
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraSmall,
@@ -101,7 +102,7 @@ private fun TagSurface(
 /** Pemetaan status -> warna, mengikuti palet status pada ui/theme/Color.kt. */
 @Composable
 fun reportStatusColor(status: ReportStatus): Color {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalTemaGelap.current
     return when (status) {
         ReportStatus.DILAPORKAN ->
             if (dark) StatusReportedDark else StatusReportedLight

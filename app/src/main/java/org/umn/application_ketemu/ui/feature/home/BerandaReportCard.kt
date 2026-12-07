@@ -3,7 +3,6 @@ package org.umn.application_ketemu.ui.feature.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import org.umn.application_ketemu.ui.theme.LocalTemaGelap
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.core.util.RelativeTime
 import org.umn.application_ketemu.domain.model.ItemType
@@ -100,7 +100,7 @@ fun BerandaReportCard(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(6.dp),
-                            color = if (isSystemInDarkTheme()) {
+                            color = if (LocalTemaGelap.current) {
                                 BrandTeal.copy(alpha = 0.22f)
                             } else {
                                 BrandTealSoft
@@ -112,7 +112,7 @@ fun BerandaReportCard(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isSystemInDarkTheme()) {
+                                color = if (LocalTemaGelap.current) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
                                     BrandTealDeep
@@ -198,7 +198,7 @@ fun BerandaReportCard(
 @Composable
 private fun StatusBadge(status: ReportStatus) {
     val accent = reportStatusColor(status)
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val dark = LocalTemaGelap.current
     Surface(
         shape = RoundedCornerShape(50),
         color = accent.copy(alpha = if (dark) 0.20f else 0.14f),
@@ -247,7 +247,7 @@ private fun AksiKartu(
     }
 
     val milikSendiri = report.ownerId == currentUserId
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
+    val dark = LocalTemaGelap.current
     val label: Int
     val container: androidx.compose.ui.graphics.Color
     val content: androidx.compose.ui.graphics.Color

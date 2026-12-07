@@ -2,7 +2,6 @@ package org.umn.application_ketemu.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -20,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.umn.application_ketemu.ui.theme.LocalTemaGelap
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.ui.theme.BrandOrange
 import org.umn.application_ketemu.ui.theme.BrandTeal
@@ -42,7 +42,7 @@ fun LoncengNotifikasi(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalTemaGelap.current
     val aksen = if (dark) MaterialTheme.colorScheme.primary else BrandTealDark
     val latar = if (dark) BrandTeal.copy(alpha = 0.22f) else BrandTealSoft.copy(alpha = 0.7f)
 

@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.umn.application_ketemu.ui.theme.LocalTemaGelap
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.UserProfile
@@ -95,7 +96,7 @@ fun BerandaHeader(
     onOpenNotifications: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalTemaGelap.current
     val aksenHeader = if (dark) MaterialTheme.colorScheme.primary else BrandTealDark
     val lembutHeader = if (dark) BrandTeal.copy(alpha = 0.22f) else BrandTealSoft
 
@@ -292,7 +293,7 @@ fun TipeTabs(
     onPilih: (ItemType?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalTemaGelap.current
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
     // Di layar sangat sempit (<=340dp) lencana jumlah dilepas: dengan label utuh
     // tidak ada ruang untuk keduanya, dan label lebih penting daripada angka.
@@ -340,7 +341,7 @@ private fun TabItem(
     modifier: Modifier = Modifier,
     tampilkanJumlah: Boolean = true
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalTemaGelap.current
     Row(
         modifier = modifier
             .clip(MaterialTheme.shapes.small)
