@@ -469,6 +469,14 @@ Status uji 7 Des: label Beranda, pos tersimpan (`pos-gedung-b`), koreksi pos
 Pendaftaran satpam belum diuji karena menunggu `db/0049` dijalankan user.
 
 
+### PRIORITAS BARU 7 Des — keamanan klaim
+
+Dosen menyoroti alur klaim masih "trust me bro". Audit lengkap, temuan server,
+dan rencana fase perbaikan ada di **`docs/handoff-keamanan-klaim.md`**. Jangan
+mulai fitur lain sebelum lubang INSERT `claims` ditutup dan desainnya disetujui
+user.
+
+
 ## Cara memulai sesi baru
 
 1. `git log --oneline -5` — pastikan di `a09d5af` atau setelahnya.
