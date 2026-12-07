@@ -87,42 +87,31 @@ fun AdminKeysScreen(
 
             item(key = "action") {
                 AdminReveal(index = 1) {
-                    Button(
-                        onClick = viewModel::regenerate,
-                        enabled = state.canManage && !state.isWorking,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.admin_keys_regenerate))
-                    }
-                }
-            }
-
-            item(key = "satpam-action") {
-                AdminReveal(index = 2) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Kode Satpam (10 karakter)",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Buat kode untuk pendaftaran satpam baru. Kode dipakai " +
-                                "sekali sebagai kredensial masuk pertama.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                         Button(
-                            onClick = viewModel::buatKodeSatpam,
+                            onClick = viewModel::regenerate,
                             enabled = state.canManage && !state.isWorking,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Buat 1 kode satpam")
+                            Text(stringResource(R.string.admin_keys_regenerate))
                         }
+                        Text(
+                            text = "Sekaligus membuat 1 kode pendaftaran satpam (10 karakter) " +
+                                "di bawah.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
 
             if (state.kodeSatpam.isNotEmpty()) {
+                item(key = "satpam-section") {
+                    AdminSectionHeader(
+                        title = "Kode Satpam (10 karakter)",
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
                 itemsIndexed(
                     items = state.kodeSatpam,
                     key = { _, item -> "satpam-${item.code}" }
