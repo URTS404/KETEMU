@@ -55,32 +55,28 @@ class AdminKeysViewModel(
         viewModelScope.launch { runCatching { staffKeyRepository.refreshKodeSatpam() } }
     }
 
-    /** Membuat satu kode satpam 10 karakter; kode tampil di layar untuk disalin. */
-    fun buatKodeSatpam() = viewModelScope.launch {
-        if (!session.currentUser.value.role.canManageUsers) {
-            _uiState.value = _uiState.value.copy(message = AdminUiText.ACCESS_DENIED)
-            return@launch
-        }
-        _uiState.value = _uiState.value.copy(isWorking = true)
-        val ok = runCatching { staffKeyRepository.buatKodeSatpam(1) }.getOrDefault(false)
-        _uiState.value = _uiState.value.copy(
-            isWorking = false,
-            message = if (ok) "Kode satpam baru dibuat. Salin dan berikan ke satpam."
-            else AdminUiText.ACTION_FAILED
-        )
-    }
-
+    /**
+     * Membuat ulang kuota kunci staf sekaligus satu kode satpam baru.
+     *
+     * Dijadikan satu tombol agar admin tidak perlu dua langkah terpisah; kode
+     * satpam lama yang belum terpakai tetap ditampilkan sampai dihapus manual.
+     */
     fun regenerate() = viewModelScope.launch {
         if (!session.currentUser.value.role.canManageUsers) {
             _uiState.value = _uiState.value.copy(message = AdminUiText.ACCESS_DENIED)
             return@launch
         }
         _uiState.value = _uiState.value.copy(isWorking = true)
-        val ok = runCatching { staffKeyRepository.regenerate() }.getOrDefault(false)
+        val okKunci = runCatching { staffKeyRepository.regenerate() }.getOrDefault(false)
+        val okSatpam = runCatching { staffKeyRepository.buatKodeSatpam(1) }.getOrDefault(false)
         _uiState.value = _uiState.value.copy(
             isWorking = false,
-            message = if (ok) "10 kunci baru dibuat. Kunci lama yang belum terpakai hangus."
-            else AdminUiText.ACTION_FAILED
+            message = when {
+                okKunci && okSatpam ->
+                    "10 kunci staf baru dibuat + 1 kode satpam. Kunci lama yang belum terpakai hangus."
+                okKunci -> "10 kunci staf baru dibuat. Kode satpam gagal dibuat."
+                else -> AdminUiText.ACTION_FAILED
+            }
         )
     }
 

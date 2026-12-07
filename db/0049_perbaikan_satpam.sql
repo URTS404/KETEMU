@@ -130,6 +130,10 @@ begin
         raise exception 'Jumlah kode harus antara 1 dan 20';
     end if;
 
+    -- Kode lama yang belum terpakai diganti agar daftar tidak menumpuk.
+    delete from public.kode_satpam
+     where aktif and profile_id is null;
+
     while i < p_jumlah loop
         -- 10 karakter tanpa huruf/angka yang mudah tertukar (0/o, 1/l/i).
         select string_agg(substr('abcdefghjkmnpqrstuvwxyz23456789',

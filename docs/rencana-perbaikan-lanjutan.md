@@ -456,8 +456,8 @@ autofill lokal — karena itu fitur ini opt-in.
 2. **Pos titipan laporan hilang** — formulir HILANG wajib memilih pos
    (`PosCatalog`); tersimpan di `reports.pos_id`. Petugas (SATPAM/STAFF/ADMIN)
    dapat mengoreksi lewat tombol "Ubah pos titipan" di detail (outbox UBAH_POS).
-3. **Kode satpam** — panel Kunci staf kini punya bagian "Kode Satpam (10
-   karakter)" + tombol buat. `db/0049` memulihkan validasi kode SATPAM yang
+3. **Kode satpam** — tombol "Buat 1 kode satpam" dihapus; tombol "Buat 10
+   kunci baru" sekarang sekaligus membuat 1 kode satpam 10 karakter. `db/0049` memulihkan validasi kode SATPAM yang
    hilang di 0048, memperbaiki RPC `buat_kode_satpam` (error 42702 "code
    ambiguous"), dan membuat kunci staf 10 karakter.
 4. **Mode gelap** — warna status "Diserahkan ke Pos" dibuat lebih terang
