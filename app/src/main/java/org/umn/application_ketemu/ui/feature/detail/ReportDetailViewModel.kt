@@ -27,6 +27,8 @@ import org.umn.application_ketemu.domain.repository.ResolusiRepository
 import org.umn.application_ketemu.domain.repository.MatchRepository
 import org.umn.application_ketemu.domain.repository.ReportRepository
 
+private const val TAG = "DetailLaporan"
+
 /**
  * ViewModel halaman detail barang.
  *
@@ -311,6 +313,47 @@ class ReportDetailViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val _sedangHapus = MutableStateFlow(false)
+
+    /**
+     * Petugas (satpam/staf/admin) boleh mengoreksi pos titipan laporan HILANG.
+     *
+     * Pelapor memilih pos saat membuat laporan; bila barang nyatanya masuk ke
+     * pos lain, satpam mengubahnya tanpa perlu admin dan tanpa mengubah status.
+     */
+    val bisaUbahPos: StateFlow<Boolean> = combine(
+        uiState,
+        session.currentUser
+    ) { state, user ->
+        val report = (state as? UiState.Success)?.data ?: return@combine false
+        report.type == ItemType.LOST &&
+            user.role in setOf(UserRole.SATPAM, UserRole.STAFF, UserRole.ADMIN)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    private val _sedangUbahPos = MutableStateFlow(false)
+    val sedangUbahPos: StateFlow<Boolean> = _sedangUbahPos.asStateFlow()
+
+    private val _pesanUbahPos = MutableStateFlow<String?>(null)
+
+    /** Pesan sekali tampil setelah koreksi pos (berhasil/gagal). */
+    val pesanUbahPos: StateFlow<String?> = _pesanUbahPos.asStateFlow()
+
+    fun bersihkanPesanUbahPos() {
+        _pesanUbahPos.value = null
+    }
+
+    fun ubahPos(pos: org.umn.application_ketemu.domain.model.PosLocation) {
+        if (_sedangUbahPos.value) return
+        viewModelScope.launch {
+            _sedangUbahPos.value = true
+            runCatching { reportRepository.ubahPos(reportId, pos) }
+                .onSuccess { _pesanUbahPos.value = "Pos titipan diperbarui ke ${pos.name}." }
+                .onFailure {
+                    Log.e(TAG, "ubah pos gagal: ${it.message}", it)
+                    _pesanUbahPos.value = "Pos titipan gagal diperbarui. Coba lagi."
+                }
+            _sedangUbahPos.value = false
+        }
+    }
 
     /** Menandai proses hapus berjalan agar tombol tidak ditekan dua kali. */
     val sedangHapus: StateFlow<Boolean> = _sedangHapus.asStateFlow()

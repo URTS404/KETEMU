@@ -154,6 +154,13 @@ class SupabaseReportRepository(
         refresh()
     }
 
+    override suspend fun ubahPos(reportId: String, pos: PosLocation) {
+        client.postgrest.from(TABLE).update({ set("pos_id", pos.id) }) {
+            filter { eq("id", reportId) }
+        }
+        refresh()
+    }
+
     override suspend fun addReport(report: Report) {
         client.postgrest.from(TABLE).insert(
             ReportInsert(

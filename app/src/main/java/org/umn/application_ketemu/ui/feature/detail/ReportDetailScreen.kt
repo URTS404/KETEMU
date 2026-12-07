@@ -71,6 +71,8 @@ import org.umn.application_ketemu.core.util.RelativeTime
 import org.umn.application_ketemu.domain.model.Claim
 import org.umn.application_ketemu.domain.model.ClaimStatus
 import org.umn.application_ketemu.domain.model.ItemType
+import org.umn.application_ketemu.domain.model.PosCatalog
+import org.umn.application_ketemu.domain.model.PosLocation
 import org.umn.application_ketemu.domain.model.Report
 import org.umn.application_ketemu.domain.model.ResolusiKetemu
 import org.umn.application_ketemu.domain.model.labelAlasanTolak
@@ -105,7 +107,11 @@ fun ReportDetailScreen(
     val message by viewModel.message.collectAsStateWithLifecycle()
     val resolusiSaya by viewModel.resolusiSaya.collectAsStateWithLifecycle()
     val bisaAjukanResolusi by viewModel.bisaAjukanResolusi.collectAsStateWithLifecycle()
+    val bisaUbahPos by viewModel.bisaUbahPos.collectAsStateWithLifecycle()
+    val sedangUbahPos by viewModel.sedangUbahPos.collectAsStateWithLifecycle()
+    val pesanUbahPos by viewModel.pesanUbahPos.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    var showUbahPosDialog by remember { mutableStateOf(false) }
 
     // Formulir klaim: pemilik menuliskan ciri barang, lalu petugas pos yang
     // memverifikasi. Prosedur pengambilan dijelaskan di dialog yang sama supaya
@@ -135,6 +141,25 @@ fun ReportDetailScreen(
     }
 
     val loadedReport = (uiState as? UiState.Success)?.data
+
+    LaunchedEffect(pesanUbahPos) {
+        val text = pesanUbahPos ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(text)
+        viewModel.bersihkanPesanUbahPos()
+    }
+
+    if (showUbahPosDialog) {
+        UbahPosDialog(
+            terpilih = loadedReport?.pos,
+            sedangSimpan = sedangUbahPos,
+            onDismiss = { showUbahPosDialog = false },
+            onPilih = { pos ->
+                viewModel.ubahPos(pos)
+                showUbahPosDialog = false
+            }
+        )
+    }
+
     if (showClaimForm && loadedReport != null) {
         ClaimRequestDialog(
             report = loadedReport,
@@ -249,10 +274,60 @@ fun ReportDetailScreen(
                 resolusi = resolusiSaya,
                 bisaAjukanResolusi = bisaAjukanResolusi,
                 onAjukanResolusi = { catatan -> viewModel.ajukanResolusi(catatan) },
+                bisaUbahPos = bisaUbahPos,
+                onUbahPosClick = { showUbahPosDialog = true },
                 modifier = Modifier.padding(innerPadding)
             )
         }
     }
+}
+
+/**
+ * Dialog koreksi pos titipan untuk petugas.
+ *
+ * Hanya daftar [PosCatalog] yang ditampilkan agar id yang dikirim selalu valid
+ * terhadap tabel `pos_locations`. Status laporan tidak diubah — ini murni
+ * pembetulan data saat pelapor salah memilih pos.
+ */
+@Composable
+private fun UbahPosDialog(
+    terpilih: PosLocation?,
+    sedangSimpan: Boolean,
+    onDismiss: () -> Unit,
+    onPilih: (PosLocation) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Ubah pos titipan") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Pilih pos tempat barang benar-benar dititipkan. Pelapor akan " +
+                        "melihat pos ini di laporan.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                PosCatalog.all.forEach { pos ->
+                    TextButton(
+                        onClick = { onPilih(pos) },
+                        enabled = !sedangSimpan,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "${pos.name} · ${pos.building}" +
+                                if (pos.id == terpilih?.id) "  ✓" else "",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !sedangSimpan) {
+                Text("Batal")
+            }
+        }
+    )
 }
 
 /**
@@ -478,6 +553,8 @@ private fun DetailContent(
     resolusi: ResolusiKetemu?,
     bisaAjukanResolusi: Boolean,
     onAjukanResolusi: (String) -> Unit,
+    bisaUbahPos: Boolean,
+    onUbahPosClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     // Dialog pengajuan disimpan di sini agar DetailContent cukup menerima data.
@@ -546,11 +623,55 @@ private fun DetailContent(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = report.pos?.let { "${it.name} · ${it.building}" }
-                        ?: report.lastSeenLocation,
+                    text = report.lastSeenLocation,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+
+            // Laporan HILANG: pos titipan adalah tujuan serah-terima, terpisah
+            // dari lokasi terakhir barang terlihat. Jangan saling menimpa.
+            if (report.type == ItemType.LOST) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Place,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = report.pos?.let { "Dititipkan di ${it.name} · ${it.building}" }
+                            ?: "Belum ada pos titipan yang dipilih",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (bisaUbahPos) {
+                    OutlinedButton(
+                        onClick = onUbahPosClick,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Ubah pos titipan", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            } else if (report.pos != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Place,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Dititipkan di ${report.pos.name} · ${report.pos.building}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             // Titik GPS hanya muncul bila laporan memang menyimpannya, sehingga
@@ -558,7 +679,11 @@ private fun DetailContent(
             report.coordinates?.takeIf { it.isValid }?.let { point ->
                 ReportLocationSection(
                     point = point,
-                    label = report.pos?.name ?: report.lastSeenLocation,
+                    label = if (report.type == ItemType.LOST) {
+                        report.lastSeenLocation
+                    } else {
+                        report.pos?.name ?: report.lastSeenLocation
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -855,6 +980,36 @@ private fun ResolusiSection(
                     Text(
                         text = ringkasanResolusi(resolusi),
                         style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
+
+        resolusi != null && resolusi.status == StatusResolusi.DISETUJUI -> {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Barang sudah ketemu",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text = ringkasanResolusi(resolusi),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text = "Laporan ditutup oleh petugas. Terima kasih sudah mengonfirmasi.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }

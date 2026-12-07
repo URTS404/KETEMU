@@ -97,6 +97,68 @@ fun AdminKeysScreen(
                 }
             }
 
+            item(key = "satpam-action") {
+                AdminReveal(index = 2) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Kode Satpam (10 karakter)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Buat kode untuk pendaftaran satpam baru. Kode dipakai " +
+                                "sekali sebagai kredensial masuk pertama.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Button(
+                            onClick = viewModel::buatKodeSatpam,
+                            enabled = state.canManage && !state.isWorking,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Buat 1 kode satpam")
+                        }
+                    }
+                }
+            }
+
+            if (state.kodeSatpam.isNotEmpty()) {
+                itemsIndexed(
+                    items = state.kodeSatpam,
+                    key = { _, item -> "satpam-${item.code}" }
+                ) { _, item ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = item.code,
+                                modifier = Modifier.weight(1f),
+                                fontFamily = FontFamily.Monospace,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (item.aktif) "Aktif" else "Sudah dipakai",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            TextButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(item.code))
+                                    viewModel.notify("Kode satpam ${item.code} disalin.")
+                                }
+                            ) { Text("Salin") }
+                        }
+                    }
+                }
+            }
+
             item(key = "section") {
                 AdminReveal(index = 2) {
                     AdminSectionHeader(

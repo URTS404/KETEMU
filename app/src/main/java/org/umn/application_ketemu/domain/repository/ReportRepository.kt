@@ -73,6 +73,16 @@ interface ReportRepository {
     suspend fun confirmHandover(reportId: String, pos: PosLocation)
 
     /**
+     * Mengoreksi pos titipan tanpa mengubah status barang.
+     *
+     * Dipakai petugas ketika pelapor salah memilih pos (mis. laporan menyebut
+     * Pos B, barang ternyata diterima di Pos A). Berbeda dari
+     * [confirmHandover], status tidak dipaksa menjadi "diserahkan".
+     * Implementasi bawaan tidak melakukan apa pun agar mode demo tetap jalan.
+     */
+    suspend fun ubahPos(reportId: String, pos: PosLocation) = Unit
+
+    /**
      * Menghapus laporan milik pengguna sendiri.
      *
      * Dipakai saat pengguna salah kirim laporan, atau barang hilangnya sudah
@@ -85,6 +95,8 @@ interface ReportRepository {
      * Implementasi boleh melempar [IllegalStateException] bila memerlukan
      * jaringan dan perangkat sedang offline.
      */
+    suspend fun hapusLaporan(reportId: String)
+
     /**
      * Nama seluruh Pos yang terdaftar di server (tabel pos_locations).
      *
@@ -96,8 +108,6 @@ interface ReportRepository {
     suspend fun daftarNamaPos(): List<String> = emptyList()
 
     suspend fun segarkanDariServer() = Unit
-
-    suspend fun hapusLaporan(reportId: String)
 
     /**
      * Menyimpan sidik rupa foto laporan (db/0032) agar bisa ditemukan lewat

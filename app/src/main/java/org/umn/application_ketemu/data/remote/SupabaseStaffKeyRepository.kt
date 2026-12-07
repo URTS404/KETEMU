@@ -18,6 +18,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.umn.application_ketemu.domain.model.KodeSatpam
 import org.umn.application_ketemu.domain.model.StaffKey
 import org.umn.application_ketemu.domain.repository.StaffKeyRepository
 import java.time.OffsetDateTime
@@ -35,6 +36,7 @@ class SupabaseStaffKeyRepository(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val cache = MutableStateFlow<List<StaffKey>>(emptyList())
+    private val cacheKodeSatpam = MutableStateFlow<List<KodeSatpam>>(emptyList())
 
     init {
         scope.launch {
@@ -73,6 +75,43 @@ class SupabaseStaffKeyRepository(
         false
     }
 
+    override fun observeKodeSatpam(): StateFlow<List<KodeSatpam>> = cacheKodeSatpam.asStateFlow()
+
+    override suspend fun refreshKodeSatpam() {
+        cacheKodeSatpam.value = client.postgrest
+            .from(KODE_TABLE)
+            .select(columns = Columns.raw(KODE_COLUMNS)) {
+                order("created_at", Order.DESCENDING)
+                limit(20)
+            }
+            .decodeList<KodeSatpamDto>()
+            .map { it.toModel() }
+    }
+
+    override suspend fun buatKodeSatpam(jumlah: Int, unit: String?): Boolean = runCatching {
+        val args = buildJsonObject {
+            put("p_jumlah", jumlah)
+            if (!unit.isNullOrBlank()) put("p_unit", unit)
+        }
+        client.postgrest.rpc("buat_kode_satpam", args)
+        refreshKodeSatpam()
+        true
+    }.getOrElse {
+        android.util.Log.e("StaffKeys", "buat kode satpam gagal: ${it.message}", it)
+        false
+    }
+
+    private fun KodeSatpamDto.toModel() = KodeSatpam(
+        code = code,
+        nama = nama,
+        unit = unit,
+        aktif = aktif,
+        digunakanAt = digunakanAt?.let {
+            runCatching { OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull()
+        },
+        profileId = profileId
+    )
+
     private suspend fun load() {
         cache.value = client.postgrest
             .from(TABLE)
@@ -103,8 +142,20 @@ class SupabaseStaffKeyRepository(
         @SerialName("created_at") val createdAt: String? = null
     )
 
+    @Serializable
+    private data class KodeSatpamDto(
+        val code: String = "",
+        val nama: String? = null,
+        val unit: String? = null,
+        val aktif: Boolean = true,
+        @SerialName("digunakan_at") val digunakanAt: String? = null,
+        @SerialName("profile_id") val profileId: String? = null
+    )
+
     private companion object {
         const val TABLE = "staff_keys"
+        const val KODE_TABLE = "kode_satpam"
+        const val KODE_COLUMNS = "code,nama,unit,aktif,digunakan_at,profile_id"
         const val REFRESH_INTERVAL_MS = 30_000L
         const val SELECT_COLUMNS =
             "code,reserved_email,note,used_by,used_at,created_at"

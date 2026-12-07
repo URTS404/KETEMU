@@ -503,7 +503,7 @@
     <string name="home_filter_building_all">Semua Gedung Kampus</string>
     <string name="home_card_done">✓ Barang Telah Dikembalikan ke Pemilik</string>
     <string name="home_card_see_my_report">Lihat Laporan Saya</string>
-    <string name="home_card_claim">Klaim Barang Ini</string>
+    <string name="home_card_claim">Ini Barang Saya</string>
     <string name="home_card_see_lost">Saya Melihat Barang Ini</string>
     <string name="profile_settings_announcement_popup">Pop-up pengumuman</string>
     <string name="profile_settings_announcement_popup_desc">Munculkan pengumuman baru sekali saat aplikasi dibuka. Matikan bila mengganggu.</string>

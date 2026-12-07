@@ -80,6 +80,16 @@ class InMemoryReportRepository(
         }
     }
 
+    override suspend fun ubahPos(reportId: String, pos: PosLocation) {
+        reports.value = reports.value.map { report ->
+            if (report.id == reportId) {
+                report.copy(pos = pos, updatedAt = System.currentTimeMillis())
+            } else {
+                report
+            }
+        }
+    }
+
     override suspend fun setArchived(reportId: String, archived: Boolean) {
         reports.value = reports.value.map { report ->
             if (report.id == reportId) {

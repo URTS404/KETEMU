@@ -40,5 +40,8 @@ enum class OutboxKind {
     ARCHIVE,
 
     /** Serah-terima fisik ke pos oleh petugas. */
-    HANDOVER
+    HANDOVER,
+
+    /** Koreksi pos titipan tanpa mengubah status (mis. salah pilih pos). */
+    UBAH_POS
 }

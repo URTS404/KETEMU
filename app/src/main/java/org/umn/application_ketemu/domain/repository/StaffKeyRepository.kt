@@ -1,6 +1,8 @@
 package org.umn.application_ketemu.domain.repository
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.umn.application_ketemu.domain.model.KodeSatpam
 import org.umn.application_ketemu.domain.model.StaffKey
 
 /**
@@ -28,4 +30,16 @@ interface StaffKeyRepository {
      * @return true bila kunci sah, belum terpakai, dan peran sudah dinaikkan.
      */
     suspend fun redeem(code: String, targetUserId: String? = null): Boolean
+
+    /**
+     * Kode pendaftaran satpam (10 karakter, sekali pakai).
+     *
+     * Hanya ADMIN yang bisa membaca/membuat; dijaga RLS + SECURITY DEFINER.
+     * Default kosong agar mode demo tanpa Supabase tetap berjalan.
+     */
+    fun observeKodeSatpam(): StateFlow<List<KodeSatpam>> = MutableStateFlow(emptyList())
+
+    suspend fun refreshKodeSatpam() = Unit
+
+    suspend fun buatKodeSatpam(jumlah: Int = 1, unit: String? = null): Boolean = false
 }
