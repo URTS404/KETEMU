@@ -315,9 +315,9 @@ class ReportDetailViewModel(
     private val _sedangHapus = MutableStateFlow(false)
 
     /**
-     * Petugas (satpam/staf/admin) boleh mengoreksi pos titipan laporan HILANG.
+     * Petugas (satpam/staf/admin) boleh mengoreksi pos titipan laporan TEMUAN.
      *
-     * Pelapor memilih pos saat membuat laporan; bila barang nyatanya masuk ke
+     * Penemu memilih pos saat membuat laporan; bila barang nyatanya masuk ke
      * pos lain, satpam mengubahnya tanpa perlu admin dan tanpa mengubah status.
      */
     val bisaUbahPos: StateFlow<Boolean> = combine(
@@ -325,7 +325,7 @@ class ReportDetailViewModel(
         session.currentUser
     ) { state, user ->
         val report = (state as? UiState.Success)?.data ?: return@combine false
-        report.type == ItemType.LOST &&
+        report.type == ItemType.FOUND &&
             user.role in setOf(UserRole.SATPAM, UserRole.STAFF, UserRole.ADMIN)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 

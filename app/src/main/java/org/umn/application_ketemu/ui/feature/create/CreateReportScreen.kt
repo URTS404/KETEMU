@@ -249,9 +249,8 @@ private fun ReportForm(
     var description by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(KategoriBawaan.LAINNYA) }
     var location by rememberSaveable { mutableStateOf("") }
-    // Pos titipan hanya dipilih untuk laporan HILANG: pemilik ingin barangnya
-    // (bila ditemukan) diserahkan ke pos tertentu. Petugas tetap boleh
-    // mengoreksinya. Disimpan sebagai id agar bisa dipulihkan saat rotasi.
+    // Pos titipan hanya untuk laporan TEMUAN: penemu memilih pos tempat ia
+    // menitipkan barang. Laporan HILANG tidak punya barang fisik untuk dititipkan.
     var posId by rememberSaveable { mutableStateOf<String?>(null) }
 
     var showUsulanDialog by remember { mutableStateOf(false) }
@@ -378,10 +377,10 @@ private fun ReportForm(
             }
         )
 
-        // Laporan HILANG: pelapor menentukan pos tujuan titipan sejak awal agar
-        // penemu/satpam tahu harus menyerahkan barang ke mana. Satpam tetap
-        // dapat mengoreksi bila ternyata barang masuk ke pos lain.
-        if (type == ItemType.LOST) {
+        // Laporan TEMUAN: penemu memilih pos tempat barang dititipkan agar
+        // pemilik/satpam tahu harus mengambilnya di mana. Satpam tetap dapat
+        // mengoreksi bila barang ternyata masuk ke pos lain.
+        if (type == ItemType.FOUND) {
             PosTitipanField(
                 terpilih = PosCatalog.byId(posId),
                 isError = showErrors && posId == null,
@@ -463,7 +462,7 @@ private fun ReportForm(
                 // temuan juga wajib berfoto (lihat alasan di PhotoPickerField).
                 if (title.isBlank() || location.isBlank() ||
                     (type == ItemType.FOUND && photoUri == null) ||
-                    (type == ItemType.LOST && posId == null)
+                    (type == ItemType.FOUND && posId == null)
                 ) {
                     showErrors = true
                 } else {
@@ -475,7 +474,7 @@ private fun ReportForm(
                             category = category,
                             location = location,
                             coordinates = coordinates,
-                            pos = PosCatalog.byId(posId),
+                            pos = PosCatalog.byId(posId).takeIf { type == ItemType.FOUND },
                             photoUri = photoUri
                         )
                     )
@@ -601,9 +600,9 @@ private fun PosTitipanField(
             supportingText = {
                 Text(
                     if (isError) {
-                        "Pilih pos agar penemu tahu harus menyerahkan barang ke mana."
+                        "Pilih pos agar pemilik barang tahu harus mengambil di mana."
                     } else {
-                        "Bila barang ditemukan, serahkan ke pos ini. Satpam boleh mengoreksi."
+                        "Barang akan dititipkan di pos ini. Satpam boleh mengoreksi."
                     }
                 )
             }
