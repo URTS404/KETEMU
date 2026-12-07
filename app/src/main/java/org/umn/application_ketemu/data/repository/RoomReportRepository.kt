@@ -613,11 +613,13 @@ class RoomReportRepository(
 
         if (aman.isNotEmpty()) {
             laporan.upsertAll(aman)
-            // Laporan yang sudah tidak boleh dilihat lagi dibuang dari cache.
-            // Sengaja hanya saat ada data: respons kosong bisa berarti RLS/sesi
-            // bermasalah, bukan berarti semua laporan hilang.
-            laporan.deleteSyncedNotIn(aman.map { it.id })
         }
+        // Snapshot server yang BERHASIL dibaca adalah sumber kebenaran, termasuk
+        // saat kosong: laporan yang sudah tidak ada di server (mis. database
+        // dibersihkan untuk pengujian) harus ikut hilang dari cache. Sebelumnya
+        // penghapusan dilewati saat snapshot kosong, sehingga laporan "hantu"
+        // tetap tampil di Beranda meski tabel `reports` sudah kosong.
+        laporan.deleteSyncedNotIn(aman.map { it.id })
         Log.d(TAG, "tarik: ${aman.size} baris (${tertunda.size} tertunda dilewati)")
     }
 
