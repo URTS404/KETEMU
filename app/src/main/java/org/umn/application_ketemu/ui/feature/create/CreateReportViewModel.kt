@@ -23,6 +23,7 @@ import org.umn.application_ketemu.data.repository.LokasiStore
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.LokasiBarang
 import org.umn.application_ketemu.domain.model.KategoriBarang
+import org.umn.application_ketemu.domain.model.PosLocation
 import org.umn.application_ketemu.domain.model.Report
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.SyncStatus
@@ -65,6 +66,7 @@ private data class PendingReport(
     val category: String,
     val location: String,
     val coordinates: GeoPoint?,
+    val pos: PosLocation?,
     val photoUri: String?
 )
 
@@ -159,6 +161,7 @@ class CreateReportViewModel(
         category: String,
         location: String,
         coordinates: GeoPoint?,
+        pos: PosLocation?,
         photoUri: String?
     ) {
         if (title.isBlank() || location.isBlank()) return
@@ -175,6 +178,7 @@ class CreateReportViewModel(
             category = category,
             location = location,
             coordinates = coordinates,
+            pos = pos,
             photoUri = photoUri
         )
         pendingReport = input
@@ -240,6 +244,7 @@ class CreateReportViewModel(
                     category = input.category,
                     photoUri = fotoTerunggah,
                     lastSeenLocation = input.location.trim(),
+                    pos = input.pos,
                     // Titik GPS hanya disimpan bila valid; kolom teks lokasi tetap
                     // menjadi deskripsi utama yang dibaca petugas.
                     coordinates = input.coordinates?.takeIf { it.isValid },

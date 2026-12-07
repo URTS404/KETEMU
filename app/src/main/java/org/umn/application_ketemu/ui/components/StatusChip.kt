@@ -85,11 +85,12 @@ private fun TagSurface(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val dark = isSystemInDarkTheme()
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraSmall,
-        color = accent.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f))
+        color = accent.copy(alpha = if (dark) 0.20f else 0.14f),
+        border = BorderStroke(1.dp, accent.copy(alpha = if (dark) 0.50f else 0.35f))
     ) {
         Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
             content()

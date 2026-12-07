@@ -187,6 +187,26 @@ class RoomReportRepository(
         sinkronkan()
     }
 
+    override suspend fun ubahPos(reportId: String, pos: PosLocation) {
+        ubahLokal(reportId) {
+            it.copy(
+                posId = pos.id,
+                posName = pos.name,
+                posBuilding = pos.building,
+                syncStatus = SyncStatus.PENDING.name
+            )
+        }
+        antrekan(
+            reportId,
+            OutboxKind.UBAH_POS,
+            json.encodeToString(
+                SerahTerimaPayload.serializer(),
+                SerahTerimaPayload(posId = pos.id, posName = pos.name, posBuilding = pos.building)
+            )
+        )
+        sinkronkan()
+    }
+
     /**
      * Menghapus laporan milik pengguna dari server lalu dari cache lokal.
      *
@@ -551,6 +571,13 @@ class RoomReportRepository(
             OutboxKind.ARCHIVE -> {
                 val isi = json.decodeFromString(ArsipPayload.serializer(), entri.payload)
                 client.postgrest.from(TABLE).update({ set("is_archived", isi.archived) }) {
+                    filter { eq("id", entri.reportId) }
+                }
+            }
+
+            OutboxKind.UBAH_POS -> {
+                val isi = json.decodeFromString(SerahTerimaPayload.serializer(), entri.payload)
+                client.postgrest.from(TABLE).update({ set("pos_id", isi.posId) }) {
                     filter { eq("id", entri.reportId) }
                 }
             }

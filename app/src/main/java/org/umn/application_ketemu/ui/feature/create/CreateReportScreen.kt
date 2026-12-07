@@ -45,6 +45,8 @@ import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.domain.model.LokasiBarang
 import org.umn.application_ketemu.domain.model.KategoriBawaan
 import org.umn.application_ketemu.domain.model.KategoriBarang
+import org.umn.application_ketemu.domain.model.PosCatalog
+import org.umn.application_ketemu.domain.model.PosLocation
 import org.umn.application_ketemu.ui.components.SubmissionFeedbackDialog
 import org.umn.application_ketemu.ui.components.SubmissionStatus
 
@@ -57,6 +59,8 @@ data class ReportDraft(
     val location: String,
     /** Titik peta opsional; kolom teks [location] tetap wajib dan bisa diubah. */
     val coordinates: GeoPoint? = null,
+    /** Pos titipan yang dipilih pelapor untuk laporan HILANG (boleh diubah petugas). */
+    val pos: PosLocation? = null,
     val photoUri: String?
 )
 
@@ -142,6 +146,7 @@ fun CreateReportScreen(
                     category = draft.category,
                     location = draft.location,
                     coordinates = draft.coordinates,
+                    pos = draft.pos,
                     photoUri = draft.photoUri
                 )
             }
@@ -244,6 +249,10 @@ private fun ReportForm(
     var description by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(KategoriBawaan.LAINNYA) }
     var location by rememberSaveable { mutableStateOf("") }
+    // Pos titipan hanya dipilih untuk laporan HILANG: pemilik ingin barangnya
+    // (bila ditemukan) diserahkan ke pos tertentu. Petugas tetap boleh
+    // mengoreksinya. Disimpan sebagai id agar bisa dipulihkan saat rotasi.
+    var posId by rememberSaveable { mutableStateOf<String?>(null) }
 
     var showUsulanDialog by remember { mutableStateOf(false) }
     var usulanNama by remember { mutableStateOf("") }
@@ -369,6 +378,17 @@ private fun ReportForm(
             }
         )
 
+        // Laporan HILANG: pelapor menentukan pos tujuan titipan sejak awal agar
+        // penemu/satpam tahu harus menyerahkan barang ke mana. Satpam tetap
+        // dapat mengoreksi bila ternyata barang masuk ke pos lain.
+        if (type == ItemType.LOST) {
+            PosTitipanField(
+                terpilih = PosCatalog.byId(posId),
+                isError = showErrors && posId == null,
+                onPilih = { posId = it.id }
+            )
+        }
+
         if (lokasiInfo != null) {
             AlertDialog(
                 onDismissRequest = { onBersihkanLokasiInfo() },
@@ -442,7 +462,8 @@ private fun ReportForm(
                 // tampilkan pesan error alih-alih mengirim laporan. Laporan
                 // temuan juga wajib berfoto (lihat alasan di PhotoPickerField).
                 if (title.isBlank() || location.isBlank() ||
-                    (type == ItemType.FOUND && photoUri == null)
+                    (type == ItemType.FOUND && photoUri == null) ||
+                    (type == ItemType.LOST && posId == null)
                 ) {
                     showErrors = true
                 } else {
@@ -454,6 +475,7 @@ private fun ReportForm(
                             category = category,
                             location = location,
                             coordinates = coordinates,
+                            pos = PosCatalog.byId(posId),
                             photoUri = photoUri
                         )
                     )
@@ -538,6 +560,67 @@ private fun LokasiField(
                     onUsulkan()
                 }
             )
+        }
+    }
+}
+
+/**
+ * Dropdown pos titipan untuk laporan HILANG.
+ *
+ * Daftar pos berasal dari [PosCatalog] (id sama dengan tabel `pos_locations`)
+ * sehingga laporan bisa langsung menunjuk pos yang valid. Satpam dapat
+ * mengubahnya lewat tombol "Ubah pos titipan" di halaman detail bila barang
+ * ternyata masuk ke pos lain.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PosTitipanField(
+    terpilih: PosLocation?,
+    isError: Boolean,
+    onPilih: (PosLocation) -> Unit
+) {
+    var terbuka by remember { mutableStateOf(false) }
+
+    ExposedDropdownMenuBox(
+        expanded = terbuka,
+        onExpandedChange = { terbuka = !terbuka }
+    ) {
+        OutlinedTextField(
+            value = terpilih?.let { "${it.name} · ${it.building}" }.orEmpty(),
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(),
+            shape = MaterialTheme.shapes.small,
+            label = { Text("Dititipkan di pos") },
+            placeholder = { Text("Pilih pos tujuan titipan") },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = terbuka) },
+            isError = isError,
+            supportingText = {
+                Text(
+                    if (isError) {
+                        "Pilih pos agar penemu tahu harus menyerahkan barang ke mana."
+                    } else {
+                        "Bila barang ditemukan, serahkan ke pos ini. Satpam boleh mengoreksi."
+                    }
+                )
+            }
+        )
+        ExposedDropdownMenu(
+            expanded = terbuka,
+            onDismissRequest = { terbuka = false }
+        ) {
+            PosCatalog.all.forEach { pos ->
+                DropdownMenuItem(
+                    text = { Text("${pos.name} · ${pos.building}") },
+                    onClick = {
+                        onPilih(pos)
+                        terbuka = false
+                    }
+                )
+            }
         }
     }
 }

@@ -121,7 +121,7 @@ val StatusReportedLight = Color(0xFF5F6B69)
 val StatusReportedDark = Color(0xFFBEC8C8)
 
 val StatusAtPosLight = BrandTealDark
-val StatusAtPosDark = BrandTealLight
+val StatusAtPosDark = Color(0xFF6FE3EF)
 
 val StatusReadyLight = Color(0xFF2E7D32)
 val StatusReadyDark = Color(0xFF8BDA8F)

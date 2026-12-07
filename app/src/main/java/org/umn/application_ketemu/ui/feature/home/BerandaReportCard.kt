@@ -198,10 +198,14 @@ fun BerandaReportCard(
 @Composable
 private fun StatusBadge(status: ReportStatus) {
     val accent = reportStatusColor(status)
+    val dark = androidx.compose.foundation.isSystemInDarkTheme()
     Surface(
         shape = RoundedCornerShape(50),
-        color = accent.copy(alpha = 0.14f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.35f))
+        color = accent.copy(alpha = if (dark) 0.20f else 0.14f),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            accent.copy(alpha = if (dark) 0.50f else 0.35f)
+        )
     ) {
         Text(
             text = stringResource(reportStatusLabel(status)),
@@ -249,7 +253,10 @@ private fun AksiKartu(
     val content: androidx.compose.ui.graphics.Color
 
     when {
-        report.type == ItemType.FOUND && milikSendiri -> {
+        // Pemilik laporan (hilang maupun temuan) tidak boleh disuguhi aksi
+        // "Saya Melihat Barang Ini" pada laporannya sendiri — itu aksi untuk
+        // orang lain yang menemukan barang. Arahkan ke laporannya.
+        milikSendiri -> {
             label = R.string.home_card_see_my_report
             container = if (dark) BrandTeal.copy(alpha = 0.20f) else BrandTealSoft
             content = if (dark) MaterialTheme.colorScheme.primary else BrandTealDeep

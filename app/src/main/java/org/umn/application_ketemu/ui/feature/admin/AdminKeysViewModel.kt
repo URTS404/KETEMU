@@ -7,12 +7,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.umn.application_ketemu.data.session.SessionStore
+import org.umn.application_ketemu.domain.model.KodeSatpam
 import org.umn.application_ketemu.domain.model.StaffKey
 import org.umn.application_ketemu.domain.repository.StaffKeyRepository
 
 /** Data layar "Kunci staf" pada panel admin. */
 data class AdminKeysUiState(
     val keys: List<StaffKey> = emptyList(),
+    val kodeSatpam: List<KodeSatpam> = emptyList(),
     val canManage: Boolean = false,
     val message: String? = null,
     val isWorking: Boolean = false
@@ -45,6 +47,27 @@ class AdminKeysViewModel(
             }
         }
         viewModelScope.launch { runCatching { staffKeyRepository.refresh() } }
+        viewModelScope.launch {
+            staffKeyRepository.observeKodeSatpam().collect { codes ->
+                _uiState.value = _uiState.value.copy(kodeSatpam = codes)
+            }
+        }
+        viewModelScope.launch { runCatching { staffKeyRepository.refreshKodeSatpam() } }
+    }
+
+    /** Membuat satu kode satpam 10 karakter; kode tampil di layar untuk disalin. */
+    fun buatKodeSatpam() = viewModelScope.launch {
+        if (!session.currentUser.value.role.canManageUsers) {
+            _uiState.value = _uiState.value.copy(message = AdminUiText.ACCESS_DENIED)
+            return@launch
+        }
+        _uiState.value = _uiState.value.copy(isWorking = true)
+        val ok = runCatching { staffKeyRepository.buatKodeSatpam(1) }.getOrDefault(false)
+        _uiState.value = _uiState.value.copy(
+            isWorking = false,
+            message = if (ok) "Kode satpam baru dibuat. Salin dan berikan ke satpam."
+            else AdminUiText.ACTION_FAILED
+        )
     }
 
     fun regenerate() = viewModelScope.launch {

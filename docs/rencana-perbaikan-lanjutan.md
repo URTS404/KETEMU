@@ -447,6 +447,27 @@ autofill lokal — karena itu fitur ini opt-in.
 - Ingat saya + auto-logout idle sudah diuji sebelumnya.
 - Label banner chat audit dirapikan menjadi "Percakapan audit admin".
 
+### Perbaikan logika 7 Des (dari teman penguji)
+
+1. **Beranda** — laporan HILANG milik sendiri tidak lagi berlabel "Saya Melihat
+   Barang Ini"; sekarang "Lihat Laporan Saya". Barang temuan orang lain memakai
+   label "Ini Barang Saya". Setelah pengajuan "barang sudah ketemu" disetujui,
+   detail menampilkan kartu hijau "Barang sudah ketemu" (sebelumnya hilang).
+2. **Pos titipan laporan hilang** — formulir HILANG wajib memilih pos
+   (`PosCatalog`); tersimpan di `reports.pos_id`. Petugas (SATPAM/STAFF/ADMIN)
+   dapat mengoreksi lewat tombol "Ubah pos titipan" di detail (outbox UBAH_POS).
+3. **Kode satpam** — panel Kunci staf kini punya bagian "Kode Satpam (10
+   karakter)" + tombol buat. `db/0049` memulihkan validasi kode SATPAM yang
+   hilang di 0048, memperbaiki RPC `buat_kode_satpam` (error 42702 "code
+   ambiguous"), dan membuat kunci staf 10 karakter.
+4. **Mode gelap** — warna status "Diserahkan ke Pos" dibuat lebih terang
+   (`#6FE3EF`), latar/border badge status dinaikkan kontrasnya.
+
+Status uji 7 Des: label Beranda, pos tersimpan (`pos-gedung-b`), koreksi pos
+(`pos-gedung-c`), kartu "Barang sudah ketemu" sudah terbukti di emulator.
+Pendaftaran satpam belum diuji karena menunggu `db/0049` dijalankan user.
+
+
 ## Cara memulai sesi baru
 
 1. `git log --oneline -5` — pastikan di `a09d5af` atau setelahnya.
