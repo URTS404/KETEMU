@@ -453,9 +453,10 @@ autofill lokal — karena itu fitur ini opt-in.
    Barang Ini"; sekarang "Lihat Laporan Saya". Barang temuan orang lain memakai
    label "Ini Barang Saya". Setelah pengajuan "barang sudah ketemu" disetujui,
    detail menampilkan kartu hijau "Barang sudah ketemu" (sebelumnya hilang).
-2. **Pos titipan laporan hilang** — formulir HILANG wajib memilih pos
-   (`PosCatalog`); tersimpan di `reports.pos_id`. Petugas (SATPAM/STAFF/ADMIN)
-   dapat mengoreksi lewat tombol "Ubah pos titipan" di detail (outbox UBAH_POS).
+2. **Pos titipan laporan temuan** — formulir TEMUAN wajib memilih pos tempat
+   barang dititipkan (`PosCatalog`); tersimpan di `reports.pos_id`. Laporan
+   HILANG tidak memilih pos. Petugas (SATPAM/STAFF/ADMIN) dapat mengoreksi
+   lewat tombol "Ubah pos titipan" di detail (outbox UBAH_POS).
 3. **Kode satpam** — tombol "Buat 1 kode satpam" dihapus; tombol "Buat 10
    kunci baru" sekarang sekaligus membuat 1 kode satpam 10 karakter. `db/0049` memulihkan validasi kode SATPAM yang
    hilang di 0048, memperbaiki RPC `buat_kode_satpam` (error 42702 "code

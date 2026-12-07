@@ -629,9 +629,9 @@ private fun DetailContent(
                 )
             }
 
-            // Laporan HILANG: pos titipan adalah tujuan serah-terima, terpisah
-            // dari lokasi terakhir barang terlihat. Jangan saling menimpa.
-            if (report.type == ItemType.LOST) {
+            // Laporan TEMUAN: pos titipan adalah tempat barang diserahkan,
+            // terpisah dari lokasi penemuan. Laporan HILANG tidak punya pos.
+            if (report.type == ItemType.FOUND) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -643,7 +643,7 @@ private fun DetailContent(
                     )
                     Text(
                         text = report.pos?.let { "Dititipkan di ${it.name} · ${it.building}" }
-                            ?: "Belum ada pos titipan yang dipilih",
+                            ?: "Belum dititipkan ke pos",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -656,22 +656,6 @@ private fun DetailContent(
                         Text("Ubah pos titipan", style = MaterialTheme.typography.labelLarge)
                     }
                 }
-            } else if (report.pos != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Place,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "Dititipkan di ${report.pos.name} · ${report.pos.building}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             }
 
             // Titik GPS hanya muncul bila laporan memang menyimpannya, sehingga
@@ -679,11 +663,7 @@ private fun DetailContent(
             report.coordinates?.takeIf { it.isValid }?.let { point ->
                 ReportLocationSection(
                     point = point,
-                    label = if (report.type == ItemType.LOST) {
-                        report.lastSeenLocation
-                    } else {
-                        report.pos?.name ?: report.lastSeenLocation
-                    },
+                    label = report.lastSeenLocation,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
