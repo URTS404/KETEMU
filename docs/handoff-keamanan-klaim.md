@@ -176,3 +176,64 @@ Rekomendasi saya: **wajib laporan hilang + foto bukti + kode wajib + verifikasi 
 - Sebelum commit: `./gradlew testDebugUnitTest assembleDebug`.
 - Setelah perubahan UI: install ke tiga emulator (5554, 5556, 5558) dan uji tanpa clear data user.
 - Kredensial tidak ditulis di dokumen ini; akun uji ada di Supabase Auth (testing1, Ester admin, akun satpam uji).
+
+---
+
+## 9. Agenda sesi baru — efisiensi form laporan (brainstorm, belum diputuskan)
+
+User ingin membahas ini **sebelum** menyentuh kode klaim. Jangan implementasi
+apa pun dulu; ajukan pilihan dan tunggu keputusan.
+
+### Kondisi form sekarang
+
+`CreateReportScreen.kt`: toggle Hilang/Temuan → foto → nama barang → ciri-ciri
+→ lokasi (dropdown master + GPS/peta) → pos titipan (hanya temuan) → tombol
+simpan yang sekarang sticky. Semua field wajib sudah satu layar scroll.
+
+Gesekan yang terlihat:
+- Foto diminta paling awal; untuk laporan HILANG foto tidak selalu tersedia.
+- Nama barang dan kategori diketik/dipilih manual; lokasi butuh dua langkah
+  (dropdown + peta/GPS).
+- Temuan meminta foto + pos; ini benar secara aturan, tetapi membuat jalur
+  "cepat" terasa panjang.
+- Belum ada draft otomatis; keluar di tengah form = ulang dari awal.
+- Pengguna tidak melihat mana yang wajib vs opsional sampai menekan simpan.
+
+### Opsi yang bisa diajukan ke user
+
+**A. Quick report 2 tahap (rekomendasi)**
+- Tahap 1 wajib saja: Temuan = foto + kategori + lokasi/pos; Hilang = nama +
+  kategori + lokasi terakhir.
+- Tahap 2 opsional: ciri-ciri, deskripsi, foto tambahan, ciri rahasia.
+- Judul temuan dibuat otomatis dari kategori + gedung, tetap bisa diedit.
+- Pos default = pos terdekat dari lokasi temuan; satpam tetap boleh koreksi.
+
+**B. Satu layar dengan smart default**
+- Pertahankan satu scroll, tetapi kategori default, lokasi dari GPS, pos
+  terdekat, dan field opsional dilipat di "Detail tambahan".
+- Lebih sedikit perubahan kode daripada wizard.
+
+**C. Form chat-style**
+- Satu pertanyaan per langkah, cocok untuk pengguna baru, tetapi lebih banyak
+  layar dan lebih lambat untuk pengguna berpengalaman.
+
+**D. Foto-dulu + auto-isi**
+- Foto jadi pintu masuk; kategori/judul ditebak dari foto. Berisiko salah tebak
+  dan butuh model; jangan dijadikan jalur utama untuk UAS.
+
+### Keputusan yang perlu diambil user
+
+1. Mau wizard 2 tahap atau tetap satu layar dengan field opsional dilipat?
+2. Laporan HILANG wajib foto atau boleh tanpa foto?
+3. Judul otomatis (bisa diedit) atau tetap ketik manual?
+4. Setelah kirim, apakah user diminta melengkapi "ciri rahasia" untuk membantu
+   verifikasi klaim, atau itu opsional belakangan?
+
+### Target yang disarankan
+
+- Temuan: ≤ 30 detik, ≤ 6 ketukan + 1 foto.
+- Hilang: ≤ 45 detik, tanpa foto pun bisa.
+- Draft otomatis + kirim offline, konsisten dengan Room-first.
+- Ciri rahasia (lihat K-2) sebaiknya masuk di tahap "lengkapi", bukan
+  menghambat pelaporan cepat.
+
