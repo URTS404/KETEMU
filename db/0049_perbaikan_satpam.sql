@@ -139,7 +139,7 @@ begin
 
         insert into public.kode_satpam (code, unit, created_by)
         values (v_code, p_unit, auth.uid())
-        on conflict (code) do nothing;
+        on conflict do nothing;
 
         if found then
             code := v_code;

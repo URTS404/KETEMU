@@ -5,6 +5,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+
+/**
+ * Apakah tema aplikasi sedang gelap.
+ *
+ * Tema KETEMU bisa diganti dari layar Akun, tidak selalu mengikuti sistem.
+ * Memakai `isSystemInDarkTheme()` di dalam layar membuat warna salah saat
+ * pengguna memilih gelap sementara HP masih terang (teks jadi gelap di atas
+ * latar gelap). Semua komponen harus membaca nilai ini.
+ */
+val LocalTemaGelap = staticCompositionLocalOf { false }
 
 private val KetemuLightColorScheme = lightColorScheme(
     primary = LightPrimary,
@@ -85,10 +97,12 @@ fun KetemuTheme(
 ) {
     val colorScheme = if (darkTheme) KetemuDarkColorScheme else KetemuLightColorScheme
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = KetemuTypography,
-        shapes = KetemuShapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalTemaGelap provides darkTheme) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = KetemuTypography,
+            shapes = KetemuShapes,
+            content = content
+        )
+    }
 }

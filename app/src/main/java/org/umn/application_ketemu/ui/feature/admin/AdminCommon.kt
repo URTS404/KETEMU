@@ -1,5 +1,6 @@
 package org.umn.application_ketemu.ui.feature.admin
 
+import org.umn.application_ketemu.ui.theme.LocalTemaGelap
 import org.umn.application_ketemu.ui.components.PesanSnackbarHost
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
@@ -170,7 +171,7 @@ private val DarkAdminTones = AdminTones(
  */
 @Composable
 fun rememberAdminTones(): AdminTones =
-    if (isSystemInDarkTheme()) DarkAdminTones else LightAdminTones
+    if (LocalTemaGelap.current) DarkAdminTones else LightAdminTones
 
 /**
  * Header layar panel admin: tombol kembali, label modul, judul besar, dan satu
