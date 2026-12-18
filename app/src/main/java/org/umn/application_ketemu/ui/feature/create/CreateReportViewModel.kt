@@ -254,7 +254,13 @@ class CreateReportViewModel(
                 )
 
                 reportRepository.addReport(report)
-                simpanVektorFoto(report, online)
+                // Sidik rupa dihitung dari URI LOKAL (input.photoUri), bukan
+                // report.photoUri yang sudah berisi URL https hasil unggahan:
+                // ContentResolver tidak bisa membaca URL http sehingga dulu
+                // penghitungan selalu gagal dan foto_embedding tidak pernah
+                // tersimpan (akibatnya cari-dengan-foto selalu "Belum ada yang
+                // mirip").
+                simpanVektorFoto(report.id, hitungVektorLokal(input.photoUri), online)
                 notifyReportCreated(report, savedOffline = !online)
                 waitForMinimumFeedback(startedAt)
 
@@ -361,23 +367,37 @@ class CreateReportViewModel(
     }
 
     /**
-     * Menghitung sidik rupa foto lalu menyimpannya ke server (db/0032).
-     *
-     * Sengaja TIDAK fatal: bila model visual belum siap, foto tidak terbaca, atau
-     * jaringan bermasalah, laporan tetap tersimpan. Akibatnya paling buruk
-     * laporan itu tidak ikut ditemukan lewat pencarian foto.
+     * Menghitung sidik rupa dari URI lokal foto (content:// / file://) yang
+     * dipilih di formulir. Null bila foto tidak ada atau model gagal dibaca —
+     * tidak pernah fatal untuk penyimpanan laporan.
      */
-    private suspend fun simpanVektorFoto(report: Report, online: Boolean) {
-        val uri = report.photoUri ?: return
+    private suspend fun hitungVektorLokal(uri: String?): FloatArray? {
+        if (uri.isNullOrBlank()) return null
+        val penghitung = hitungVektorFoto ?: return null
+        return runCatching { penghitung(uri) }
+            .onFailure { Log.w(TAG, "vektor foto gagal dibuat: ${it.message}") }
+            .getOrNull()
+    }
+
+    /**
+     * Menyimpan sidik rupa foto ke server (db/0032) agar laporan ikut muncul
+     * di hasil cari-dengan-foto. Sengaja TIDAK fatal: bila model visual belum
+     * siap, foto tidak terbaca, atau jaringan bermasalah, laporan tetap
+     * tersimpan. Akibatnya paling buruk laporan itu tidak ikut ditemukan lewat
+     * pencarian foto.
+     */
+    private suspend fun simpanVektorFoto(reportId: String, vektor: FloatArray?, online: Boolean) {
+        if (vektor == null) {
+            Log.d(TAG, "sidik foto $reportId: vektor tidak tersedia")
+            return
+        }
         if (!online) {
             // Laporan masuk antrean offline; sidik foto baru dibuat saat daring.
             Log.d(TAG, "sidik foto dilewati: laporan disimpan offline")
             return
         }
-        val penghitung = hitungVektorFoto ?: return
-        val vektor = runCatching { penghitung(uri) }.getOrNull() ?: return
-        val tersimpan = reportRepository.simpanVektorFoto(report.id, vektor)
-        Log.d(TAG, "sidik foto ${report.id}: ${if (tersimpan) "tersimpan" else "tidak tersimpan"}")
+        val tersimpan = reportRepository.simpanVektorFoto(reportId, vektor)
+        Log.d(TAG, "sidik foto $reportId: ${if (tersimpan) "tersimpan" else "tidak tersimpan"}")
     }
 
     private companion object {
