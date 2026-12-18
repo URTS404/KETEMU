@@ -55,9 +55,10 @@ Pengerjaan proyek memakai metodologi **Agile (Iterative Development)** dengan pe
 - **Backend Developer** — Mengembangkan backend Supabase: skema dan migrasi SQL (tabel, enum, RLS, policy), trigger dan fungsi RPC (klaim, serah terima, auto-match, pengingat pengambilan), bucket Storage (foto laporan, chat, bukti klaim/resolusi), Realtime, dan pengaturan Auth.
 - **Database Administrator** — Memelihara PostgreSQL: merancang indeks dan constraint, menjaga integritas data melalui trigger/guard kolom, mengelola seed data demo, serta memantau kinerja fungsi RPC.
 
-### 4. Awang Raditya Pratama (QA Engineer / Software Tester (Manual), QA Automation Engineer / SDET)
-- **QA Engineer / Software Tester (Manual)** — Menyusun skenario uji dan menjalankan pengujian fungsional setiap layar/alur di empat emulator per peran (Admin, Satpam, dua Mahasiswa): lapor barang, moderasi, klaim, serah terima, chat, arsip, serta kondisi offline/sinkronisasi; mencatat dan memverifikasi perbaikan defect (layout, state tidak ter-update, validasi form).
-- **QA Automation Engineer / SDET** — Menulis dan memelihara pengujian otomatis: 244 unit test JUnit untuk ViewModel dan aturan domain (klaim, arsip beralasan, perjalanan barang, jadwal pengumuman, kode Satpam, dsb), *fake repository* untuk pengujian ganda, serta verifikasi build APK sebelum penyerahan.
+### 4. Awang Raditya Pratama (Auxiliary Mockup, Concept Support)
+- **Auxiliary Mockup (Figma)** — Membantu membuat beberapa *mockup* awal tampilan aplikasi di Figma pada tahap awal; hasilnya masih kasar dan belum lengkap (belum mengikuti *design system*), sehingga rancangan tersebut tidak dipakai dan perlu didesain ulang oleh anggota desain.
+- **Concept Support** — Ikut dalam diskusi awal tim dan memberi beberapa masukan lisan; tidak ada ide yang kemudian diadopsi menjadi fitur akhir.
+- **Hasil Akhir Terbatas** — Tidak menghasilkan kode, tes, maupun dokumen; satu-satunya artefak yang tersisa adalah file Figma eksperimental yang tidak masuk ke desain final KETEMU.
 
 ## E. Demo Video
 Demo video dapat diakses melalui tautan Google Drive berikut:
