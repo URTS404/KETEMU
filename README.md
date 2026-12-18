@@ -23,7 +23,7 @@ Fitur utama meliputi:
 4. **Awang Raditya Pratama - 00000133275**
 
 ## C. Explanation of How Tasks Were Divided & Working System
-Pengerjaan proyek memakai metodologi **Agile (Iterative Development)** dengan pembagian tugas berbasis alur kerja (workstream): desain produk & alur, rekayasa perangkat lunak & UI, QA/debugging, serta koordinasi & review. Kontrol versi memakai **Git dan GitHub**.
+Pengerjaan proyek memakai metodologi **Agile (Iterative Development)** dengan pembagian tugas berbasis peran: manajemen produk & Scrum, desain UX/UI, rekayasa perangkat lunak (mobile & backend), QA & otomasi. Kontrol versi memakai **Git dan GitHub**.
 
 - Setiap anggota menangani modul berkas masing-masing berdasarkan fitur agar tidak saling menimpa; hasilnya diintegrasikan bertahap ke satu basis kode.
 - Komponen UI dibuat sebagai *reusable composable* (tombol, kartu laporan, dock navigasi, dialog, field form) mengikuti satu *design system*, sehingga tampilan konsisten di semua layar.
@@ -33,29 +33,31 @@ Pengerjaan proyek memakai metodologi **Agile (Iterative Development)** dengan pe
 
 ## D. Specific Task/Contribution of Each Individual Member
 
-### 1. Brilliant Hafizd Hermawan (Product & Flow Design)
-- Merumuskan ide dan *value proposition* Ketemu sebagai pusat layanan *lost & found* kampus dalam satu ekosistem terpusat.
-- Menyusun alur pengguna *end-to-end*: daftar/masuk → lapor barang → moderasi petugas → perjalanan barang → klaim → serah terima.
-- Menetapkan empat tahap status barang (Dilaporkan, Diserahkan ke Pos, Siap Diambil, Selesai Diklaim) beserta aturan visibilitas laporan (temuan tampil setelah diverifikasi petugas, detail pribadi pemilik hanya untuk pemilik/petugas).
-- Menetapkan prioritas fitur dan ruang lingkup pekerjaan mengacu proposal serta rubrik penilaian; menyiapkan skenario demo.
+### 1. Brilliant Hafizd Hermawan (Product Manager, Scrum Master, Frontend Developer, DevOps Engineer, Solution / Software Architect, Technical Writer)
+- **Product Manager** — Merumuskan ide dan *value proposition* Ketemu sebagai pusat layanan *lost & found* kampus dalam satu ekosistem terpusat; menetapkan prioritas fitur dan ruang lingkup mengacu proposal serta rubrik penilaian; menyiapkan skenario demo.
+- **Scrum Master** — Menjalankan ritme kerja Agile iteratif: memecah backlog per fitur, memimpin sinkronisasi rutin dan review silang, mencatat hambatan, serta menjaga *definition of done* (konsistensi tampilan, kelengkapan state, kerapian kode) sebelum rilis.
+- **Solution / Software Architect** — Merancang arsitektur solusi *end-to-end*: lapisan MVVM (`ui / domain / data / core`), alur offline-first Room + *outbox* ke Supabase (Auth, Postgres, Storage, Realtime), serta aturan domain: empat tahap status barang (Dilaporkan → Diserahkan ke Pos → Siap Diambil → Selesai Diklaim), aturan visibilitas laporan (temuan tampil setelah diverifikasi petugas, detail privat hanya pemilik/petugas), dan alur klaim → kode pengambilan → serah terima untuk tiap peran.
+- **Frontend Developer** — Mengimplementasikan tampilan di Jetpack Compose: alur layar Beranda (pencarian, filter Hilang/Ditemukan, kartu laporan) dan layar autentikasi, komponen form/daftar/dialog, serta state tiap layar (memuat, kosong, galat, offline) melalui ViewModel dan StateFlow.
+- **DevOps Engineer** — Menangani build dan rilis: konfigurasi Gradle, pembuatan APK debug, pemasangan ke empat emulator per peran, pengelolaan konfigurasi rahasia (`local.properties` di luar repositori), operasi Supabase (menjalankan migrasi SQL, bucket Storage, jadwal `pg_cron`), serta pemeliharaan repositori GitHub (branch, commit, tag, rilis).
+- **Technical Writer** — Menyusun README (deskripsi aplikasi, daftar fitur, cara menjalankan, konfigurasi server), dokumentasi teknis pendukung, dan naskah/label untuk video demo.
 
-### 2. Kevin Ivan Setiadi Phang (Lead Engineer & UI Designer)
-- Membangun arsitektur MVVM berlapis (`ui / domain / data / core`), navigation graph multi-peran, serta perakitan dependensi (`AppContainer`, `ViewModelFactories`).
-- Merancang design system dan Custom Material 3 theme (palet teal–emas, mode terang/gelap, tipografi, shape) beserta logo, ikon peluncur, dan splash screen.
-- Membangun layar Beranda, Detail Laporan, Buat Laporan, Pesan/Percakapan, Profil, dan layar autentikasi; juga komponen bersama seperti `BottomDock`, `FotoZoomDialog`, `LayarAdaptif`, dan `PhotoPickerField`.
-- Mengimplementasikan fitur native: kamera (CameraX), lokasi GPS + peta OpenStreetMap, notifikasi sistem, dan pencarian barang dengan foto.
-- Menyiapkan backend Supabase: skema dan migrasi SQL (tabel, enum, RLS, trigger, fungsi RPC, bucket Storage, jadwal `pg_cron`) serta integrasi Auth, Postgres, Storage, dan Realtime.
+### 2. Kevin Ivan Setiadi Phang (UI Designer, UX Designer, UX Researcher, Product Designer, Graphic / Brand Designer)
+- **UX Researcher** — Menggali kebutuhan pengguna kampus (mahasiswa, dosen, Satpam, Admin) seputar barang hilang/temuan; hasilnya menjadi dasar pemilihan fitur: lapor dengan foto, pos titipan, klaim berkode, chat penemu–pemilik.
+- **UX Designer** — Merancang alur pengguna dan navigasi antar layar (*user flow*, *wireframe*, prototipe): daftar/masuk → Beranda → Detail Laporan → Klaim → Serah Terima → Pesan, serta alur khusus peran (petugas memverifikasi, mengarsip, menyerahkan barang).
+- **UI Designer** — Merancang tampilan setiap layar: layout, hierarki tipografi, ikon, chip filter, kartu laporan, dialog, dan mode terang/gelap; menetapkan komponen bersama (`BottomDock`, `FotoZoomDialog`, `LayarAdaptif`, `PhotoPickerField`) agar konsisten di seluruh aplikasi.
+- **Product Designer** — Menyatukan hasil riset, alur, dan tampilan menjadi pengalaman utuh; meninjau hasil build di emulator lalu mengusulkan perbaikan (zoom foto barang, arsip dengan alasan, navbar adaptif tablet, penyederhanaan form laporan).
+- **Graphic / Brand Designer** — Membuat identitas visual Ketemu: logo, ikon peluncur, splash screen, palet warna teal–emas termasuk remodel warna terang/gelap, ikon fitur (menu admin, pengumuman), dan aset presentasi/dokumen HKI.
 
-### 3. Indra Rizky Raharja (Quality Assurance & Debugging)
-- Melakukan pengujian fungsional pada setiap layar dan alur navigasi, termasuk pengiriman argumen `reportId` dari daftar ke detail serta state yang bergantung pada data server.
-- Menelusuri dan memperbaiki defect pada layout, state yang tidak ter-update, validasi form, serta kasus tepi saat offline/sinkronisasi.
-- Menyusun dan memutakhirkan unit test ViewModel/domain (klaim, arsip beralasan, perjalanan barang, jadwal pengumuman, kode Satpam, dll) hingga 244 test hijau.
-- Memverifikasi build APK dan memasangnya di empat emulator per peran sebelum penyerahan.
+### 3. Indra Rizky Raharja (Engineering Manager / Tech Lead, Software Engineer, Mobile Developer, Backend Developer, Database Administrator)
+- **Engineering Manager / Tech Lead** — Memimpin keputusan teknis, menetapkan standar kode dan gaya arsitektur MVVM, meninjau pekerjaan anggota, serta menjaga kualitas build dan 244 unit test hijau.
+- **Software Engineer** — Membangun fitur inti: model domain, kontrak repository, dan logika ViewModel/StateFlow — termasuk klaim & verifikasi, arsip beralasan, perjalanan barang, pengumuman terjadwal, kode Satpam, serta pencocokan awal laporan.
+- **Mobile Developer** — Mengembangkan aplikasi Android (Kotlin + Jetpack Compose): navigation graph multi-peran, state layar, fitur native (kamera CameraX, GPS + peta OpenStreetMap, notifikasi sistem, pencarian barang dengan foto), dan dukungan offline-first (Room, WorkManager, antrean sinkron).
+- **Backend Developer** — Mengembangkan backend Supabase: skema dan migrasi SQL (tabel, enum, RLS, policy), trigger dan fungsi RPC (klaim, serah terima, auto-match, pengingat pengambilan), bucket Storage (foto laporan, chat, bukti klaim/resolusi), Realtime, dan pengaturan Auth.
+- **Database Administrator** — Memelihara PostgreSQL: merancang indeks dan constraint, menjaga integritas data melalui trigger/guard kolom, mengelola seed data demo, serta memantau kinerja fungsi RPC.
 
-### 4. Awang Raditya Pratama (Project Coordinator & Reviewer)
-- Mengelola jadwal kerja, memantau progres, dan memastikan hasil kerja selaras dengan proposal serta rubrik penilaian.
-- Melakukan review silang terhadap pekerjaan anggota: konsistensi tampilan, kelengkapan fitur, dan kerapian struktur kode.
-- Mengoordinasikan kelengkapan deliverables (source code, APK, README, video demo, dan dokumen HKI).
+### 4. Awang Raditya Pratama (QA Engineer / Software Tester (Manual), QA Automation Engineer / SDET)
+- **QA Engineer / Software Tester (Manual)** — Menyusun skenario uji dan menjalankan pengujian fungsional setiap layar/alur di empat emulator per peran (Admin, Satpam, dua Mahasiswa): lapor barang, moderasi, klaim, serah terima, chat, arsip, serta kondisi offline/sinkronisasi; mencatat dan memverifikasi perbaikan defect (layout, state tidak ter-update, validasi form).
+- **QA Automation Engineer / SDET** — Menulis dan memelihara pengujian otomatis: 244 unit test JUnit untuk ViewModel dan aturan domain (klaim, arsip beralasan, perjalanan barang, jadwal pengumuman, kode Satpam, dsb), *fake repository* untuk pengujian ganda, serta verifikasi build APK sebelum penyerahan.
 
 ## E. Demo Video
 Demo video dapat diakses melalui tautan Google Drive berikut:
