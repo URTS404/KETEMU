@@ -8,10 +8,16 @@ package org.umn.application_ketemu.ui.feature.detail
  * sama dengan `AdminUiText` pada panel admin.
  */
 internal object ClaimUiText {
-    /** Panjang minimum ciri barang agar petugas punya dasar menilai klaim. */
-    const val MIN_ANSWER_LENGTH = 15
+    /** Panjang minimum ciri barang; sama dengan batas di server (db/0051). */
+    const val MIN_ANSWER_LENGTH = 20
 
     const val REPORT_NOT_FOUND = "Laporan tidak ditemukan."
+    const val LOST_REPORT_REQUIRED =
+        "Pilih laporan barang hilang Anda dulu sebagai bukti kepemilikan."
+    const val LOST_REPORT_INVALID =
+        "Laporan hilang yang dipilih tidak valid atau sudah diarsipkan."
+    const val RATE_LIMITED =
+        "Terlalu banyak klaim Anda ditolak dalam 7 hari terakhir. Ajukan klaim langsung ke petugas pos."
     const val BELUM_VERIFIKASI =
         "Akun belum diverifikasi, jadi belum bisa mengajukan klaim. Hubungi admin KETEMU."
     const val OWN_REPORT = "Ini laporan Anda sendiri, jadi tidak perlu diklaim."
@@ -23,11 +29,13 @@ internal object ClaimUiText {
     const val ALREADY_ACTIVE =
         "Klaim Anda untuk barang ini masih aktif. Cek statusnya di halaman ini."
     const val ANSWER_TOO_SHORT =
-        "Tulis ciri barang minimal 15 karakter agar petugas bisa memverifikasi."
+        "Tulis ciri barang minimal 20 karakter agar petugas bisa memverifikasi."
     const val SUBMITTED =
-        "Klaim terkirim. Petugas akan mencocokkan ciri barang sebelum menyerahkannya."
+        "Klaim terkirim. Petugas akan mencocokkan ciri barang dan bukti sebelum menyerahkannya."
     const val SUBMIT_FAILED =
         "Klaim gagal dikirim. Periksa koneksi lalu coba lagi."
+    const val FITUR_BELUM_AKTIF =
+        "Fitur keamanan klaim belum aktif di server. Jalankan db/0051_keamanan_klaim.sql di Supabase."
 
     /** Penghapusan laporan ditolak karena laporan masih diproses petugas. */
     const val DELETE_BLOCKED_BY_CLAIM =

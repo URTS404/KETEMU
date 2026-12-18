@@ -18,9 +18,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
@@ -48,14 +52,23 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.umn.application_ketemu.ui.components.DOCK_BOTTOM_MARGIN
+import org.umn.application_ketemu.ui.components.DOCK_SIDE_MARGIN
+import org.umn.application_ketemu.ui.components.DockContainer
+import org.umn.application_ketemu.ui.components.DockHeroButton
+import org.umn.application_ketemu.ui.components.DockTabItem
+import org.umn.application_ketemu.ui.components.rememberDockColors
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -65,8 +78,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import org.umn.application_ketemu.domain.model.akhirHari
+import org.umn.application_ketemu.domain.model.visibleTo
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.domain.model.ItemType
 import org.umn.application_ketemu.ui.LocalAppContainer
@@ -83,15 +100,11 @@ import org.umn.application_ketemu.ui.di.adminKategoriViewModelFactory
 import org.umn.application_ketemu.ui.di.adminKeysViewModelFactory
 import org.umn.application_ketemu.ui.di.adminMasterViewModelFactory
 import org.umn.application_ketemu.ui.di.pengaturanViewModelFactory
-import org.umn.application_ketemu.ui.di.pengumumanUserViewModelFactory
 import org.umn.application_ketemu.ui.di.profileViewModelFactory
 import org.umn.application_ketemu.ui.di.pengumumanViewModelFactory
-import org.umn.application_ketemu.ui.di.serahTerimaViewModelFactory
-import org.umn.application_ketemu.ui.di.satpamShiftViewModelFactory
 import org.umn.application_ketemu.ui.di.adminArsipViewModelFactory
 import org.umn.application_ketemu.ui.di.adminModerationViewModelFactory
 import org.umn.application_ketemu.ui.di.adminPengembalianViewModelFactory
-import org.umn.application_ketemu.ui.di.staffKeyViewModelFactory
 import org.umn.application_ketemu.ui.di.adminUsersViewModelFactory
 import org.umn.application_ketemu.ui.di.conversationViewModelFactory
 import org.umn.application_ketemu.ui.di.createReportViewModelFactory
@@ -99,7 +112,6 @@ import org.umn.application_ketemu.ui.di.homeViewModelFactory
 import org.umn.application_ketemu.ui.di.mainViewModelFactory
 import org.umn.application_ketemu.ui.di.messagesViewModelFactory
 import org.umn.application_ketemu.ui.di.myReportsViewModelFactory
-import org.umn.application_ketemu.ui.di.notificationsViewModelFactory
 import org.umn.application_ketemu.ui.di.reportDetailViewModelFactory
 import org.umn.application_ketemu.ui.feature.admin.AdminAuditScreen
 import org.umn.application_ketemu.ui.feature.admin.AdminAuditViewModel
@@ -125,11 +137,10 @@ import org.umn.application_ketemu.ui.feature.message.MessageScreen
 import org.umn.application_ketemu.ui.feature.message.MessagesViewModel
 import org.umn.application_ketemu.ui.feature.myreports.MyReportsScreen
 import org.umn.application_ketemu.ui.feature.myreports.MyReportsViewModel
-import org.umn.application_ketemu.ui.feature.notification.NotificationsScreen
-import org.umn.application_ketemu.ui.feature.notification.NotificationsViewModel
+import org.umn.application_ketemu.ui.feature.inbox.KotakMasukScreen
+import org.umn.application_ketemu.ui.feature.inbox.TabKotakMasuk
+import org.umn.application_ketemu.ui.di.kotakMasukViewModelFactory
 import org.umn.application_ketemu.ui.feature.profile.ProfileScreen
-import org.umn.application_ketemu.ui.feature.profile.StaffKeyScreen
-import org.umn.application_ketemu.ui.feature.profile.StaffKeyViewModel
 
 /*
  * ============================================================================
@@ -226,15 +237,55 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
     }
 
 
-    // Lonceng di Aktivitas dan Pesan memakai sumber yang sama dengan Beranda supaya
-    // badge-nya tidak pernah berbeda antar tab.
-    val kabar by container.notificationRepository.observeNotifications()
-        .collectAsStateWithLifecycle(initialValue = emptyList())
-    val belumDibaca = kabar.count { !it.isRead }
+    // Lonceng di Aktivitas dan Pesan memakai sumber yang sama dengan Beranda
+    // dan Kotak Masuk: notifikasi belum dibaca + pengumuman yang belum ditandai
+    // dibaca (`announcement_reads`, db/0057).
+    val belumDibaca by remember(container, currentUser) {
+        combine(
+            container.notificationRepository.observeNotifications(),
+            flow {
+                while (true) {
+                    val daftar = runCatching { container.pengumumanRepository.daftar() }
+                        .getOrDefault(emptyList())
+                    val dibaca = runCatching {
+                        container.pengumumanRepository.daftarSudahDibaca()
+                    }.getOrDefault(emptySet())
+                    emit(daftar to dibaca)
+                    delay(10_000)
+                }
+            }
+        ) { kabar, (pengumumanMentah, dibaca) ->
+            val notif = kabar.visibleTo(currentUser.id).count { !it.isRead }
+            val pengumuman = org.umn.application_ketemu.domain.model.pengumumanTayang(
+                pengumumanMentah,
+                currentUser.role.name,
+                currentUser.fakultas,
+                userId = currentUser.id
+            ).count { it.id !in dibaca }
+            notif + pengumuman
+        }
+    }.collectAsStateWithLifecycle(initialValue = 0)
 
     // Ketukan pada kartu notifikasi panel sistem membuka kotak masuk. Permintaan
     // disimpan di container sehingga tidak hilang bila aplikasi baru dibuka dari
     // keadaan mati; setelah navigasi dijalankan, permintaan dikonsumsi.
+    // Badge bottom nav "Pesan" = jumlah PERCAKAPAN yang masih punya pesan
+    // belum dibaca (bukan jumlah pesannya); angka per baris chat dihitung
+    // terpisah dari ChatThread.unreadCount.
+    val chatThreads by container.chatRepository.observeThreads()
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val unreadChatThreads = chatThreads.count { it.unreadCount > 0 }
+
+    // Ketukan pada kartu notifikasi chat panel sistem membuka percakapan
+    // tersebut langsung (extra EXTRA_OPEN_CONVERSATION dari MainActivity).
+    val conversationTap by container.notificationTapRequests.pendingConversation
+        .collectAsStateWithLifecycle()
+    LaunchedEffect(conversationTap) {
+        val id = conversationTap ?: return@LaunchedEffect
+        container.notificationTapRequests.consumeConversation()
+        navController.navigate(KetemuRoutes.conversation(id)) { launchSingleTop = true }
+    }
+
     val notificationTapPending by container.notificationTapRequests.pending
         .collectAsStateWithLifecycle()
     LaunchedEffect(notificationTapPending) {
@@ -256,6 +307,10 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    // Saat keyboard terbuka, bilah bawah disembunyikan dan Area NavHost
+    // menyusut di atas IME. Jangan `imePadding()` seluruh Column: itu ikut
+    // mengangkat bottom dock ke atas keyboard dan memakan ruang form.
+    val keyboardTerbuka = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val topLevelRoutes = listOf(
         KetemuRoutes.HOME,
         KetemuRoutes.MY_REPORTS,
@@ -270,13 +325,15 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
-                // Bar bawah tampil di semua layar aplikasi supaya navigasi utama
-                // selalu terjangkau. Pengecualian: layar panel satpam/admin —
-                // panel punya bilah bawahnya sendiri (4 tab + tombol kembali ke
-                // aplikasi), sehingga dua bilah sekaligus akan bertumpuk.
-                if (!currentRoute.isPanelRoute()) {
+                // Bar bawah tampil di tab utama. Disembunyikan saat:
+                // - panel satpam/admin (punya bilah tab sendiri),
+                // - formulir Buat Laporan (layar penuh dengan tombol simpan),
+                // - percakapan chat (punya kolom tulis sendiri),
+                // - keyboard terbuka (agar konten menyusut tanpa gap).
+                if (!currentRoute.isBottomBarHidden() && !keyboardTerbuka) {
                     KetemuBottomBar(
                         currentRoute = currentRoute,
+                        unreadChatCount = unreadChatThreads,
                         onNavigate = { route -> navController.navigateToTopLevel(route) },
                         onScanClick = {
                             navController.navigate(KetemuRoutes.createReport(ItemType.FOUND))
@@ -288,7 +345,11 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
             NavHost(
                 navController = navController,
                 startDestination = KetemuRoutes.HOME,
-                modifier = Modifier.padding(innerPadding),
+                // Konten menyusut di atas keyboard; bottom dock sudah
+                // disembunyikan saat keyboard terbuka sehingga tidak ada gap.
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .imePadding(),
                 // Bawaan: fade cepat untuk pergantian tab antar layar tingkat atas.
                 enterTransition = { navFadeIn },
                 exitTransition = { navFadeOut },
@@ -358,12 +419,17 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                     popEnterTransition = { pushPopEnter },
                     popExitTransition = { pushPopExit }
                 ) {
-                    val viewModel:
-                        org.umn.application_ketemu.ui.feature.pengumuman.PengumumanUserViewModel =
-                        viewModel(factory = pengumumanUserViewModelFactory(container))
-                    org.umn.application_ketemu.ui.feature.pengumuman.PengumumanUserScreen(
+                    // Rute lama "pengumuman" kini membuka Kotak Masuk langsung
+                    // di tab Pengumuman (pop-up "Lihat semua pengumuman").
+                    val viewModel: org.umn.application_ketemu.ui.feature.inbox.KotakMasukViewModel =
+                        viewModel(factory = kotakMasukViewModelFactory(container))
+                    KotakMasukScreen(
                         viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
+                        initialTab = TabKotakMasuk.PENGUMUMAN,
+                        onBack = { navController.popBackStack() },
+                        onOpenReport = { reportId ->
+                            navController.navigate(KetemuRoutes.reportDetail(reportId))
+                        }
                     )
                 }
 
@@ -375,11 +441,11 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                     popEnterTransition = { pushPopEnter },
                     popExitTransition = { pushPopExit }
                 ) {
-                    val viewModel: NotificationsViewModel = viewModel(
-                        factory = notificationsViewModelFactory(container)
-                    )
-                    NotificationsScreen(
+                    val viewModel: org.umn.application_ketemu.ui.feature.inbox.KotakMasukViewModel =
+                        viewModel(factory = kotakMasukViewModelFactory(container))
+                    KotakMasukScreen(
                         viewModel = viewModel,
+                        initialTab = TabKotakMasuk.NOTIFIKASI,
                         onBack = { navController.popBackStack() },
                         onOpenReport = { reportId ->
                             navController.navigate(KetemuRoutes.reportDetail(reportId))
@@ -426,6 +492,8 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         .collectAsStateWithLifecycle()
                     val profileViewModel: org.umn.application_ketemu.ui.feature.profile.ProfileViewModel =
                         viewModel(factory = profileViewModelFactory(container))
+                    val chatNotificationsEnabled by container.systemNotificationSettings.chatEnabled
+                        .collectAsStateWithLifecycle()
                     ProfileScreen(
                         user = currentUser,
                         viewModel = profileViewModel,
@@ -434,10 +502,12 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                         systemNotificationsEnabled = systemNotificationsEnabled,
                         onSystemNotificationsEnabledChange =
                             container.systemNotificationSettings::setEnabled,
+                        chatNotificationsEnabled = chatNotificationsEnabled,
+                        onChatNotificationsEnabledChange =
+                            container.systemNotificationSettings::setChatEnabled,
                         pengumumanPopupAktif = denganPenundaanHariIni(container),
                         onPengumumanPopupChange = container.pengaturanPengumuman::setAktif,
                         onOpenAdmin = { navController.navigate(KetemuRoutes.ADMIN) },
-                        onOpenStaffKey = { navController.navigate(KetemuRoutes.STAFF_KEY) },
                         onSignOut = {
                             container.session.signOut()
                             scope.launch { container.authRepository.signOut() }
@@ -543,7 +613,9 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                     )
                 }
 
-                // ================= Panel admin (STAFF/ADMIN) =================
+                // ================= Panel Admin & Satpam (satu rute) =================
+                // Sejak konsolidasi panel (db/0053): semua fitur panel hidup di
+                // AdminPanelScreen dengan bilah tab datar + hub bertab.
                 composable(
                     route = KetemuRoutes.ADMIN,
                     enterTransition = { pushEnter },
@@ -551,518 +623,155 @@ fun KetemuNavHost(modifier: Modifier = Modifier) {
                     popEnterTransition = { pushPopEnter },
                     popExitTransition = { pushPopExit }
                 ) {
-                    val viewModel: AdminDashboardViewModel = viewModel(
-                        factory = adminDashboardViewModelFactory(container)
-                    )
-                    AdminDashboardScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() },
-                        onOpenModeration = { navController.navigate(KetemuRoutes.ADMIN_MODERATION) },
-                        onOpenClaims = { navController.navigate(KetemuRoutes.ADMIN_CLAIMS) },
-                        onOpenAudit = { navController.navigate(KetemuRoutes.ADMIN_AUDIT) },
-                        onOpenUsers = { navController.navigate(KetemuRoutes.ADMIN_USERS) },
-                        onOpenKeys = { navController.navigate(KetemuRoutes.ADMIN_KEYS) },
-                        onOpenMaster = { navController.navigate(KetemuRoutes.ADMIN_MASTER) },
-                        onOpenKategori = { navController.navigate(KetemuRoutes.ADMIN_KATEGORI) },
-                        onOpenShift = { navController.navigate(KetemuRoutes.ADMIN_SHIFT) },
-                        onOpenPengaturan = { navController.navigate(KetemuRoutes.ADMIN_PENGATURAN) },
-                        onOpenPengumuman = { navController.navigate(KetemuRoutes.ADMIN_PENGUMUMAN) },
-                        onOpenResolusi = { navController.navigate(KetemuRoutes.ADMIN_RESOLUSI) },
-                        onOpenLokasi = { navController.navigate(KetemuRoutes.ADMIN_LOKASI) },
-                        onOpenSerahTerima = { navController.navigate(KetemuRoutes.ADMIN_SERAH_TERIMA) },
-                        onOpenArsip = { navController.navigate(KetemuRoutes.ADMIN_ARSIP) },
-                        onOpenPengembalian = { navController.navigate(KetemuRoutes.ADMIN_PENGEMBALIAN) },
-                        onExitPanel = { navController.popBackStack(KetemuRoutes.ADMIN, inclusive = true) }
-                    )
-                }
-
-                composable(
-                    route = KetemuRoutes.ADMIN_ARSIP,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: org.umn.application_ketemu.ui.feature.admin.AdminArsipViewModel =
-                        viewModel(factory = adminArsipViewModelFactory(container))
-                    org.umn.application_ketemu.ui.feature.admin.AdminArsipScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                composable(
-                    route = KetemuRoutes.ADMIN_PENGEMBALIAN,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel:
-                        org.umn.application_ketemu.ui.feature.admin.AdminPengembalianViewModel =
-                        viewModel(factory = adminPengembalianViewModelFactory(container))
-                    org.umn.application_ketemu.ui.feature.admin.AdminPengembalianScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() },
+                    org.umn.application_ketemu.ui.feature.admin.AdminPanelScreen(
+                        onExitPanel = { navController.popBackStack() },
                         onOpenReport = { reportId ->
                             navController.navigate(KetemuRoutes.reportDetail(reportId))
-                        }
-                    )
-                }
-
-                composable(
-                    route = KetemuRoutes.ADMIN_MODERATION,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: AdminModerationViewModel = viewModel(
-                        factory = adminModerationViewModelFactory(container)
-                    )
-                    AdminModerationScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() },
-                        onNavigate = { tab ->
-                            when (tab) {
-                                org.umn.application_ketemu.ui.feature.admin.PanelTab.DASBOR ->
-                                    navController.popBackStack(KetemuRoutes.ADMIN, inclusive = false)
-                                org.umn.application_ketemu.ui.feature.admin.PanelTab.MODERASI ->
-                                    navController.navigate(KetemuRoutes.ADMIN_MODERATION) { launchSingleTop = true }
-                                org.umn.application_ketemu.ui.feature.admin.PanelTab.KLAIM ->
-                                    navController.navigate(KetemuRoutes.ADMIN_CLAIMS) { launchSingleTop = true }
-                                org.umn.application_ketemu.ui.feature.admin.PanelTab.LOG ->
-                                    navController.navigate(KetemuRoutes.ADMIN_AUDIT) { launchSingleTop = true }
-                            }
                         },
-                        onExitPanel = { navController.popBackStack(KetemuRoutes.ADMIN, inclusive = true) }
-                    )
-                }
-
-                composable(
-                    route = KetemuRoutes.ADMIN_CLAIMS,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: AdminClaimsViewModel = viewModel(
-                        factory = adminClaimsViewModelFactory(container)
-                    )
-                    AdminClaimsScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() },
-                        onNavigate = { tab ->
-                            when (tab) {
-                                org.umn.application_ketemu.ui.feature.admin.PanelTab.DASBOR ->
-                                    navController.popBackStack(KetemuRoutes.ADMIN, inclusive = false)
-                                org.umn.application_ketemu.ui.feature.admin.PanelTab.MODERASI ->
-                                    navController.navigate(KetemuRoutes.ADMIN_MODERATION) { launchSingleTop = true }
-                                org.umn.application_ketemu.ui.feature.admin.PanelTab.KLAIM ->
-                                    navController.navigate(KetemuRoutes.ADMIN_CLAIMS) { launchSingleTop = true }
-                                org.umn.application_ketemu.ui.feature.admin.PanelTab.LOG ->
-                                    navController.navigate(KetemuRoutes.ADMIN_AUDIT) { launchSingleTop = true }
-                            }
+                        onOpenChatThread = { threadId ->
+                            navController.navigate(KetemuRoutes.conversation(threadId))
                         },
-                        onExitPanel = { navController.popBackStack(KetemuRoutes.ADMIN, inclusive = true) }
-                    )
-                }
-
-                composable(
-                    route = KetemuRoutes.ADMIN_AUDIT,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: AdminAuditViewModel = viewModel(
-                        factory = adminAuditViewModelFactory(container)
-                    )
-                    AdminAuditScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() },
-                        onNavigate = { tab ->
-                            when (tab) {
-                                org.umn.application_ketemu.ui.feature.admin.PanelTab.DASBOR ->
-                                    navController.popBackStack(KetemuRoutes.ADMIN, inclusive = false)
-                                org.umn.application_ketemu.ui.feature.admin.PanelTab.MODERASI ->
-                                    navController.navigate(KetemuRoutes.ADMIN_MODERATION) { launchSingleTop = true }
-                                org.umn.application_ketemu.ui.feature.admin.PanelTab.KLAIM ->
-                                    navController.navigate(KetemuRoutes.ADMIN_CLAIMS) { launchSingleTop = true }
-                                org.umn.application_ketemu.ui.feature.admin.PanelTab.LOG ->
-                                    navController.navigate(KetemuRoutes.ADMIN_AUDIT) { launchSingleTop = true }
-                            }
-                        },
-                        onExitPanel = { navController.popBackStack(KetemuRoutes.ADMIN, inclusive = true) }
-                    )
-                }
-
-                composable(
-                    route = KetemuRoutes.ADMIN_USERS,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: AdminUsersViewModel = viewModel(
-                        factory = adminUsersViewModelFactory(container)
-                    )
-                    AdminUsersScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() },
-                        onOpenChatThread = { id ->
-                            navController.navigate(KetemuRoutes.conversation(id))
-                        }
-                    )
-                }
-
-                composable(
-                    route = KetemuRoutes.ADMIN_SERAH_TERIMA,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: org.umn.application_ketemu.ui.feature.admin.SerahTerimaViewModel =
-                        viewModel(factory = serahTerimaViewModelFactory(container))
-                    org.umn.application_ketemu.ui.feature.admin.SerahTerimaScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                composable(
-                    route = KetemuRoutes.ADMIN_LOKASI,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: org.umn.application_ketemu.ui.feature.admin.AdminLokasiViewModel =
-                        viewModel(factory = adminLokasiViewModelFactory(container))
-                    org.umn.application_ketemu.ui.feature.admin.AdminLokasiScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                composable(
-                    route = KetemuRoutes.ADMIN_RESOLUSI,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: org.umn.application_ketemu.ui.feature.admin.AdminResolusiViewModel =
-                        viewModel(factory = adminResolusiViewModelFactory(container))
-                    org.umn.application_ketemu.ui.feature.admin.AdminResolusiScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() },
-                        onOpenChat = { reportId ->
+                        onOpenChatReport = { reportId ->
                             scope.launch {
                                 val conversationId =
                                     container.chatRepository.startConversation(reportId)
                                 if (conversationId != null) {
-                                    navController.navigate(
-                                        KetemuRoutes.conversation(conversationId)
-                                    )
+                                    navController.navigate(KetemuRoutes.conversation(conversationId))
                                 }
                             }
                         }
                     )
                 }
 
-                composable(
-                    route = KetemuRoutes.ADMIN_PENGUMUMAN,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: org.umn.application_ketemu.ui.feature.admin.PengumumanViewModel =
-                        viewModel(factory = pengumumanViewModelFactory(container))
-                    org.umn.application_ketemu.ui.feature.admin.PengumumanScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                composable(
-                    route = KetemuRoutes.ADMIN_PENGATURAN,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: org.umn.application_ketemu.ui.feature.admin.PengaturanViewModel =
-                        viewModel(factory = pengaturanViewModelFactory(container))
-                    org.umn.application_ketemu.ui.feature.admin.PengaturanScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                composable(
-                    route = KetemuRoutes.ADMIN_SHIFT,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: org.umn.application_ketemu.ui.feature.admin.SatpamShiftViewModel =
-                        viewModel(factory = satpamShiftViewModelFactory(container))
-                    org.umn.application_ketemu.ui.feature.admin.SatpamShiftScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                composable(
-                    route = KetemuRoutes.ADMIN_MASTER,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: org.umn.application_ketemu.ui.feature.admin.AdminMasterViewModel =
-                        viewModel(factory = adminMasterViewModelFactory(container))
-                    org.umn.application_ketemu.ui.feature.admin.AdminMasterScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                composable(
-                    route = KetemuRoutes.ADMIN_KATEGORI,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: org.umn.application_ketemu.ui.feature.admin.AdminKategoriViewModel =
-                        viewModel(factory = adminKategoriViewModelFactory(container))
-                    org.umn.application_ketemu.ui.feature.admin.AdminKategoriScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                composable(
-                    route = KetemuRoutes.ADMIN_KEYS,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: AdminKeysViewModel = viewModel(
-                        factory = adminKeysViewModelFactory(container)
-                    )
-                    AdminKeysScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-
-                // Jalur B: pengguna biasa menebus kunci staf yang diberikan admin.
-                composable(
-                    route = KetemuRoutes.STAFF_KEY,
-                    enterTransition = { pushEnter },
-                    exitTransition = { pushExit },
-                    popEnterTransition = { pushPopEnter },
-                    popExitTransition = { pushPopExit }
-                ) {
-                    val viewModel: StaffKeyViewModel = viewModel(
-                        factory = staffKeyViewModelFactory(container)
-                    )
-                    StaffKeyScreen(
-                        viewModel = viewModel,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
+                // Jalur B (kunci staf) sudah dihapus: peran STAFF kini diatur
+                // langsung ADMIN dari layar Pengguna; satpam memakai kode satpam.
             }
         }
     }
 }
 
-/** Tinggi bar navigasi, tinggi tonjolan, dan ukuran tombol scan ("ngambang"). */
-// Tinggi isi bilah. 72dp + overhang tombol scan membuat bilah terlihat jauh
-// lebih tinggi dari halaman lain; 64dp adalah tinggi bilah Material standar dan
-// tombol scan kini menonjol keluar, bukan memakan ruang di dalam bilah.
-private val BAR_HEIGHT = 64.dp
-private val SCAN_OVERHANG = 0.dp
-private val SCAN_BUTTON_SIZE = 52.dp
+/** Ruang di atas dock untuk tombol aksi tengah ("Lapor") yang menonjol ke atas. */
+private val DOCK_TOP_ROOM = 28.dp
 
+/**
+ * Bottom bar aplikasi utama bergaya "Floating Capsule Dock" (mockup FigCraft
+ * `design/navbar`): kapsul mengambang dengan 4 tab (ikon + label) dan tombol
+ * aksi tengah "Lapor" 48dp yang duduk di atas dock.
+ */
 @Composable
 private fun KetemuBottomBar(
     currentRoute: String?,
+    unreadChatCount: Int,
     onNavigate: (String) -> Unit,
     onScanClick: () -> Unit
 ) {
-    // Latar bar ikut mengisi area navigasi sistem (tombol home/back/recent),
-    // sedangkan isi bar diangkat dengan windowInsetsPadding(WindowInsets.navigationBars).
-    // Tanpa ini, tombol sistem menimpa tab dan menyisakan pita gelap di area
-    // navigasi HP yang memakai tombol (bukan gestur).
-    // Dipakai Surface (bukan Box + background) supaya area navigasi sistem
-    // mendapat warna tonal yang SAMA dengan bar: background polos tampak sebagai
-    // pita putih yang memotong bar yang bertona.
-    Surface(
+    val dockColors = rememberDockColors()
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.navigationBars),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 3.dp
+            .navigationBarsPadding()
+            .padding(
+                start = DOCK_SIDE_MARGIN,
+                end = DOCK_SIDE_MARGIN,
+                top = DOCK_TOP_ROOM,
+                bottom = DOCK_BOTTOM_MARGIN
+            )
     ) {
-        // Tinggi slot = tinggi bar + ruang tonjolan tombol scan.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(BAR_HEIGHT)
-        ) {
-        Surface(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 3.dp,
-            shadowElevation = 8.dp
-        ) {
+        DockContainer(modifier = Modifier.align(Alignment.BottomCenter)) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(BAR_HEIGHT)
-                    .padding(horizontal = 6.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                BottomBarItem(
+                DockTabItem(
                     selected = currentRoute == KetemuRoutes.HOME,
                     onClick = { onNavigate(KetemuRoutes.HOME) },
-                    icon = { tint -> Icon(Icons.Default.Home, contentDescription = null, tint = tint) },
                     label = stringResource(R.string.nav_home),
                     modifier = Modifier.weight(1f)
-                )
-                BottomBarItem(
+                ) { tint ->
+                    Icon(
+                        imageVector = Icons.Default.Home,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                DockTabItem(
                     selected = currentRoute == KetemuRoutes.MY_REPORTS,
                     onClick = { onNavigate(KetemuRoutes.MY_REPORTS) },
-                    icon = { tint ->
-                        Icon(
-                            Icons.AutoMirrored.Filled.List,
-                            contentDescription = null,
-                            tint = tint
-                        )
-                    },
                     label = stringResource(R.string.nav_my_reports),
                     modifier = Modifier.weight(1f)
-                )
-                // Ruang kosong di tengah agar tombol scan tidak menutupi tab lain.
-                Spacer(modifier = Modifier.weight(1f))
-                BottomBarItem(
+                ) { tint ->
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.List,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                // Slot tengah: hanya label "Lapor"; lingkaran kamera digambar
+                // DockHeroButton di atas dock agar menonjol seperti mockup.
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.TopCenter
+                ) {
+                    Text(
+                        text = stringResource(R.string.nav_report),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = dockColors.active,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(top = 40.dp)
+                    )
+                }
+                DockTabItem(
                     selected = currentRoute == KetemuRoutes.MESSAGE,
                     onClick = { onNavigate(KetemuRoutes.MESSAGE) },
-                    icon = { tint ->
-                        Icon(painterResource(R.drawable.ic_chat), contentDescription = null, tint = tint)
-                    },
                     label = stringResource(R.string.nav_message),
+                    badgeCount = unreadChatCount,
                     modifier = Modifier.weight(1f)
-                )
-                BottomBarItem(
+                ) { tint ->
+                    Icon(
+                        painter = painterResource(R.drawable.ic_chat),
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                DockTabItem(
                     selected = currentRoute == KetemuRoutes.PROFILE,
                     onClick = { onNavigate(KetemuRoutes.PROFILE) },
-                    icon = { tint -> Icon(Icons.Default.Person, contentDescription = null, tint = tint) },
                     label = stringResource(R.string.nav_profile),
                     modifier = Modifier.weight(1f)
-                )
+                ) { tint ->
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
 
-        // Tombol scan duduk DI DALAM bilah, tepat di slot kosong tengah.
-        // Sebelumnya tombol ditonjolkan ke atas, tetapi Surface bilah meng-clip
-        // isinya sehingga lingkaran kamera terpotong di bagian bawah.
-        FloatingActionButton(
+        DockHeroButton(
             onClick = onScanClick,
+            contentDescription = stringResource(R.string.nav_scan),
             modifier = Modifier
-                .align(Alignment.Center)
-                .size(SCAN_BUTTON_SIZE),
-            shape = CircleShape,
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
-        ) {
+                .align(Alignment.TopCenter)
+                .offset(y = (-DOCK_TOP_ROOM))
+        ) { tint ->
             Icon(
                 painter = painterResource(R.drawable.ic_camera),
                 contentDescription = stringResource(R.string.nav_scan),
-                modifier = Modifier.size(28.dp)
+                tint = tint,
+                modifier = Modifier.size(24.dp)
             )
         }
-        }
-    }
-}
-
-@Composable
-private fun BottomBarItem(
-    selected: Boolean,
-    onClick: () -> Unit,
-    icon: @Composable (Color) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier
-) {
-    // Warna ikon & "pill" dianimasikan halus saat tab berpindah.
-    val tint by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        label = "tabTint"
-    )
-    val pillColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            Color.Transparent
-        },
-        label = "tabPill"
-    )
-
-    Column(
-        modifier = modifier
-            .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        // Lebar pil TIDAK dipaku 56dp: pada HP sempit (slot tab ~55dp) pil yang
-        // lebih lebar dari slotnya membuat ikon & label terdorong keluar layar —
-        // itulah sebabnya "Beranda"/"Akun" terpotong di tepi. Kini pil mengikuti
-        // lebar slot dengan batas atas 56dp.
-        Box(
-            modifier = Modifier
-                .height(30.dp)
-                .fillMaxWidth()
-                .widthIn(max = 56.dp)
-                .clip(CircleShape)
-                .background(pillColor),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                icon(tint)
-            }
-        }
-        // Label dipotong elipsis di dalam slotnya: pada layar sempit atau font
-        // besar, "Aktivitas" dulu menabrak label tab sebelahnya.
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = tint,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
     }
 }
 
@@ -1089,6 +798,16 @@ private fun NavHostController.navigateToTopLevel(route: String) {
  */
 private fun String?.isPanelRoute(): Boolean =
     this != null && (this == "admin" || this.startsWith("admin/"))
+
+/**
+ * Rute yang tidak menampilkan bilah navigasi utama: panel Admin/Satpam,
+ * formulir Buat Laporan (Hilang & Temu), dan layar percakapan chat.
+ * Ketiganya sudah punya navigasi/pintu keluar sendiri di bagian atas layar.
+ */
+private fun String?.isBottomBarHidden(): Boolean =
+    isPanelRoute() ||
+        this?.startsWith("create_report") == true ||
+        this?.startsWith("conversation") == true
 
 /**
  * Sakelar pop-up yang sebenarnya: menghormati pilihan manual di Akun dan

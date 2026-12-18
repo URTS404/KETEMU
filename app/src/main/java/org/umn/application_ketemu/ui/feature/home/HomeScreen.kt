@@ -147,7 +147,9 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val user by viewModel.currentUser.collectAsStateWithLifecycle()
-    val unreadNotifications by viewModel.unreadNotificationCount.collectAsStateWithLifecycle()
+    val klaimPengguna by viewModel.klaimPengguna.collectAsStateWithLifecycle()
+    // Badge lonceng = notifikasi belum dibaca + pengumuman yang belum dilihat.
+    val unreadNotifications by viewModel.unreadInboxCount.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val jumlahTemuan by viewModel.jumlahTemuan.collectAsStateWithLifecycle()
     val jumlahHilang by viewModel.jumlahHilang.collectAsStateWithLifecycle()
@@ -169,9 +171,14 @@ fun HomeScreen(
     // Pop-up pengumuman: muncul sekali per pengumuman untuk tiap akun, dan bisa
     // dimatikan lewat sakelar di layar Akun.
     var popupId by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(pengumuman, popupAktif, sudahDilihatPopup) {
+    // Salinan reaktif dari id yang sudah pernah tampil. Parameter
+    // sudahDilihatPopup dihitung di NavHost saat komposisi saja, jadi tanpa
+    // state lokal ini pop-up yang baru ditutup bisa muncul lagi ketika polling
+    // 10 detik memperbarui daftar pengumuman.
+    var sudahDilihatLokal by remember { mutableStateOf(sudahDilihatPopup) }
+    LaunchedEffect(pengumuman, popupAktif, sudahDilihatLokal) {
         if (popupAktif && popupId == null) {
-            popupId = popupPengumuman(pengumuman, sudahDilihatPopup)?.id
+            popupId = popupPengumuman(pengumuman, sudahDilihatLokal)?.id
         }
     }
     val isiPopup = pengumuman.firstOrNull { it.id == popupId }
@@ -181,9 +188,12 @@ fun HomeScreen(
             pengumuman = isiPopup,
             sekarang = System.currentTimeMillis(),
             onTutup = { janganTampilHariIni ->
-                onPopupDitutup(pengumuman.map { it.id }, janganTampilHariIni)
+                val ids = pengumuman.map { it.id }
+                onPopupDitutup(ids, janganTampilHariIni)
+                sudahDilihatLokal = sudahDilihatLokal + ids
                 popupId = null
-            }
+            },
+            onLihatSemua = onOpenPengumuman
         )
     }
     var tampilkanHasilFoto by rememberSaveable { mutableStateOf(false) }
@@ -248,18 +258,6 @@ fun HomeScreen(
                         onLaporHilang = { onCreateReportClick(ItemType.LOST) },
                         onLaporTemuan = { onCreateReportClick(ItemType.FOUND) }
                     )
-                }
-
-                // Pengumuman admin: hanya muncul bila ada yang sudah tayang dan
-                // cocok dengan peran/fakultas pengguna.
-                pengumuman.firstOrNull()?.let { terbaru ->
-                    item(key = "pengumuman") {
-                        AnnouncementBanner(
-                            pengumuman = terbaru,
-                            jumlahLain = pengumuman.size,
-                            onLihatSemua = onOpenPengumuman
-                        )
-                    }
                 }
 
                 item(key = "tabs") {
@@ -349,6 +347,16 @@ fun HomeScreen(
                             BerandaReportCard(
                                 report = report,
                                 currentUserId = user.id,
+                                pengguna = user,
+                                klaimSaya = klaimPengguna.firstOrNull {
+                                    it.reportId == report.id
+                                },
+                                klaimTerkait = klaimPengguna
+                                    .filter {
+                                        it.lostReportId == report.id &&
+                                            it.handedOverAt == null
+                                    }
+                                    .maxByOrNull { it.createdAt },
                                 onClick = { onReportClick(report.id) }
                             )
                         }
@@ -1231,68 +1239,3 @@ private fun todayLabel(): String =
         DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))
     )
 
-/**
- * Kartu pengumuman di Beranda.
- *
- * Isinya berasal dari tabel `announcements` (bukan teks tetap seperti versi
- * purwarupa) dan hanya yang sudah tayang + cocok sasaran. Ketuk kartu membuka
- * daftar seluruh pengumuman agar pesan panjang tetap terbaca.
- */
-@Composable
-private fun AnnouncementBanner(
-    pengumuman: Pengumuman,
-    jumlahLain: Int,
-    onLihatSemua: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onLihatSemua),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Notifications,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onTertiaryContainer
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = stringResource(R.string.home_announcement_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                )
-                Text(
-                    text = pengumuman.judul,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                )
-                Text(
-                    text = pengumuman.pesan,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (jumlahLain > 1) {
-                    Text(
-                        text = "Lihat semua pengumuman ($jumlahLain) →",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                }
-            }
-        }
-    }
-}

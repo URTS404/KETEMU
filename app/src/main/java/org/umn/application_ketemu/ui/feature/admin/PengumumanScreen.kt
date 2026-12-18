@@ -35,16 +35,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.domain.model.TargetPengumuman
+import org.umn.application_ketemu.domain.model.gantiJamJadwal
+import org.umn.application_ketemu.domain.model.gantiTanggalJadwal
 import org.umn.application_ketemu.domain.model.pilihanSasaran
+import org.umn.application_ketemu.domain.model.tanggalDariPilihanDatePicker
+import org.umn.application_ketemu.domain.model.tanggalKePilihanDatePicker
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Calendar
 import java.util.Locale
 import org.umn.application_ketemu.ui.theme.BrandTealDeep
 import org.umn.application_ketemu.ui.theme.BrandTealSoft
@@ -60,7 +68,7 @@ import org.umn.application_ketemu.ui.theme.BrandTealSoft
 @Composable
 fun PengumumanScreen(
     viewModel: PengumumanViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -69,10 +77,12 @@ fun PengumumanScreen(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("Pengumuman", fontWeight = FontWeight.Bold) },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Kembali") } }
-            )
+            if (onBack != null) {
+                TopAppBar(
+                    title = { Text("Pengumuman", fontWeight = FontWeight.Bold) },
+                    navigationIcon = { TextButton(onClick = onBack) { Text("Kembali") } }
+                )
+            }
         }
     ) { padding ->
         Column(
@@ -92,7 +102,9 @@ fun PengumumanScreen(
 
             Text("Sasaran", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TargetPengumuman.entries.forEach { target ->
+                TargetPengumuman.entries
+                    .filter { it != TargetPengumuman.PENGGUNA }
+                    .forEach { target ->
                     FilterChip(
                         selected = state.target == target,
                         onClick = { viewModel.pilihTarget(target) },
@@ -228,83 +240,119 @@ fun PengumumanScreen(
 }
 
 /**
- * Pemilih tanggal + jam tayang memakai dialog bawaan Android.
+ * Pemilih tanggal + jam tayang (24 jam, Material3).
+ *
+ * Dulu memakai `android.app.TimePickerDialog` yang pada perangkat dengan
+ * pengaturan 12/24 jam ambigu mengembalikan jam 12-jam (mis. 13:15 → 01:15),
+ * sehingga pengumuman tampil "12 jam lalu". Sekarang jam dipilih lewat
+ * `TimePicker` Material3 mode 24 jam dan penggabungan tanggal+jam memakai
+ * helper murni di `JadwalPengumuman.kt` (teruji unit).
  *
  * Menjadwalkan ke masa lalu = langsung tayang, jadi admin tidak perlu mengubah
  * apa pun untuk pengumuman mendesak (defaultnya juga "sekarang").
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun JadwalField(jadwal: Long, onUbah: (Long) -> Unit) {
-    val context = LocalContext.current
-    val kalender = Calendar.getInstance().apply { timeInMillis = jadwal }
+    val zona = ZoneId.systemDefault()
+    val waktuLokal = Instant.ofEpochMilli(jadwal).atZone(zona)
+    var pilihTanggal by remember { mutableStateOf(false) }
+    var pilihJam by remember { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("Jadwal tayang", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 modifier = Modifier.weight(1f),
-                onClick = {
-                    android.app.DatePickerDialog(
-                        context,
-                        { _, tahun, bulan, hari ->
-                            val baru = Calendar.getInstance().apply {
-                                timeInMillis = jadwal
-                                set(Calendar.YEAR, tahun)
-                                set(Calendar.MONTH, bulan)
-                                set(Calendar.DAY_OF_MONTH, hari)
-                            }
-                            onUbah(baru.timeInMillis)
-                        },
-                        kalender.get(Calendar.YEAR),
-                        kalender.get(Calendar.MONTH),
-                        kalender.get(Calendar.DAY_OF_MONTH)
-                    ).show()
-                }
+                onClick = { pilihTanggal = true }
             ) {
                 Text(
-                    Instant.ofEpochMilli(jadwal).atZone(ZoneId.systemDefault())
-                        .format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("id-ID")))
+                    waktuLokal.format(
+                        DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("id-ID"))
+                    )
                 )
             }
             OutlinedButton(
                 modifier = Modifier.weight(1f),
-                onClick = {
-                    android.app.TimePickerDialog(
-                        context,
-                        { _, jam, menit ->
-                            val baru = Calendar.getInstance().apply {
-                                timeInMillis = jadwal
-                                set(Calendar.HOUR_OF_DAY, jam)
-                                set(Calendar.MINUTE, menit)
-                                set(Calendar.SECOND, 0)
-                            }
-                            onUbah(baru.timeInMillis)
-                        },
-                        kalender.get(Calendar.HOUR_OF_DAY),
-                        kalender.get(Calendar.MINUTE),
-                        true
-                    ).show()
-                }
+                onClick = { pilihJam = true }
             ) {
                 Text(
-                    Instant.ofEpochMilli(jadwal).atZone(ZoneId.systemDefault())
-                        .format(DateTimeFormatter.ofPattern("HH.mm", Locale.forLanguageTag("id-ID")))
+                    waktuLokal.format(
+                        DateTimeFormatter.ofPattern("HH.mm", Locale.forLanguageTag("id-ID"))
+                    )
                 )
             }
         }
         Text(
             text = if (jadwal <= System.currentTimeMillis()) "Langsung tayang setelah dikirim"
-            else "Akan tayang ${formatJadwal(jadwal)}",
+            else "Akan tayang ${formatJadwal(jadwal, zona)}",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+
+    if (pilihTanggal) {
+        val stateTanggal = rememberDatePickerState(
+            initialSelectedDateMillis = tanggalKePilihanDatePicker(waktuLokal.toLocalDate())
+        )
+        DatePickerDialog(
+            onDismissRequest = { pilihTanggal = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    stateTanggal.selectedDateMillis?.let { dipilih ->
+                        onUbah(
+                            gantiTanggalJadwal(
+                                jadwal = jadwal,
+                                tanggal = tanggalDariPilihanDatePicker(dipilih),
+                                zona = zona
+                            )
+                        )
+                    }
+                    pilihTanggal = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pilihTanggal = false }) { Text("Batal") }
+            }
+        ) {
+            DatePicker(state = stateTanggal)
+        }
+    }
+
+    if (pilihJam) {
+        val stateJam = rememberTimePickerState(
+            initialHour = waktuLokal.hour,
+            initialMinute = waktuLokal.minute,
+            is24Hour = true
+        )
+        AlertDialog(
+            onDismissRequest = { pilihJam = false },
+            title = { Text("Jam tayang (24 jam)") },
+            text = { TimePicker(state = stateJam) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onUbah(
+                        gantiJamJadwal(
+                            jadwal = jadwal,
+                            jam = stateJam.hour,
+                            menit = stateJam.minute,
+                            zona = zona
+                        )
+                    )
+                    pilihJam = false
+                }) { Text("OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pilihJam = false }) { Text("Batal") }
+            }
         )
     }
 }
 
 /** "Sen, 5 Des 2026 09.00" — dipakai di jadwal & riwayat. */
-private fun formatJadwal(millis: Long): String =
+private fun formatJadwal(millis: Long, zona: ZoneId = ZoneId.systemDefault()): String =
     Instant.ofEpochMilli(millis)
-        .atZone(ZoneId.systemDefault())
+        .atZone(zona)
         .format(
             DateTimeFormatter.ofPattern("EEE, d MMM yyyy HH.mm", Locale.forLanguageTag("id-ID"))
         )

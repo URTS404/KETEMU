@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.core.util.RelativeTime
 import org.umn.application_ketemu.domain.model.LokasiBarang
@@ -52,7 +56,7 @@ import org.umn.application_ketemu.ui.components.PesanSnackbarHost
 @Composable
 fun AdminLokasiScreen(
     viewModel: AdminLokasiViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val daftar by viewModel.daftar.collectAsStateWithLifecycle()
@@ -216,10 +220,15 @@ fun AdminLokasiScreen(
 
     if (dialogTambah) {
         AlertDialog(
+            modifier = Modifier.imePadding(),
+            properties = DialogProperties(decorFitsSystemWindows = false),
             onDismissRequest = { dialogTambah = false },
             title = { Text("Tambah lokasi") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     OutlinedTextField(
                         value = namaBaru,
                         onValueChange = { namaBaru = it },
@@ -250,10 +259,15 @@ fun AdminLokasiScreen(
 
     memutuskan?.let { target ->
         AlertDialog(
+            modifier = Modifier.imePadding(),
+            properties = DialogProperties(decorFitsSystemWindows = false),
             onDismissRequest = { memutuskan = null },
             title = { Text(if (setuju) "Setujui usulan?" else "Tolak usulan?") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Text(
                         text = if (setuju) {
                             "\"${target.name}\" akan langsung ditambahkan ke dropdown lokasi."
@@ -285,10 +299,15 @@ fun AdminLokasiScreen(
 
     diubah?.let { target ->
         AlertDialog(
+            modifier = Modifier.imePadding(),
+            properties = DialogProperties(decorFitsSystemWindows = false),
             onDismissRequest = { diubah = null },
             title = { Text("Ubah lokasi") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Text(
                         "Nama baru langsung dipakai dropdown. Id lokasi tetap, " +
                             "sehingga laporan lama tidak berubah.",

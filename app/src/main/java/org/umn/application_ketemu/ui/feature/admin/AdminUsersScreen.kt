@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -43,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.domain.model.UserProfile
@@ -62,14 +66,12 @@ import org.umn.application_ketemu.ui.components.InitialsAvatar
 @Composable
 fun AdminUsersScreen(
     viewModel: AdminUsersViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     onOpenChatThread: (String) -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val tones = rememberAdminTones()
     val snackbarHostState = remember { SnackbarHostState() }
-    // Akun yang sedang diangkat menjadi STAFF: butuh kunci sebelum dikirim.
-    var promotionTarget by remember { mutableStateOf<UserProfile?>(null) }
     var banTarget by remember { mutableStateOf<UserProfile?>(null) }
 
     LaunchedEffect(state.message) {
@@ -145,14 +147,7 @@ fun AdminUsersScreen(
                             user = user,
                             canManage = state.canManage,
                             isSelf = user.id == state.currentUserId,
-                            onRoleChange = { role ->
-                                if (role == UserRole.STAFF) {
-                                    // Kenaikan peran wajib memakai kunci staf.
-                                    promotionTarget = user
-                                } else {
-                                    viewModel.changeRole(user.id, role)
-                                }
-                            },
+                            onRoleChange = { role -> viewModel.changeRole(user.id, role) },
                             onToggleVerified = { viewModel.toggleVerified(user.id) },
                             onToggleBanned = {
                                 if (user.isBanned) {
@@ -193,69 +188,6 @@ fun AdminUsersScreen(
             }
         )
     }
-
-    // Kenaikan peran hanya sah bila disertai kunci staf (jalur C).
-    promotionTarget?.let { target ->
-        PromoteStaffDialog(
-            user = target,
-            onDismiss = { promotionTarget = null },
-            onConfirm = { code ->
-                viewModel.promoteWithKey(target.id, code)
-                promotionTarget = null
-            }
-        )
-    }
-}
-
-/**
- * Dialog meminta kunci staf sebelum akun dinaikkan menjadi STAFF.
- *
- * Admin tetap harus memegang salah satu dari 10 kunci, sehingga jalur "admin
- * menaikkan peran" tidak menjadi celah untuk menambah staf tanpa batas.
- */
-@Composable
-private fun PromoteStaffDialog(
-    user: UserProfile,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit
-) {
-    var code by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.admin_users_promote_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = stringResource(R.string.admin_users_promote_desc, user.fullName),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                OutlinedTextField(
-                    value = code,
-                    onValueChange = { code = it.uppercase() },
-                    label = { Text(stringResource(R.string.staff_key_field)) },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = FontFamily.Monospace
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onConfirm(code) },
-                enabled = code.length >= 4
-            ) {
-                Text(stringResource(R.string.admin_users_promote_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.admin_close))
-            }
-        }
-    )
 }
 
 /**
@@ -521,10 +453,15 @@ private fun DialogBlokirAkun(
 ) {
     var alasan by remember { mutableStateOf("") }
     AlertDialog(
+        modifier = Modifier.imePadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         onDismissRequest = onDismiss,
         title = { Text("Blokir $nama?") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
                     "Akun tidak bisa masuk sampai blokir dibuka. Tulis alasan yang akan dibaca pengguna.",
                     style = MaterialTheme.typography.bodySmall,

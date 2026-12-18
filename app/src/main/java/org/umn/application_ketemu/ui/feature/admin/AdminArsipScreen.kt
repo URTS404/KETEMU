@@ -26,9 +26,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.umn.application_ketemu.R
 import org.umn.application_ketemu.domain.model.Report
 import org.umn.application_ketemu.ui.components.EmptyState
 import org.umn.application_ketemu.ui.components.labelKategori
@@ -43,7 +45,7 @@ import org.umn.application_ketemu.ui.components.labelKategori
 @Composable
 fun AdminArsipScreen(
     viewModel: AdminArsipViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -54,10 +56,12 @@ fun AdminArsipScreen(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("Arsip laporan", fontWeight = FontWeight.Bold) },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Kembali") } }
-            )
+            if (onBack != null) {
+                TopAppBar(
+                    title = { Text("Arsip laporan", fontWeight = FontWeight.Bold) },
+                    navigationIcon = { TextButton(onClick = onBack) { Text("Kembali") } }
+                )
+            }
         }
     ) { padding ->
         Column(
@@ -152,6 +156,16 @@ private fun KartuArsip(laporan: Report, onPulihkan: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            // Alasan pengarsipan (db/0061): ditulis petugas saat mengarsipkan,
+            // supaya alasan laporan ini keluar dari Beranda bisa ditelusuri.
+            laporan.archiveNote?.takeIf { it.isNotBlank() }?.let { alasan ->
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.admin_archive_reason_prefix, alasan),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

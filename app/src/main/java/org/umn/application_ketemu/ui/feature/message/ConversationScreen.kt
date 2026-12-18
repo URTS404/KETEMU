@@ -33,6 +33,7 @@ import coil3.compose.AsyncImage
 import org.umn.application_ketemu.core.image.ImageCompressor
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -228,7 +229,9 @@ fun ConversationScreen(
             )
         },
         bottomBar = {
-            Column {
+            // Tanpa bottom dock, kolom tulis tetap harus di atas bilah gestur
+            // sistem saat keyboard tertutup.
+            Column(modifier = Modifier.navigationBarsPadding()) {
                 if (viewModel.templates.isNotEmpty()) {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),

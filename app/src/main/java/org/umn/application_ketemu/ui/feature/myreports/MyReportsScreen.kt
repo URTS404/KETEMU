@@ -62,6 +62,7 @@ fun MyReportsScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val klaimPengguna by viewModel.klaimPengguna.collectAsStateWithLifecycle()
 
     Scaffold(
         modifier = modifier,
@@ -120,6 +121,7 @@ fun MyReportsScreen(
 
                 ReportsStateKind.SUCCESS -> StaggeredReportList(
                     reports = (uiState as? UiState.Success)?.data.orEmpty(),
+                    klaimPengguna = klaimPengguna,
                     onReportClick = onReportClick
                 )
             }
@@ -131,6 +133,7 @@ fun MyReportsScreen(
 @Composable
 private fun StaggeredReportList(
     reports: List<Report>,
+    klaimPengguna: List<org.umn.application_ketemu.domain.model.Claim>,
     onReportClick: (String) -> Unit
 ) {
     LazyColumn(
@@ -143,6 +146,25 @@ private fun StaggeredReportList(
             val delayMillis = (index % 8) * 55
             LaunchedEffect(Unit) { visible = true }
 
+            // Laporan HILANG milik sendiri: klaim temuan yang tertaut menentukan
+            // status yang ditampilkan (ditinjau / siap diambil) — tanpa ini
+            // laporannya terus terlihat "Dilaporkan" padahal klaim sudah disetujui.
+            val klaimTerkait = if (report.type == org.umn.application_ketemu.domain.model.ItemType.LOST) {
+                klaimPengguna
+                    .filter { it.lostReportId == report.id && it.handedOverAt == null }
+                    .maxByOrNull { it.createdAt }
+            } else null
+            val catatan = when (klaimTerkait?.status) {
+                org.umn.application_ketemu.domain.model.ClaimStatus.DISETUJUI ->
+                    "Klaim disetujui — kode pengambilan: ${klaimTerkait?.pickupCode ?: "-"}. " +
+                        "Tunjukkan kode ini ke petugas pos."
+                org.umn.application_ketemu.domain.model.ClaimStatus.MENUNGGU ->
+                    "Klaim Anda sedang ditinjau petugas."
+                org.umn.application_ketemu.domain.model.ClaimStatus.DITOLAK ->
+                    "Klaim ditolak — buka detail untuk melihat alasan."
+                else -> null
+            }
+
             AnimatedVisibility(
                 visible = visible,
                 enter = fadeIn(tween(ITEM_MS, delayMillis = delayMillis)) +
@@ -150,7 +172,12 @@ private fun StaggeredReportList(
             ) {
                 ReportCard(
                     report = report,
-                    onClick = { onReportClick(report.id) }
+                    onClick = { onReportClick(report.id) },
+                    statusTampil = org.umn.application_ketemu.domain.model.statusTampil(
+                        report,
+                        klaimTerkait
+                    ),
+                    catatan = catatan
                 )
             }
         }

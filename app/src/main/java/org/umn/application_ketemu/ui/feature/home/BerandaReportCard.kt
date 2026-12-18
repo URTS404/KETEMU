@@ -45,6 +45,7 @@ import org.umn.application_ketemu.domain.model.Report
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.SyncStatus
 import org.umn.application_ketemu.ui.components.SyncStatusChip
+import org.umn.application_ketemu.ui.components.FotoZoomDialog
 import org.umn.application_ketemu.ui.components.labelKategori
 import org.umn.application_ketemu.ui.components.reportStatusColor
 import org.umn.application_ketemu.ui.components.reportStatusLabel
@@ -68,8 +69,14 @@ fun BerandaReportCard(
     report: Report,
     currentUserId: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pengguna: org.umn.application_ketemu.domain.model.UserProfile? = null,
+    klaimSaya: org.umn.application_ketemu.domain.model.Claim? = null,
+    klaimTerkait: org.umn.application_ketemu.domain.model.Claim? = null
 ) {
+    // Status & aksi kartu mengikuti keadaan nyata pengguna (klaim ditinjau /
+    // disetujui / ditolak, petugas, milik sendiri) — sumber sama dengan Detail.
+    val statusKartu = org.umn.application_ketemu.domain.model.statusTampil(report, klaimTerkait)
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -161,7 +168,7 @@ fun BerandaReportCard(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        StatusBadge(status = report.status)
+                        StatusBadge(status = statusKartu)
                         if (report.syncStatus != SyncStatus.SYNCED) {
                             SyncStatusChip(syncStatus = report.syncStatus)
                         }
@@ -188,6 +195,9 @@ fun BerandaReportCard(
             AksiKartu(
                 report = report,
                 currentUserId = currentUserId,
+                pengguna = pengguna,
+                klaimSaya = klaimSaya,
+                klaimTerkait = klaimTerkait,
                 onClick = onClick
             )
         }
@@ -226,9 +236,29 @@ private fun StatusBadge(status: ReportStatus) {
 private fun AksiKartu(
     report: Report,
     currentUserId: String,
+    pengguna: org.umn.application_ketemu.domain.model.UserProfile?,
+    klaimSaya: org.umn.application_ketemu.domain.model.Claim?,
+    klaimTerkait: org.umn.application_ketemu.domain.model.Claim?,
     onClick: () -> Unit
 ) {
-    if (report.status == ReportStatus.SELESAI_DIKLAIM) {
+    val aksi = if (pengguna != null) {
+        org.umn.application_ketemu.domain.model.aksiBeranda(
+            report = report,
+            pengguna = pengguna,
+            klaimSaya = klaimSaya,
+            klaimTerkaitHilang = klaimTerkait
+        )
+    } else if (report.status == ReportStatus.SELESAI_DIKLAIM) {
+        org.umn.application_ketemu.domain.model.AksiBeranda.TELAH_DIKEMBALIKAN
+    } else if (report.ownerId == currentUserId) {
+        org.umn.application_ketemu.domain.model.AksiBeranda.LIHAT_LAPORAN_SAYA
+    } else if (report.type == ItemType.FOUND) {
+        org.umn.application_ketemu.domain.model.AksiBeranda.KLAIM_BARANG
+    } else {
+        org.umn.application_ketemu.domain.model.AksiBeranda.TELUSURI_HILANG
+    }
+
+    if (aksi == org.umn.application_ketemu.domain.model.AksiBeranda.TELAH_DIKEMBALIKAN) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.small,
@@ -246,32 +276,58 @@ private fun AksiKartu(
         return
     }
 
-    val milikSendiri = report.ownerId == currentUserId
     val dark = LocalTemaGelap.current
     val label: Int
     val container: androidx.compose.ui.graphics.Color
     val content: androidx.compose.ui.graphics.Color
 
-    when {
-        // Pemilik laporan (hilang maupun temuan) tidak boleh disuguhi aksi
-        // "Saya Melihat Barang Ini" pada laporannya sendiri — itu aksi untuk
-        // orang lain yang menemukan barang. Arahkan ke laporannya.
-        milikSendiri -> {
+    when (aksi) {
+        org.umn.application_ketemu.domain.model.AksiBeranda.LIHAT_LAPORAN_SAYA -> {
             label = R.string.home_card_see_my_report
             container = if (dark) BrandTeal.copy(alpha = 0.20f) else BrandTealSoft
             content = if (dark) MaterialTheme.colorScheme.primary else BrandTealDeep
         }
 
-        report.type == ItemType.FOUND -> {
+        org.umn.application_ketemu.domain.model.AksiBeranda.KLAIM_BARANG -> {
             label = R.string.home_card_claim
             container = BrandTeal
             content = androidx.compose.ui.graphics.Color.White
         }
 
-        else -> {
+        org.umn.application_ketemu.domain.model.AksiBeranda.KLAIM_DITINJAU -> {
+            label = R.string.home_card_claim_pending
+            container = if (dark) BrandOrange.copy(alpha = 0.20f) else BrandOrangeSoft
+            content = if (dark) MaterialTheme.colorScheme.tertiary else BrandOrange
+        }
+
+        org.umn.application_ketemu.domain.model.AksiBeranda.AMBIL_BARANG -> {
+            label = R.string.home_card_claim_approved
+            container = BrandTeal
+            content = androidx.compose.ui.graphics.Color.White
+        }
+
+        org.umn.application_ketemu.domain.model.AksiBeranda.KLAIM_DITOLAK -> {
+            label = R.string.home_card_claim_rejected
+            container = MaterialTheme.colorScheme.errorContainer
+            content = MaterialTheme.colorScheme.onErrorContainer
+        }
+
+        org.umn.application_ketemu.domain.model.AksiBeranda.SUDAH_DIKLAIM_ORANG -> {
+            label = R.string.home_card_already_claimed
+            container = MaterialTheme.colorScheme.surfaceContainerHigh
+            content = MaterialTheme.colorScheme.onSurfaceVariant
+        }
+
+        org.umn.application_ketemu.domain.model.AksiBeranda.TELUSURI_HILANG -> {
             label = R.string.home_card_see_lost
             container = if (dark) BrandOrange.copy(alpha = 0.20f) else BrandOrangeSoft
             content = if (dark) MaterialTheme.colorScheme.tertiary else BrandOrange
+        }
+
+        else -> {
+            label = R.string.home_card_view_detail
+            container = MaterialTheme.colorScheme.surfaceContainerHigh
+            content = MaterialTheme.colorScheme.onSurfaceVariant
         }
     }
 
@@ -299,15 +355,24 @@ private fun AksiKartu(
 private fun BerandaThumbnail(report: Report) {
     var gagalMuat by remember(report.photoUri) { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
+    val foto = report.photoUri?.takeIf { it.isNotBlank() }
+    val adaFoto = foto != null && !gagalMuat
+    // Ketuk thumbnail untuk memperbesar foto; sisa kartu tetap membuka detail.
+    var tampilZoom by remember { mutableStateOf(false) }
+    val labelPerbesar = stringResource(R.string.report_photo_tap_zoom)
 
     Box(
         modifier = Modifier
             .size(80.dp)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(
+                if (adaFoto) Modifier.clickable(onClickLabel = labelPerbesar) { tampilZoom = true }
+                else Modifier
+            ),
         contentAlignment = Alignment.Center
     ) {
-        if (report.photoUri.isNullOrBlank() || gagalMuat) {
+        if (!adaFoto) {
             Icon(
                 painter = painterResource(R.drawable.ic_camera),
                 contentDescription = stringResource(R.string.report_photo_empty),
@@ -316,7 +381,7 @@ private fun BerandaThumbnail(report: Report) {
             )
         } else {
             AsyncImage(
-                model = report.photoUri,
+                model = foto,
                 contentDescription = report.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(80.dp),
@@ -325,5 +390,13 @@ private fun BerandaThumbnail(report: Report) {
                 }
             )
         }
+    }
+
+    if (tampilZoom && adaFoto) {
+        FotoZoomDialog(
+            uri = foto,
+            judul = report.title,
+            onDismiss = { tampilZoom = false }
+        )
     }
 }

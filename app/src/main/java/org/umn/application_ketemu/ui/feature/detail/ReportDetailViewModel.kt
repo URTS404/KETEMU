@@ -21,6 +21,7 @@ import org.umn.application_ketemu.domain.model.Report
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.UserRole
 import org.umn.application_ketemu.domain.model.ResolusiKetemu
+import org.umn.application_ketemu.domain.model.ValidasiKlaim
 import org.umn.application_ketemu.domain.model.bolehAjukanResolusi
 import org.umn.application_ketemu.domain.repository.ClaimRepository
 import org.umn.application_ketemu.domain.repository.ResolusiRepository
@@ -53,7 +54,11 @@ class ReportDetailViewModel(
     private val claimRepository: ClaimRepository,
     private val resolusiRepository: ResolusiRepository,
     private val session: SessionStore,
-    private val reportId: String
+    private val reportId: String,
+    /** Mengunggah foto bukti klaim ke bucket privat (db/0051); null = fitur tanpa foto. */
+    private val unggahBukti: (suspend (String) -> String?)? = null,
+    /** Mengunggah foto bukti "barang sudah ketemu" ke bucket privat (db/0060). */
+    private val unggahBuktiResolusi: (suspend (String) -> String?)? = null
 ) : ViewModel() {
 
     /**
@@ -90,6 +95,11 @@ class ReportDetailViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState.Loading)
 
+    /** Riwayat status untuk timeline (db/0052). */
+    private val _riwayat = MutableStateFlow<List<org.umn.application_ketemu.domain.model.RiwayatStatus>>(
+        emptyList()
+    )
+
     init {
         viewModelScope.launch {
             // Cache hit langsung dikembalikan getReport(); cache miss memicu
@@ -97,6 +107,20 @@ class ReportDetailViewModel(
             val dariServer = runCatching { reportRepository.getReport(reportId) }.getOrNull()
             _tarikAwal.value =
                 dariServer?.let { UiState.Success(it) } ?: UiState.Empty
+        }
+        // Riwayat status (db/0052) memuat waktu asli tiap tahap; dimuat ulang
+        // setiap updatedAt laporan berubah (mis. setelah verifikasi/klaim).
+        viewModelScope.launch {
+            var terakhir: Long? = null
+            uiState.collect { state ->
+                val laporan = (state as? UiState.Success)?.data ?: return@collect
+                if (laporan.updatedAt != terakhir) {
+                    terakhir = laporan.updatedAt
+                    _riwayat.value = runCatching {
+                        reportRepository.riwayatStatus(reportId)
+                    }.getOrDefault(emptyList())
+                }
+            }
         }
     }
 
@@ -124,6 +148,27 @@ class ReportDetailViewModel(
         session.currentUser
     ) { claims, user ->
         claims.firstOrNull { it.reportId == reportId && it.claimantId == user.id }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * Klaim milik pengguna aktif yang menautkan laporan HILANG ini sebagai bukti
+     * kepemilikan (db/0051, `lost_report_id`). Dari sini pemilik laporan hilang
+     * melihat status klaim & kode pengambilan tanpa harus mencari laporan temuan.
+     */
+    val klaimTerkaitHilang: StateFlow<Claim?> = combine(
+        claimRepository.observeClaims(),
+        session.currentUser
+    ) { claims, user ->
+        claims.filter { it.lostReportId == reportId && it.claimantId == user.id }
+            .maxByOrNull { it.createdAt }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * Klaim yang kartu statusnya ditampilkan di Detail: klaim atas laporan
+     * TEMUAN ini (pengklaim) atau klaim tertaut ke laporan HILANG ini (pemilik).
+     */
+    val klaimKartu: StateFlow<Claim?> = combine(myClaim, klaimTerkaitHilang) { klaim, terkait ->
+        klaim ?: terkait
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
@@ -175,24 +220,87 @@ class ReportDetailViewModel(
     val bisaAjukanResolusi: StateFlow<Boolean> = combine(
         uiState,
         resolusiSaya,
+        klaimTerkaitHilang,
         session.currentUser
-    ) { state, resolusi, user ->
+    ) { state, resolusi, klaimTerkait, user ->
         val report = (state as? UiState.Success)?.data ?: return@combine false
-        bolehAjukanResolusi(report, user.id, resolusi?.takeIf { it.menunggu })
+        // Bila klaim atas barang temuan tertaut sudah diajukan/disetujui, tombol
+        // "Barang sudah ketemu" disembunyikan: jalurnya sudah lewat petugas pos.
+        val klaimBerjalan = klaimTerkait?.takeIf {
+            it.handedOverAt == null &&
+                (it.status == org.umn.application_ketemu.domain.model.ClaimStatus.MENUNGGU ||
+                    it.status == org.umn.application_ketemu.domain.model.ClaimStatus.DISETUJUI)
+        }
+        klaimBerjalan == null &&
+            bolehAjukanResolusi(report, user.id, resolusi?.takeIf { it.menunggu })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /**
+     * Timeline "Perjalanan Barang" dengan alur terpisah untuk HILANG vs TEMUAN
+     * (lihat [perjalananBarang]): laporan hilang tidak menampilkan tahap pos,
+     * laporan temuan menampilkan pos & status klaim secara berurutan.
+     */
+    val perjalanan: StateFlow<List<org.umn.application_ketemu.domain.model.TahapPerjalanan>> =
+        combine(
+            uiState,
+            myClaim,
+            resolusiSaya,
+            _riwayat,
+            klaimTerkaitHilang
+        ) { state, claim, resolusi, riwayat, klaimTerkait ->
+            val laporan = (state as? UiState.Success)?.data ?: return@combine emptyList()
+            org.umn.application_ketemu.domain.model.perjalananBarang(
+                report = laporan,
+                klaimSaya = claim,
+                resolusiSaya = resolusi,
+                riwayat = riwayat,
+                klaimTerkaitHilang = klaimTerkait
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _message = MutableStateFlow<String?>(null)
     /** Pesan sekali tampil untuk snackbar (berhasil/gagal mengirim klaim). */
     val message: StateFlow<String?> = _message.asStateFlow()
 
     /**
-     * Mengirim klaim barang temuan atas nama pengguna aktif.
-     *
-     * Semua syarat diperiksa ulang di sini (bukan hanya di UI) supaya aksi
-     * ganda — dua kali tekan, layar usang, atau pemanggilan langsung — tidak
-     * pernah menghasilkan klaim ganda atau klaim atas barang sendiri.
+     * Detail lengkap (deskripsi & foto) hanya untuk pemilik laporan dan petugas
+     * (SATPAM/STAFF/ADMIN). Pengguna lain melihat versi publik yang ringkas —
+     * server sudah menyembunyikan datanya, flag ini hanya mengatur tampilan.
      */
-    fun submitClaim(answer: String) = viewModelScope.launch {
+    val bolehLihatDetail: StateFlow<Boolean> = combine(
+        uiState,
+        session.currentUser
+    ) { state, user ->
+        val report = (state as? UiState.Success)?.data ?: return@combine false
+        report.ownerId == user.id ||
+            user.role in setOf(UserRole.SATPAM, UserRole.STAFF, UserRole.ADMIN)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /**
+     * Laporan HILANG milik pengguna aktif yang bisa ditautkan saat mengklaim
+     * (bukti kepemilikan terstruktur, db/0051).
+     */
+    val laporanHilangSaya: StateFlow<List<Report>> = combine(
+        reportRepository.observeReports(),
+        session.currentUser
+    ) { daftar, user ->
+        daftar.filter {
+            it.ownerId == user.id &&
+                it.type == ItemType.LOST &&
+                !it.isArchived &&
+                it.status != ReportStatus.SELESAI_DIKLAIM
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * Mengirim klaim barang temuan atas nama pengguna aktif (db/0051).
+     *
+     * Wajib memilih laporan HILANG milik sendiri, menulis ciri khusus minimal
+     * 20 karakter, dan boleh melampirkan foto bukti kepemilikan. Semua aturan
+     * diperiksa ulang di server lewat RPC `ajukan_klaim`.
+     */
+    fun submitClaim(lostReportId: String?, answer: String, proofUri: String? = null) =
+        viewModelScope.launch {
         val actor = session.currentUser.value
         val report = (uiState.value as? UiState.Success)?.data
 
@@ -224,13 +332,23 @@ class ReportDetailViewModel(
                 return@launch
             }
 
-            answer.trim().length < ClaimUiText.MIN_ANSWER_LENGTH -> {
+            lostReportId.isNullOrBlank() -> {
+                _message.value = ClaimUiText.LOST_REPORT_REQUIRED
+                return@launch
+            }
+
+            !ValidasiKlaim.deskripsiCukup(answer) -> {
                 _message.value = ClaimUiText.ANSWER_TOO_SHORT
                 return@launch
             }
         }
 
         try {
+            // Unggah foto bukti ke bucket privat lebih dulu; bila gagal, klaim
+            // tetap dikirim tanpa foto (petugas tetap punya ciri + laporan hilang).
+            val proofPath = proofUri?.takeIf { it.isNotBlank() }?.let { uri ->
+                runCatching { unggahBukti?.invoke(uri) }.getOrNull()
+            }
             claimRepository.submit(
                 Claim(
                     id = UUID.randomUUID().toString(),
@@ -240,7 +358,9 @@ class ReportDetailViewModel(
                     claimantName = actor.fullName,
                     claimantEmail = actor.email,
                     answer = answer.trim(),
-                    createdAt = System.currentTimeMillis()
+                    createdAt = System.currentTimeMillis(),
+                    lostReportId = lostReportId,
+                    proofPhotoPath = proofPath
                 )
             )
             _message.value = ClaimUiText.SUBMITTED
@@ -248,13 +368,23 @@ class ReportDetailViewModel(
             throw cancelled
         } catch (e: Exception) {
             android.util.Log.e("ReportDetail", "pengajuan klaim gagal: ${e.message}", e)
-            // Pelanggaran indeks unik parsial (db/0029) berarti klaim aktif sudah
-            // ada — biasanya karena dua percobaan cepat beruntun atau layar lain
-            // sudah mengajukan lebih dulu. Pesan kuncinya tidak layak ditampilkan.
-            _message.value = if (e.isDuplicateClaim()) {
-                ClaimUiText.ALREADY_ACTIVE
-            } else {
-                ClaimUiText.SUBMIT_FAILED
+            val mentah = e.message.orEmpty()
+            _message.value = when {
+                e.isDuplicateClaim() || mentah.contains("klaim aktif", ignoreCase = true) ->
+                    ClaimUiText.ALREADY_ACTIVE
+                mentah.contains("Terlalu banyak klaim ditolak", ignoreCase = true) ->
+                    ClaimUiText.RATE_LIMITED
+                mentah.contains("24 jam", ignoreCase = true) ->
+                    "Dua klaim Anda ditolak dalam 24 jam terakhir. Coba lagi besok."
+                mentah.contains("laporan hilang", ignoreCase = true) ->
+                    ClaimUiText.LOST_REPORT_INVALID
+                mentah.contains("ajukan_klaim", ignoreCase = true) &&
+                    (mentah.contains("Could not find", ignoreCase = true) ||
+                        mentah.contains("PGRST202")) -> ClaimUiText.FITUR_BELUM_AKTIF
+                mentah.contains("minimal 20", ignoreCase = true) ||
+                    mentah.contains("kalimat sendiri", ignoreCase = true) ->
+                    "Ciri khusus minimal 20 karakter dan ditulis dengan kalimat sendiri."
+                else -> ClaimUiText.SUBMIT_FAILED
             }
         }
     }
@@ -266,7 +396,7 @@ class ReportDetailViewModel(
      * laporan TIDAK diubah di sini — database menunggu keputusan petugas
      * (db/0041), yang juga meminta bukti lewat chat bila perlu.
      */
-    fun ajukanResolusi(note: String) = viewModelScope.launch {
+    fun ajukanResolusi(note: String, fotoUri: String? = null) = viewModelScope.launch {
         val actor = session.currentUser.value
         val report = (uiState.value as? UiState.Success)?.data
         if (report == null) {
@@ -278,8 +408,20 @@ class ReportDetailViewModel(
             return@launch
         }
         try {
-            resolusiRepository.ajukan(report.id, note)
-            _message.value = "Pengajuan terkirim. Petugas akan memverifikasi bukti lewat chat."
+            // Foto bukti opsional; bila dipilih tetapi gagal diunggah, jangan
+            // kirim pengajuan tanpa foto diam-diam — beri tahu pengguna.
+            val proofPath = if (!fotoUri.isNullOrBlank()) {
+                val path = unggahBuktiResolusi?.invoke(fotoUri)
+                if (path.isNullOrBlank()) {
+                    _message.value = "Foto bukti gagal diunggah. Periksa koneksi lalu coba lagi."
+                    return@launch
+                }
+                path
+            } else {
+                null
+            }
+            resolusiRepository.ajukan(report.id, note, proofPath)
+            _message.value = "Pengajuan terkirim. Petugas akan memeriksa foto/catatan bukti."
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {

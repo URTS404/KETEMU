@@ -42,7 +42,7 @@ import org.umn.application_ketemu.ui.theme.BrandTealSoft
 @Composable
 fun PengaturanScreen(
     viewModel: PengaturanViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -52,10 +52,12 @@ fun PengaturanScreen(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("Pengaturan sistem", fontWeight = FontWeight.Bold) },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Kembali") } }
-            )
+            if (onBack != null) {
+                TopAppBar(
+                    title = { Text("Pengaturan sistem", fontWeight = FontWeight.Bold) },
+                    navigationIcon = { TextButton(onClick = onBack) { Text("Kembali") } }
+                )
+            }
         }
     ) { padding ->
         Column(

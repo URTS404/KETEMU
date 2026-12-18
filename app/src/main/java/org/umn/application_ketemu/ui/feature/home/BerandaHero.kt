@@ -435,7 +435,7 @@ fun AutoMatchBanner(
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .background(Brush.horizontalGradient(listOf(BrandTealDeep, BrandTeal, BrandTealLight)))
+            .background(Brush.horizontalGradient(listOf(BrandTeal, BrandTealDeep)))
             .padding(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

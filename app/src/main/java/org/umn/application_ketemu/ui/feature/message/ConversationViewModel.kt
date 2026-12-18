@@ -9,11 +9,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.umn.application_ketemu.domain.model.ChatMessage
 import org.umn.application_ketemu.domain.model.ChatThread
+import org.umn.application_ketemu.domain.model.MessageStatus
 import org.umn.application_ketemu.domain.model.TemplateReply
 import org.umn.application_ketemu.domain.repository.ChatRepository
 
@@ -60,6 +62,24 @@ class ConversationViewModel(
 
     private var pantauJob: Job? = null
     private var ketikTerakhir = 0L
+    private var jumlahMasukTerakhir = -1
+
+    init {
+        // Selagi layar percakapan terbuka, setiap pesan masuk (termasuk yang
+        // tiba lewat Realtime) langsung ditandai dibaca: badge baris chat dan
+        // badge dock "Pesan" turun seketika, dan kartu notifikasi chat hilang.
+        viewModelScope.launch {
+            messages.collect { daftar ->
+                val jumlahMasuk = daftar.count {
+                    !it.fromMe && it.status == MessageStatus.SENT
+                }
+                if (jumlahMasuk != jumlahMasukTerakhir) {
+                    jumlahMasukTerakhir = jumlahMasuk
+                    runCatching { chatRepository.markRead(conversationId) }
+                }
+            }
+        }
+    }
 
     fun onDraftChange(value: String) {
         _draft.value = value

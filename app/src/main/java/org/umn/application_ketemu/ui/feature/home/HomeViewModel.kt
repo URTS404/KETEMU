@@ -5,10 +5,12 @@ import androidx.lifecycle.viewModelScope
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.umn.application_ketemu.core.common.UiState
 import org.umn.application_ketemu.core.network.NetworkMonitor
+import org.umn.application_ketemu.core.pref.PengaturanPengumuman
 import org.umn.application_ketemu.data.repository.KategoriLokal
 import org.umn.application_ketemu.data.repository.KategoriStore
 import org.umn.application_ketemu.data.session.SessionStore
@@ -29,11 +32,22 @@ import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.SyncStatus
 import org.umn.application_ketemu.domain.model.UserProfile
 import org.umn.application_ketemu.domain.model.visibleTo
+import org.umn.application_ketemu.domain.repository.ClaimRepository
 import org.umn.application_ketemu.domain.repository.KategoriRepository
 import org.umn.application_ketemu.domain.repository.NotificationRepository
 import org.umn.application_ketemu.domain.repository.PengumumanMemori
 import org.umn.application_ketemu.domain.repository.PengumumanRepository
 import org.umn.application_ketemu.domain.repository.ReportRepository
+
+/** Jeda penyegaran daftar kategori (agar perubahan admin terbaca tanpa restart). */
+private const val KATEGORI_REFRESH_MS = 15_000L
+
+/**
+ * Jeda penyegaran daftar pengumuman selama Beranda aktif. Dulu pengumuman
+ * hanya diambil sekali saat ViewModel dibuat, sehingga pengumuman baru dari
+ * admin tidak pernah muncul sampai aplikasi ditutup-buka.
+ */
+private const val PENGUMUMAN_REFRESH_MS = 10_000L
 
 /** Angka ringkas yang ditampilkan pada kartu sapaan di Beranda. */
 data class HomeStats(
@@ -55,6 +69,13 @@ class HomeViewModel(
     session: SessionStore,
     private val notificationRepository: NotificationRepository,
     /**
+     * Sumber status klaim milik pengguna aktif untuk kartu Beranda
+     * ("Klaim sedang ditinjau", "Ambil barang", dst). Default in-memory agar
+     * unit test lama tetap jalan.
+     */
+    private val claimRepository: ClaimRepository =
+        org.umn.application_ketemu.data.repository.InMemoryClaimRepository(),
+    /**
      * Penghitung sidik rupa foto (fitur "Lens"). Disuntikkan sebagai lambda agar
      * ViewModel tidak memegang Context dan tetap bisa diuji tanpa model TFLite.
      * `null` berarti fitur cari-dengan-foto tidak tersedia di perangkat ini.
@@ -64,6 +85,12 @@ class HomeViewModel(
     private val kategoriRepository: KategoriRepository = KategoriLokal(),
     /** Pengumuman kampus; kosong saat mode lokal tanpa data. */
     private val pengumumanRepository: PengumumanRepository = PengumumanMemori(),
+    /**
+     * Penanda "sudah dilihat" pengumuman untuk badge lonceng gabungan
+     * (notifikasi belum dibaca + pengumuman belum dilihat). Default null di
+     * unit test lama: dianggap belum ada pengumuman yang dilihat.
+     */
+    private val pengaturanPengumuman: PengaturanPengumuman? = null,
 ) : ViewModel() {
 
     private val searchQuery = MutableStateFlow("")
@@ -71,12 +98,45 @@ class HomeViewModel(
     /** Seluruh isian filter Beranda dalam satu objek (lihat [FilterBeranda]). */
     private val filter = MutableStateFlow(FilterBeranda())
 
-    /** Kategori untuk chip filter; dimuat sekali per layar dari server. */
+    /** Kategori untuk chip filter; disegarkan berkala agar perubahan admin terbaca. */
     val kategoriTersedia: StateFlow<List<KategoriBarang>> = KategoriStore.daftar
+
+    /** Daftar mentah pengumuman dari server; diperbarui oleh polling di init. */
+    private val _pengumumanMentah = MutableStateFlow<List<Pengumuman>>(emptyList())
+
+    /** Id pengumuman yang sudah ditandai dibaca pengguna (tabel `announcement_reads`). */
+    private val _pengumumanDibaca = MutableStateFlow<Set<String>>(emptySet())
 
     init {
         viewModelScope.launch {
-            KategoriStore.simpan(kategoriRepository.daftar())
+            while (isActive) {
+                KategoriStore.simpan(kategoriRepository.daftar())
+                delay(KATEGORI_REFRESH_MS)
+            }
+        }
+        // Selama Beranda aktif, muat pengumuman segera lalu tiap 10 detik
+        // (plus saat tarik-untuk-refresh) agar pengumuman baru, perubahan
+        // sasaran, atau jadwal tayang terbaca tanpa restart.
+        viewModelScope.launch {
+            while (isActive) {
+                runCatching { pengumumanRepository.daftar() }
+                    .getOrNull()
+                    ?.let { _pengumumanMentah.value = it }
+                runCatching { pengumumanRepository.daftarSudahDibaca() }
+                    .getOrNull()
+                    ?.let { _pengumumanDibaca.value = it }
+                delay(PENGUMUMAN_REFRESH_MS)
+            }
+        }
+        // Setelah pengguna menandai pengumuman dibaca di Kotak Masuk (penanda
+        // lokal versi naik), badge lonceng langsung disegarkan tanpa menunggu
+        // polling 10 detik.
+        viewModelScope.launch {
+            pengaturanPengumuman?.versi?.collect {
+                runCatching { pengumumanRepository.daftarSudahDibaca() }
+                    .getOrNull()
+                    ?.let { _pengumumanDibaca.value = it }
+            }
         }
     }
 
@@ -87,6 +147,19 @@ class HomeViewModel(
     val currentUser: StateFlow<UserProfile> = session.currentUser
 
     /**
+     * Klaim milik pengguna aktif (sebagai pengklaim). Dipakai Beranda untuk
+     * menampilkan aksi yang benar pada kartu laporan: "Ini Barang Saya" hanya
+     * muncul bila barang masih bisa diklaim oleh pengguna ini, bukan bila ia
+     * sudah mengklaim, klaimnya disetujui, atau ia petugas.
+     */
+    val klaimPengguna: StateFlow<List<org.umn.application_ketemu.domain.model.Claim>> = combine(
+        claimRepository.observeClaims(),
+        currentUser
+    ) { claims, user ->
+        claims.filter { it.claimantId == user.id }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
      * Pengumuman yang sudah tayang dan cocok untuk pengguna ini.
      *
      * RLS server sudah menyembunyikan yang belum waktunya; filter [pengumumanTayang]
@@ -95,12 +168,11 @@ class HomeViewModel(
      */
     val pengumuman: StateFlow<List<Pengumuman>> =
         combine(
-            flow { emit(pengumumanRepository.daftar()) },
+            _pengumumanMentah,
             currentUser
         ) { daftar, user ->
-            pengumumanTayang(daftar, user.role.name, user.fakultas)
+            pengumumanTayang(daftar, user.role.name, user.fakultas, userId = user.id)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
 
     /** Laporan yang boleh dilihat pengguna ini di Beranda. */
     private fun Report.terlihatOleh(userId: String): Boolean =
@@ -188,6 +260,19 @@ class HomeViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /**
+     * Total badge lonceng Beranda: notifikasi belum dibaca + pengumuman yang
+     * belum ditandai dibaca pengguna ini (`announcement_reads` di server).
+     * Harus dideklarasikan setelah [_pengumumanDibaca] & [pengumuman]
+     * (urutan inisialisasi).
+     */
+    val unreadInboxCount: StateFlow<Int> = combine(
+        combine(unreadNotificationCount, pengumuman) { notif, daftar -> Pair(notif, daftar) },
+        _pengumumanDibaca
+    ) { (notif, daftar), dibaca ->
+        notif + daftar.count { it.id !in dibaca }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /**
      * Memuat ulang data Beranda. Pada prototipe ini hanya memberi jeda singkat
      * sebagai umpan balik visual; tahap berikutnya akan memicu sinkronisasi.
      */
@@ -195,6 +280,16 @@ class HomeViewModel(
         if (_isRefreshing.value) return
         viewModelScope.launch {
             _isRefreshing.value = true
+            // Tarik-untuk-refresh juga memuat ulang kategori dan pengumuman
+            // (bukan hanya daftar laporan), supaya pengumuman admin terbaru
+            // langsung tampil tanpa menunggu polling 10 detik.
+            runCatching { pengumumanRepository.daftar() }
+                .getOrNull()
+                ?.let { _pengumumanMentah.value = it }
+            runCatching { pengumumanRepository.daftarSudahDibaca() }
+                .getOrNull()
+                ?.let { _pengumumanDibaca.value = it }
+            KategoriStore.simpan(kategoriRepository.daftar())
             delay(700)
             _isRefreshing.value = false
         }

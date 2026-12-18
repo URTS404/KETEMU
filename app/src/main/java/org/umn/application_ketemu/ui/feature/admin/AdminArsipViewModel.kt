@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.umn.application_ketemu.domain.model.Report
-import org.umn.application_ketemu.domain.model.UserRole
 import org.umn.application_ketemu.domain.repository.ReportRepository
 import org.umn.application_ketemu.data.session.SessionStore
 
@@ -70,15 +69,21 @@ class AdminArsipViewModel(
         _filter.value = _filter.value.first to kata
     }
 
-    /** Kembalikan laporan ke daftar aktif (batal diarsipkan). */
+    /**
+     * Kembalikan laporan ke daftar aktif (batal diarsipkan).
+     *
+     * Hak yang dipakai adalah `role.canModerate` — SATPAM dan ADMIN sama-sama
+     * mengelola arsip. Versi sebelumnya memeriksa `STAFF/ADMIN` sehingga
+     * tombol Pulihkan di Panel Satpam diam saja tanpa pesan apa pun.
+     */
     fun pulihkan(laporan: Report) = viewModelScope.launch {
-        if (session.currentUser.value.role != UserRole.ADMIN &&
-            session.currentUser.value.role != UserRole.STAFF
-        ) {
+        val actor = session.currentUser.value
+        if (!actor.role.canModerate) {
+            _uiStatePesan(AdminUiText.ACCESS_DENIED)
             return@launch
         }
         _uiStatePesan("Memulihkan ${laporan.title}…")
-        runCatching { reportRepository.setArchived(laporan.id, false) }
+        runCatching { reportRepository.setArchived(laporan.id, archived = false) }
             .onSuccess { _uiStatePesan("${laporan.title} kembali ke daftar aktif.") }
             .onFailure { _uiStatePesan("Gagal memulihkan laporan. Coba lagi.") }
     }

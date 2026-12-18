@@ -1,5 +1,7 @@
 package org.umn.application_ketemu.ui.navigation
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -42,7 +44,9 @@ fun AuthNavHost(modifier: Modifier = Modifier) {
     NavHost(
         navController = navController,
         startDestination = AuthRoutes.LOGIN,
-        modifier = modifier
+        // Semua layar autentikasi (Masuk/Daftar/Lupa sandi) ikut menyusut di
+        // atas keyboard, sehingga kolom aktif bisa digulir ke area terlihat.
+        modifier = modifier.imePadding()
     ) {
         composable(AuthRoutes.LOGIN) {
             LoginScreen(

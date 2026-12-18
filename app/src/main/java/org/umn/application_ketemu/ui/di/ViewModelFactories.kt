@@ -10,7 +10,6 @@ import org.umn.application_ketemu.ui.feature.admin.AdminClaimsViewModel
 import org.umn.application_ketemu.ui.feature.admin.AdminDashboardViewModel
 import org.umn.application_ketemu.ui.feature.admin.AdminModerationViewModel
 import org.umn.application_ketemu.ui.feature.admin.AdminKeysViewModel
-import org.umn.application_ketemu.ui.feature.profile.StaffKeyViewModel
 import org.umn.application_ketemu.ui.feature.admin.AdminUsersViewModel
 import org.umn.application_ketemu.ui.feature.auth.ForgotPasswordViewModel
 import org.umn.application_ketemu.ui.feature.auth.LoginViewModel
@@ -21,7 +20,7 @@ import org.umn.application_ketemu.ui.feature.home.HomeViewModel
 import org.umn.application_ketemu.ui.feature.message.ConversationViewModel
 import org.umn.application_ketemu.ui.feature.message.MessagesViewModel
 import org.umn.application_ketemu.ui.feature.myreports.MyReportsViewModel
-import org.umn.application_ketemu.ui.feature.notification.NotificationsViewModel
+import org.umn.application_ketemu.ui.feature.inbox.KotakMasukViewModel
 
 /**
  * Kumpulan factory ViewModel (penyediaan dependensi manual).
@@ -55,15 +54,6 @@ fun loginViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
         }
     }
 
-fun serahTerimaViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
-    viewModelFactory {
-        initializer {
-            org.umn.application_ketemu.ui.feature.admin.SerahTerimaViewModel(
-                claimRepository = container.claimRepository
-            )
-        }
-    }
-
 fun pengumumanViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
         initializer {
@@ -79,17 +69,6 @@ fun pengaturanViewModelFactory(container: AppContainer): ViewModelProvider.Facto
         initializer {
             org.umn.application_ketemu.ui.feature.admin.PengaturanViewModel(
                 repository = container.pengaturanRepository,
-                session = container.session
-            )
-        }
-    }
-
-fun satpamShiftViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
-    viewModelFactory {
-        initializer {
-            org.umn.application_ketemu.ui.feature.admin.SatpamShiftViewModel(
-                masterOpsi = container.masterOpsiRepository,
-                userRepository = container.userRepository,
                 session = container.session
             )
         }
@@ -131,9 +110,11 @@ fun homeViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
                 networkMonitor = container.networkMonitor,
                 session = container.session,
                 notificationRepository = container.notificationRepository,
+                claimRepository = container.claimRepository,
                 hitungVektorFoto = container.hitungVektorFoto,
                 kategoriRepository = container.kategoriRepository,
-                pengumumanRepository = container.pengumumanRepository
+                pengumumanRepository = container.pengumumanRepository,
+                pengaturanPengumuman = container.pengaturanPengumuman
             )
         }
     }
@@ -143,7 +124,8 @@ fun myReportsViewModelFactory(container: AppContainer): ViewModelProvider.Factor
         initializer {
             MyReportsViewModel(
                 reportRepository = container.reportRepository,
-                session = container.session
+                session = container.session,
+                claimRepository = container.claimRepository
             )
         }
     }
@@ -177,7 +159,9 @@ fun reportDetailViewModelFactory(
             claimRepository = container.claimRepository,
             resolusiRepository = container.resolusiRepository,
             session = container.session,
-            reportId = reportId
+            reportId = reportId,
+            unggahBukti = container.unggahBuktiKlaim,
+            unggahBuktiResolusi = container.unggahBuktiResolusi
         )
     }
 }
@@ -209,17 +193,6 @@ fun adminDashboardViewModelFactory(container: AppContainer): ViewModelProvider.F
                 reportRepository = container.reportRepository,
                 claimRepository = container.claimRepository,
                 auditLogRepository = container.auditLogRepository,
-                session = container.session
-            )
-        }
-    }
-
-/** Halaman daftar pengumuman untuk pengguna biasa. */
-fun pengumumanUserViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
-    viewModelFactory {
-        initializer {
-            org.umn.application_ketemu.ui.feature.pengumuman.PengumumanUserViewModel(
-                repository = container.pengumumanRepository,
                 session = container.session
             )
         }
@@ -308,13 +281,15 @@ fun adminClaimsViewModelFactory(container: AppContainer): ViewModelProvider.Fact
         }
     }
 
-/** Kotak masuk notifikasi (Beranda -> lonceng). */
-fun notificationsViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+/** Kotak masuk: Notifikasi + Pengumuman dalam dua tab (lonceng Beranda). */
+fun kotakMasukViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
         initializer {
-            NotificationsViewModel(
+            KotakMasukViewModel(
                 notificationRepository = container.notificationRepository,
-                session = container.session
+                pengumumanRepository = container.pengumumanRepository,
+                session = container.session,
+                pengaturanPengumuman = container.pengaturanPengumuman
             )
         }
     }
@@ -336,30 +311,18 @@ fun adminUsersViewModelFactory(container: AppContainer): ViewModelProvider.Facto
         initializer {
             AdminUsersViewModel(
                 userRepository = container.userRepository,
-                staffKeyRepository = container.staffKeyRepository,
                 chatRepository = container.chatRepository,
                 session = container.session
             )
         }
     }
 
-/** Panel admin: daftar kunci staf (undangan sekali pakai). */
+/** Panel admin: kode satpam (kuota 10 slot). */
 fun adminKeysViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
         initializer {
             AdminKeysViewModel(
-                staffKeyRepository = container.staffKeyRepository,
-                session = container.session
-            )
-        }
-    }
-
-/** Layar Akun: penebusan kunci staf oleh pengguna biasa. */
-fun staffKeyViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
-    viewModelFactory {
-        initializer {
-            StaffKeyViewModel(
-                staffKeyRepository = container.staffKeyRepository,
+                kodeSatpamRepository = container.kodeSatpamRepository,
                 session = container.session
             )
         }

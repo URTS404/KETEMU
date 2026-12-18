@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import org.umn.application_ketemu.data.session.SessionStore
 import org.umn.application_ketemu.domain.model.Pengumuman
 import org.umn.application_ketemu.domain.model.TargetPengumuman
+import org.umn.application_ketemu.domain.model.UserRole
 import org.umn.application_ketemu.domain.repository.PengumumanRepository
 
 data class PengumumanUiState(
@@ -77,8 +78,13 @@ class PengumumanViewModel(
             !state.bolehKirim -> "Hanya admin yang boleh mengirim pengumuman."
             state.judul.isBlank() -> "Judul wajib diisi."
             state.pesan.isBlank() -> "Pesan wajib diisi."
+            state.target == TargetPengumuman.PENGGUNA ->
+                "Sasaran pengguna tertentu hanya dibuat oleh sistem."
             state.target != TargetPengumuman.SEMUA && state.targetNilai.isBlank() ->
                 "Isi sasaran ${state.target.label.lowercase()}."
+            state.target == TargetPengumuman.PERAN &&
+                state.targetNilai.equals(UserRole.ADMIN.name, ignoreCase = true) ->
+                "Admin tidak bisa dijadikan sasaran pengumuman."
             else -> null
         }
         if (galat != null) {

@@ -38,6 +38,32 @@ class ProfileViewModel(
     private val _uiState = MutableStateFlow(ProfilUiState())
     val uiState: StateFlow<ProfilUiState> = _uiState.asStateFlow()
 
+    /** Simpan nama tampilan (semua peran, termasuk satpam yang sudah dicabut). */
+    fun simpanNama(nama: String) {
+        val bersih = nama.trim().replace(Regex("\\s+"), " ")
+        if (bersih.length !in 2..60) {
+            _uiState.value = ProfilUiState(galat = "Nama harus 2–60 karakter.")
+            return
+        }
+        val user = session.currentUser.value
+        if (user.id.isBlank()) return
+        _uiState.value = ProfilUiState(sibuk = true)
+        viewModelScope.launch {
+            val hasil = runCatching { userRepository.updateNama(user.id, bersih) }
+                .getOrElse {
+                    android.util.Log.e("Profile", "simpan nama gagal: ${it.message}", it)
+                    null
+                }
+            _uiState.value = when {
+                hasil == null -> ProfilUiState(galat = "Nama gagal disimpan. Coba lagi.")
+                else -> {
+                    session.perbaruiProfil(hasil)
+                    ProfilUiState(pesan = "Nama berhasil diperbarui.")
+                }
+            }
+        }
+    }
+
     /** Simpan nomor HP; kosong berarti pengguna memilih memakai chat in-app. */
     fun simpanNomorHp(nomor: String) {
         val bersih = normalisasiNomor(nomor)

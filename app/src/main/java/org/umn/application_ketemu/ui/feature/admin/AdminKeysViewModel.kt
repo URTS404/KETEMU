@@ -8,27 +8,29 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.umn.application_ketemu.data.session.SessionStore
 import org.umn.application_ketemu.domain.model.KodeSatpam
-import org.umn.application_ketemu.domain.model.StaffKey
-import org.umn.application_ketemu.domain.repository.StaffKeyRepository
+import org.umn.application_ketemu.domain.repository.KodeSatpamRepository
 
-/** Data layar "Kunci staf" pada panel admin. */
+/** Data layar "Kunci & Kode Satpam" pada panel admin. */
 data class AdminKeysUiState(
-    val keys: List<StaffKey> = emptyList(),
     val kodeSatpam: List<KodeSatpam> = emptyList(),
     val canManage: Boolean = false,
     val message: String? = null,
     val isWorking: Boolean = false
-)
+) {
+    val jumlahTersedia: Int get() = kodeSatpam.count { it.tersedia }
+    val jumlahTerpakai: Int get() = kodeSatpam.count { it.dipakaiAktif }
+}
 
 /**
- * ViewModel daftar kunci staf.
+ * ViewModel layar "Kunci & Kode Satpam".
  *
- * Kuota kunci dijaga di server (`generate_staff_keys` menghapus kunci lama yang
- * belum terpakai lalu membuat 10 baru), jadi layar ini hanya menampilkan dan
- * memicu pembuatan ulang.
+ * Hanya ada satu jenis kunci: kode satpam 10 karakter dengan kuota 10 slot.
+ * Aturan kuota dijaga server (`generate_kode_satpam`, db/0058): kode yang
+ * sudah dipakai satpam aktif dipertahankan, kode belum terpakai/dicabut
+ * diganti baru sampai total 10. Logic kunci upgrade peran sudah dihapus.
  */
 class AdminKeysViewModel(
-    private val staffKeyRepository: StaffKeyRepository,
+    private val kodeSatpamRepository: KodeSatpamRepository,
     private val session: SessionStore
 ) : ViewModel() {
 
@@ -39,45 +41,52 @@ class AdminKeysViewModel(
 
     init {
         viewModelScope.launch {
-            staffKeyRepository.observeKeys().collect { keys ->
+            kodeSatpamRepository.observeKodeSatpam().collect { codes ->
                 _uiState.value = _uiState.value.copy(
-                    keys = keys.sortedWith(compareBy({ it.isUsed }, { it.code })),
+                    kodeSatpam = codes.sortedWith(
+                        compareBy<KodeSatpam> { when { it.dipakaiAktif -> 0; it.tersedia -> 1; else -> 2 } }
+                    ),
                     canManage = session.currentUser.value.role.canManageUsers
                 )
             }
         }
-        viewModelScope.launch { runCatching { staffKeyRepository.refresh() } }
-        viewModelScope.launch {
-            staffKeyRepository.observeKodeSatpam().collect { codes ->
-                _uiState.value = _uiState.value.copy(kodeSatpam = codes)
-            }
-        }
-        viewModelScope.launch { runCatching { staffKeyRepository.refreshKodeSatpam() } }
+        viewModelScope.launch { runCatching { kodeSatpamRepository.refreshKodeSatpam() } }
     }
 
     /**
-     * Membuat ulang kuota kunci staf sekaligus satu kode satpam baru.
-     *
-     * Dijadikan satu tombol agar admin tidak perlu dua langkah terpisah; kode
-     * satpam lama yang belum terpakai tetap ditampilkan sampai dihapus manual.
+     * Isi ulang slot kosong hingga total 10 kode. Kode milik satpam aktif
+     * tidak diganti; kode yang dicabut/belum terpakai diganti kode baru.
      */
-    fun regenerate() = viewModelScope.launch {
+    fun generate() = viewModelScope.launch {
         if (!session.currentUser.value.role.canManageUsers) {
             _uiState.value = _uiState.value.copy(message = AdminUiText.ACCESS_DENIED)
             return@launch
         }
         _uiState.value = _uiState.value.copy(isWorking = true)
-        val okKunci = runCatching { staffKeyRepository.regenerate() }.getOrDefault(false)
-        val okSatpam = runCatching { staffKeyRepository.buatKodeSatpam(1) }.getOrDefault(false)
+        val baru = runCatching { kodeSatpamRepository.generate() }.getOrNull()
         _uiState.value = _uiState.value.copy(
             isWorking = false,
             message = when {
-                okKunci && okSatpam ->
-                    "10 kunci staf baru dibuat + 1 kode satpam. Kunci lama yang belum terpakai hangus."
-                okKunci -> "10 kunci staf baru dibuat. Kode satpam gagal dibuat."
-                else -> AdminUiText.ACTION_FAILED
+                baru == null -> "Gagal membuat kode satpam. Coba lagi."
+                baru == 0 -> "Semua 10 slot sudah dipakai satpam aktif. Tidak ada kode baru."
+                else -> "$baru kode satpam baru dibuat. Kode milik satpam aktif tetap dipertahankan."
             }
         )
+    }
+
+    /**
+     * Cabut kode milik satpam aktif: akun turun menjadi pengguna biasa dan
+     * kode sementara 8 digit dikirim lewat pengumuman khusus akun tersebut.
+     */
+    fun cabutKode(code: String) = viewModelScope.launch {
+        if (!session.currentUser.value.role.canManageUsers) {
+            _uiState.value = _uiState.value.copy(message = AdminUiText.ACCESS_DENIED)
+            return@launch
+        }
+        _uiState.value = _uiState.value.copy(isWorking = true)
+        val pesan = runCatching { kodeSatpamRepository.cabut(code) }
+            .getOrElse { "Gagal mencabut kode: ${it.message ?: "periksa koneksi"}" }
+        _uiState.value = _uiState.value.copy(isWorking = false, message = pesan)
     }
 
     fun notify(message: String) {

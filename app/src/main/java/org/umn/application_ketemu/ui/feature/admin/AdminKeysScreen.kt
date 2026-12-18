@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -22,38 +23,41 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.umn.application_ketemu.R
-import org.umn.application_ketemu.domain.model.StaffKey
+import org.umn.application_ketemu.domain.model.KodeSatpam
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * Daftar kunci staf (undangan sekali pakai) — hanya untuk ADMIN.
+ * Layar "Kunci & Kode Satpam" — hanya untuk ADMIN.
  *
- * Kunci tampil dalam huruf monospace supaya mudah dibacakan lewat telepon, dan
- * satu ketukan menyalinnya ke papan klip. Tombol "Buat 10 kunci baru" memanggil
- * fungsi server; kunci lama yang belum terpakai hangus agar kuota tetap 10.
+ * Satu-satunya kunci di sini adalah kode satpam 10 karakter (kuota 10 slot):
+ *  - tombol "Generate kode satpam" mengisi slot kosong sampai total 10 kode;
+ *    kode milik satpam aktif dipertahankan, kode belum terpakai/dicabut diganti;
+ *  - tombol "Cabut akses" pada kode terpakai menurunkan akun satpam menjadi
+ *    pengguna biasa dan mengirim kode sementara 8 digit lewat pengumuman.
  */
 @Composable
 fun AdminKeysScreen(
     viewModel: AdminKeysViewModel,
-    onBack: () -> Unit
+    onBack: (() -> Unit)? = null
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val tones = rememberAdminTones()
     val snackbarHostState = remember { SnackbarHostState() }
     val clipboard = LocalClipboardManager.current
+    var cabutTarget by remember { mutableStateOf<KodeSatpam?>(null) }
 
     LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
@@ -62,7 +66,7 @@ fun AdminKeysScreen(
     }
 
     AdminScaffold(
-        title = stringResource(R.string.admin_keys_title),
+        title = "Kunci & Kode Satpam",
         onBack = onBack,
         snackbarHostState = snackbarHostState
     ) { padding ->
@@ -76,10 +80,10 @@ fun AdminKeysScreen(
             item(key = "summary") {
                 AdminReveal(index = 0) {
                     AdminSummaryCard(
-                        label = stringResource(R.string.admin_keys_summary_label),
-                        count = state.keys.count { !it.isUsed },
-                        unit = stringResource(R.string.admin_keys_summary_unit),
-                        iconRes = R.drawable.ic_admin_users,
+                        label = "Ringkasan kode",
+                        count = state.jumlahTersedia,
+                        unit = "kode tersedia · ${state.jumlahTerpakai} dipakai",
+                        iconRes = org.umn.application_ketemu.R.drawable.ic_admin_users,
                         tone = tones.violet
                     )
                 }
@@ -89,15 +93,15 @@ fun AdminKeysScreen(
                 AdminReveal(index = 1) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Button(
-                            onClick = viewModel::regenerate,
+                            onClick = viewModel::generate,
                             enabled = state.canManage && !state.isWorking,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(stringResource(R.string.admin_keys_regenerate))
+                            Text("Generate kode satpam")
                         }
                         Text(
-                            text = "Sekaligus membuat 1 kode pendaftaran satpam (10 karakter) " +
-                                "di bawah.",
+                            text = "Mengisi slot kosong hingga total 10 kode. Kode yang sudah dipakai " +
+                                "satpam aktif tidak diganti; kode yang dicabut akan terganti.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -105,57 +109,14 @@ fun AdminKeysScreen(
                 }
             }
 
-            if (state.kodeSatpam.isNotEmpty()) {
-                item(key = "satpam-section") {
-                    AdminSectionHeader(
-                        title = "Kode Satpam (10 karakter)",
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                }
-                itemsIndexed(
-                    items = state.kodeSatpam,
-                    key = { _, item -> "satpam-${item.code}" }
-                ) { _, item ->
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = item.code,
-                                modifier = Modifier.weight(1f),
-                                fontFamily = FontFamily.Monospace,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = if (item.aktif) "Aktif" else "Sudah dipakai",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            TextButton(
-                                onClick = {
-                                    clipboard.setText(AnnotatedString(item.code))
-                                    viewModel.notify("Kode satpam ${item.code} disalin.")
-                                }
-                            ) { Text("Salin") }
-                        }
-                    }
-                }
-            }
-
             item(key = "section") {
                 AdminReveal(index = 2) {
                     AdminSectionHeader(
-                        title = stringResource(R.string.admin_keys_section),
+                        title = "Kode Satpam (10 karakter)",
                         modifier = Modifier.padding(top = 8.dp),
                         trailing = {
                             Text(
-                                text = stringResource(R.string.admin_keys_count, state.keys.size),
+                                text = "${state.kodeSatpam.size} kode",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -164,35 +125,43 @@ fun AdminKeysScreen(
                 }
             }
 
-            if (state.keys.isEmpty()) {
+            if (state.kodeSatpam.isEmpty()) {
                 item(key = "empty") {
                     AdminReveal(index = 3) {
                         AdminHintCard(
-                            title = stringResource(R.string.admin_keys_empty),
-                            text = stringResource(R.string.admin_keys_empty_desc),
+                            title = "Belum ada kode satpam",
+                            text = "Tekan tombol di atas untuk membuat 10 kode satpam.",
                             tone = tones.violet
                         )
                     }
                 }
             } else {
-                itemsIndexed(items = state.keys, key = { _, key -> key.code }) { index, key ->
+                itemsIndexed(
+                    items = state.kodeSatpam,
+                    key = { _, item -> item.code }
+                ) { index, item ->
                     AdminReveal(index = index + 3, modifier = Modifier.animateItem()) {
-                        StaffKeyCard(
-                            key = key,
+                        KodeSatpamCard(
+                            item = item,
+                            canRevoke = state.canManage && !state.isWorking,
                             onCopy = {
-                                clipboard.setText(AnnotatedString(key.code))
-                                viewModel.notify("Kunci ${key.code} disalin.")
-                            }
+                                clipboard.setText(AnnotatedString(item.code))
+                                viewModel.notify("Kode satpam ${item.code} disalin.")
+                            },
+                            onCabut = { cabutTarget = item }
                         )
                     }
                 }
             }
 
             item(key = "hint") {
-                AdminReveal(index = state.keys.size + 3) {
+                AdminReveal(index = state.kodeSatpam.size + 3) {
                     AdminHintCard(
-                        title = stringResource(R.string.admin_keys_hint_title),
-                        text = stringResource(R.string.admin_keys_hint),
+                        title = "Cara kerja",
+                        text = "Kuota 10 kode. Kode dipakai sekali untuk mendaftar dan masuk sebagai satpam. " +
+                            "Kode yang dipakai satpam aktif tidak diganti saat generate. " +
+                            "Jika satpam berhenti, tekan \"Cabut akses\": akunnya turun menjadi pengguna biasa, " +
+                            "kode sementaranya dikirim lewat pengumuman, dan slot kodenya terganti saat generate berikutnya.",
                         tone = tones.mint,
                         modifier = Modifier.padding(top = 4.dp)
                     )
@@ -200,17 +169,65 @@ fun AdminKeysScreen(
             }
         }
     }
+
+    cabutTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { cabutTarget = null },
+            title = { Text("Cabut kode satpam?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Akun ${target.labelPemakai ?: "satpam"} akan diturunkan menjadi pengguna biasa " +
+                            "dan kode petugasnya tidak berlaku lagi."
+                    )
+                    Text(
+                        "Kode sementara 8 digit untuk masuk kembali dikirim otomatis lewat pengumuman " +
+                            "khusus akun tersebut.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.cabutKode(target.code)
+                        cabutTarget = null
+                    }
+                ) {
+                    Text("Cabut akses", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { cabutTarget = null }) { Text("Batal") }
+            }
+        )
+    }
 }
 
 @Composable
-private fun StaffKeyCard(
-    key: StaffKey,
+private fun KodeSatpamCard(
+    item: KodeSatpam,
+    canRevoke: Boolean,
     onCopy: () -> Unit,
+    onCabut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tones = rememberAdminTones()
-    val usedTone = MaterialTheme.colorScheme.surfaceContainerHigh
     val formatter = remember { SimpleDateFormat("d MMM yyyy HH:mm", Locale("id", "ID")) }
+    val (badgeText, badgeBg, badgeFg) = when {
+        item.dicabut -> Triple(
+            "Dicabut",
+            MaterialTheme.colorScheme.errorContainer,
+            MaterialTheme.colorScheme.onErrorContainer
+        )
+        item.dipakaiAktif -> Triple(
+            "Dipakai",
+            tones.violet.container,
+            tones.violet.content
+        )
+        else -> Triple("Tersedia", tones.mint.container, tones.mint.content)
+    }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -229,55 +246,55 @@ private fun StaffKeyCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = key.code,
+                    text = item.code,
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.SemiBold
                 )
-                Surface(
-                    shape = CircleShape,
-                    color = if (key.isUsed) usedTone else tones.mint.container
-                ) {
+                Surface(shape = CircleShape, color = badgeBg) {
                     Text(
-                        text = if (key.isUsed) {
-                            stringResource(R.string.admin_keys_status_used)
-                        } else {
-                            stringResource(R.string.admin_keys_status_free)
-                        },
+                        text = badgeText,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (key.isUsed) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            tones.mint.content
-                        }
+                        color = badgeFg
                     )
                 }
             }
 
             Text(
                 text = buildString {
-                    append(
-                        if (key.isUsed) {
-                            stringResource(R.string.admin_keys_used_at, formatter.format(Date(key.usedAt ?: 0L)))
-                        } else {
-                            stringResource(R.string.admin_keys_created_at, formatter.format(Date(key.createdAt)))
+                    when {
+                        item.dicabut -> {
+                            append("Dicabut ")
+                            append(formatter.format(Date(item.dicabutAt ?: 0L)))
+                            append(" · akun diturunkan menjadi pengguna biasa")
                         }
-                    )
-                    key.reservedEmail?.let {
-                        append(" · ")
-                        append(stringResource(R.string.admin_keys_reserved, it))
+                        item.dipakaiAktif -> {
+                            append("Dipakai ")
+                            item.labelPemakai?.let { append(it); append(" · ") }
+                            item.digunakanAt?.let { append(formatter.format(Date(it))) }
+                        }
+                        else -> append("Dibuat ${formatter.format(Date(item.dibuatPada))}")
                     }
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            if (!key.isUsed) {
-                TextButton(onClick = onCopy) {
-                    Text(stringResource(R.string.admin_keys_copy), style = MaterialTheme.typography.labelMedium)
+            if (item.tersedia || item.dipakaiAktif) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = onCopy) { Text("Salin") }
+                    if (item.dipakaiAktif && canRevoke) {
+                        TextButton(onClick = onCabut) {
+                            Text("Cabut akses", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
                 }
             }
         }

@@ -22,8 +22,21 @@ import org.umn.application_ketemu.domain.repository.ReportRepository
  */
 class MyReportsViewModel(
     private val reportRepository: ReportRepository,
-    session: SessionStore
+    session: SessionStore,
+    /**
+     * Klaim milik pengguna untuk menandai laporan HILANG yang klaim temuan
+     * tertautnya sudah disetujui / sedang ditinjau (sisi mahasiswa).
+     */
+    private val claimRepository: org.umn.application_ketemu.domain.repository.ClaimRepository =
+        org.umn.application_ketemu.data.repository.InMemoryClaimRepository()
 ) : ViewModel() {
+
+    /** Klaim milik pengguna aktif (sebagai pengklaim). */
+    val klaimPengguna: StateFlow<List<org.umn.application_ketemu.domain.model.Claim>> = kotlinx.coroutines.flow.combine(
+        claimRepository.observeClaims(),
+        session.currentUser
+    ) { claims, user -> claims.filter { it.claimantId == user.id } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     private val _isRefreshing = MutableStateFlow(false)
 
     /** Dipakai pull-to-refresh di layar Aktivitas. */

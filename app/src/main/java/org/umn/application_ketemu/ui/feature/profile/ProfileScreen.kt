@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,10 +81,11 @@ fun ProfileScreen(
     onTemaGelapChange: (Boolean) -> Unit,
     systemNotificationsEnabled: Boolean,
     onSystemNotificationsEnabledChange: (Boolean) -> Unit,
+    chatNotificationsEnabled: Boolean,
+    onChatNotificationsEnabledChange: (Boolean) -> Unit,
     pengumumanPopupAktif: Boolean,
     onPengumumanPopupChange: (Boolean) -> Unit,
     onOpenAdmin: () -> Unit,
-    onOpenStaffKey: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -194,24 +197,6 @@ fun ProfileScreen(
                 )
             }
 
-            // Jalur B: pengguna biasa yang memegang kunci dari pengelola Pos.
-            if (!user.role.canModerate) {
-                OutlinedButton(
-                    onClick = onOpenStaffKey,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(R.string.profile_staff_key_action),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.profile_staff_key_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
             Text(
                 text = stringResource(R.string.profile_settings_title),
                 style = MaterialTheme.typography.labelLarge
@@ -224,6 +209,13 @@ fun ProfileScreen(
             SystemNotificationsSetting(
                 enabled = systemNotificationsEnabled,
                 onEnabledChange = onSystemNotificationsEnabledChange
+            )
+
+            // Sakelar khusus chat: terpisah dari sakelar notifikasi luar
+            // aplikasi, sehingga pengguna bisa mematikan notifikasi chat saja.
+            ChatNotificationsSetting(
+                enabled = chatNotificationsEnabled,
+                onEnabledChange = onChatNotificationsEnabledChange
             )
 
             // Sakelar terpisah dari notifikasi sistem: pop-up pengumuman hanya
@@ -416,6 +408,50 @@ private fun TemaGelapSetting(gelap: Boolean, onUbah: (Boolean) -> Unit) {
     }
 }
 
+/** Sakelar khusus notifikasi pesan/chat (terpisah dari notifikasi luar aplikasi). */
+@Composable
+private fun ChatNotificationsSetting(
+    enabled: Boolean,
+    onEnabledChange: (Boolean) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = enabled,
+                    role = Role.Switch,
+                    onValueChange = onEnabledChange
+                )
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.profile_settings_chat_notifications),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = stringResource(R.string.profile_settings_chat_notifications_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(checked = enabled, onCheckedChange = null)
+        }
+    }
+}
+
 /** Sakelar pop-up pengumuman saat aplikasi dibuka (tanpa izin sistem). */
 @Composable
 private fun PengumumanPopupSetting(
@@ -461,7 +497,7 @@ private fun PengumumanPopupSetting(
 }
 
 /** Jenis dialog keamanan akun yang sedang terbuka. */
-private enum class DialogAkun { NOMOR_HP, KATA_SANDI }
+private enum class DialogAkun { NAMA, NOMOR_HP, KATA_SANDI }
 
 /**
  * Kartu "Keamanan akun": ubah nomor HP dan kata sandi tanpa keluar aplikasi.
@@ -492,6 +528,12 @@ private fun KeamananAkunSection(
                 modifier = Modifier.padding(start = 16.dp, top = 14.dp, end = 16.dp)
             )
             BarisPengaturan(
+                judul = "Nama",
+                nilai = user.fullName,
+                aksi = "Ubah"
+            ) { dialog = DialogAkun.NAMA }
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            BarisPengaturan(
                 judul = "Nomor HP",
                 nilai = user.phone.ifBlank { "Belum diisi (memakai chat in-app)" },
                 aksi = "Ubah"
@@ -506,6 +548,15 @@ private fun KeamananAkunSection(
     }
 
     when (dialog) {
+        DialogAkun.NAMA -> DialogUbahNama(
+            namaAwal = user.fullName,
+            state = state,
+            onSimpan = viewModel::simpanNama,
+            onTutup = {
+                dialog = null
+                viewModel.bersihkanPesan()
+            }
+        )
         DialogAkun.NOMOR_HP -> DialogUbahNomorHp(
             nomorAwal = user.phone,
             state = state,
@@ -557,6 +608,51 @@ private fun BarisPengaturan(
 }
 
 @Composable
+private fun DialogUbahNama(
+    namaAwal: String,
+    state: ProfilUiState,
+    onSimpan: (String) -> Unit,
+    onTutup: () -> Unit
+) {
+    var nama by remember { mutableStateOf(namaAwal) }
+    AlertDialog(
+        modifier = Modifier.imePadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
+        onDismissRequest = { if (!state.sibuk) onTutup() },
+        title = { Text("Ubah nama") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "Nama ini tampil di profil, laporan, dan chat. Bisa diubah kapan saja tanpa membuat akun baru.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = nama,
+                    onValueChange = { nama = it },
+                    label = { Text("Nama tampilan") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                PesanDialog(state)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSimpan(nama) },
+                enabled = !state.sibuk && nama.trim().length >= 2
+            ) { Text(if (state.sibuk) "Menyimpan…" else "Simpan") }
+        },
+        dismissButton = {
+            TextButton(onClick = onTutup, enabled = !state.sibuk) { Text("Tutup") }
+        }
+    )
+}
+
+@Composable
 private fun DialogUbahNomorHp(
     nomorAwal: String,
     state: ProfilUiState,
@@ -565,10 +661,15 @@ private fun DialogUbahNomorHp(
 ) {
     var nomor by remember { mutableStateOf(nomorAwal) }
     AlertDialog(
+        modifier = Modifier.imePadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         onDismissRequest = { if (!state.sibuk) onTutup() },
         title = { Text("Ubah nomor HP") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
                     "Nomor ini dipakai petugas untuk menghubungi Anda. Kosongkan bila ingin memakai chat in-app saja.",
                     style = MaterialTheme.typography.bodySmall,
@@ -607,10 +708,15 @@ private fun DialogUbahSandi(
     var baru by remember { mutableStateOf("") }
     var ulangi by remember { mutableStateOf("") }
     AlertDialog(
+        modifier = Modifier.imePadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         onDismissRequest = { if (!state.sibuk) onTutup() },
         title = { Text("Ubah kata sandi") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 OutlinedTextField(
                     value = lama,
                     onValueChange = { lama = it },

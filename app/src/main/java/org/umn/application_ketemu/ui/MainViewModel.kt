@@ -41,4 +41,7 @@ class MainViewModel(
 
     /** `false` selama sesi tersimpan masih diperiksa (mencegah kedip login). */
     val isSessionReady: StateFlow<Boolean> = session.restored
+
+    /** Non-null bila akun aktif baru saja diblokir admin (layar blokir instan). */
+    val akunDiblokir: StateFlow<String?> = session.akunDiblokir
 }

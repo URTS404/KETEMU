@@ -74,13 +74,13 @@ fun LayarAkunDiblokir(
                 )
             }
 
-            Surface(shape = RoundedCornerShape(50), color = Color(0xFFFEE2E2)) {
+            Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.errorContainer) {
                 Text(
                     text = "DIBLOKIR",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.sp,
-                    color = Color(0xFFB91C1C),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
@@ -104,7 +104,7 @@ fun LayarAkunDiblokir(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
-                color = Color(0xFFFEF2F2)
+                color = MaterialTheme.colorScheme.errorContainer
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -114,13 +114,13 @@ fun LayarAkunDiblokir(
                         text = "Alasan dari admin",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF991B1B)
+                        color = MaterialTheme.colorScheme.onErrorContainer
                     )
                     Text(
                         text = alasan?.takeIf { it.isNotBlank() }
                             ?: "Tidak ada alasan yang ditulis. Hubungi pengelola KETEMU untuk keterangan.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF7F1D1D)
+                        color = MaterialTheme.colorScheme.onErrorContainer
                     )
                 }
             }

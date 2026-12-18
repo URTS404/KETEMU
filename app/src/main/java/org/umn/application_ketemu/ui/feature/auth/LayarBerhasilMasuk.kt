@@ -91,13 +91,13 @@ fun LayarBerhasilMasuk(
             )
         }
 
-        Surface(shape = RoundedCornerShape(50), color = Color(0xFFD1FAE5)) {
+        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
             Text(
                 text = "TERVERIFIKASI",
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 1.sp,
-                color = Color(0xFF047857),
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
             )
         }
@@ -138,7 +138,7 @@ fun LayarBerhasilMasuk(
                         color = BrandGold,
                         modifier = Modifier.weight(1f)
                     )
-                    Surface(shape = RoundedCornerShape(50), color = Color(0xFF34D399).copy(alpha = 0.25f)) {
+                    Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = 0.22f)) {
                         Text(
                             text = user.role.label,
                             style = MaterialTheme.typography.labelSmall,

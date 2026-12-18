@@ -185,7 +185,7 @@ internal fun PeranPilihan(
                     text = "Akun satpam dibuat admin. Masuk memakai kode akses 10 karakter " +
                         "yang diberikan petugas pos.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF9A4D00),
+                    color = Color(0xFF9A5817),
                     modifier = Modifier.padding(11.dp)
                 )
             }
@@ -328,7 +328,7 @@ internal fun BarKekuatanSandi(sandi: String, modifier: Modifier = Modifier) {
     val warna = when (kekuatan) {
         AturanSandi.Kekuatan.KOSONG, AturanSandi.Kekuatan.LEMAH -> MaterialTheme.colorScheme.error
         AturanSandi.Kekuatan.SEDANG -> BrandOrange
-        AturanSandi.Kekuatan.KUAT -> Color(0xFF10B981)
+        AturanSandi.Kekuatan.KUAT -> Color(0xFF1F868E)
     }
     val label = when (kekuatan) {
         AturanSandi.Kekuatan.KOSONG -> "Minimal ${AturanSandi.MIN_PANJANG} karakter, ada huruf & angka"

@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.domain.model.KategoriOpsi
 import org.umn.application_ketemu.domain.model.OpsiMaster
@@ -59,7 +63,7 @@ import org.umn.application_ketemu.ui.theme.BrandTealSoft
 @Composable
 fun AdminMasterScreen(
     viewModel: AdminMasterViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -70,12 +74,14 @@ fun AdminMasterScreen(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("Data Master", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    TextButton(onClick = onBack) { Text("Kembali") }
-                }
-            )
+            if (onBack != null) {
+                TopAppBar(
+                    title = { Text("Data Master", fontWeight = FontWeight.Bold) },
+                    navigationIcon = {
+                        TextButton(onClick = onBack) { Text("Kembali") }
+                    }
+                )
+            }
         }
     ) { padding ->
         Column(
@@ -258,16 +264,20 @@ private fun DialogNama(
 ) {
     var teks by remember { mutableStateOf(nilaiAwal) }
     AlertDialog(
+        modifier = Modifier.imePadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         onDismissRequest = onTutup,
         title = { Text(judul, fontWeight = FontWeight.Bold) },
         text = {
-            OutlinedTextField(
-                value = teks,
-                onValueChange = { teks = it },
-                singleLine = true,
-                label = { Text("Nama") },
-                modifier = Modifier.fillMaxWidth()
-            )
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = teks,
+                    onValueChange = { teks = it },
+                    singleLine = true,
+                    label = { Text("Nama") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         },
         confirmButton = {
             TextButton(onClick = { onSimpan(teks) }, enabled = teks.isNotBlank()) {

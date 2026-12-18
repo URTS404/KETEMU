@@ -1,5 +1,6 @@
 package org.umn.application_ketemu.ui.feature.admin
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,7 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -31,12 +35,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import org.umn.application_ketemu.core.util.RelativeTime
 import org.umn.application_ketemu.domain.model.ResolusiKetemu
 import org.umn.application_ketemu.ui.components.PesanSnackbarHost
+import org.umn.application_ketemu.ui.components.FotoZoomDialog
 
 /**
  * Antrean "barang sudah ketemu" untuk satpam/admin (db/0041).
@@ -47,7 +56,7 @@ import org.umn.application_ketemu.ui.components.PesanSnackbarHost
 @Composable
 fun AdminResolusiScreen(
     viewModel: AdminResolusiViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     /** Membuka utas chat dengan pemilik laporan agar bukti diminta di sana. */
     onOpenChat: (reportId: String) -> Unit = {},
     modifier: Modifier = Modifier
@@ -60,6 +69,7 @@ fun AdminResolusiScreen(
     var memutuskan by remember { mutableStateOf<ResolusiKetemu?>(null) }
     var setuju by remember { mutableStateOf(true) }
     var catatan by remember { mutableStateOf("") }
+    var fotoDibuka by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     LaunchedEffect(message) {
         val teks = message ?: return@LaunchedEffect
@@ -81,8 +91,8 @@ fun AdminResolusiScreen(
             item(key = "header") {
                 AdminScreenHeader(
                     title = "Verifikasi sudah ketemu",
-                    subtitle = "Pemilik mengajukan laporannya selesai. Periksa bukti lewat chat " +
-                        "sebelum menyetujui — laporan baru ditutup setelah disetujui.",
+                    subtitle = "Pemilik mengajukan laporannya selesai. Periksa foto/catatan bukti " +
+                        "atau chat sebelum menyetujui — laporan baru ditutup setelah disetujui.",
                     onBack = onBack
                 )
             }
@@ -137,12 +147,43 @@ fun AdminResolusiScreen(
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         }
+                        resolusi.proofPhotoUrl?.let { url ->
+                            Text(
+                                text = "Foto bukti dari pemilik:",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            AsyncImage(
+                                model = url,
+                                contentDescription = "Foto bukti pengajuan ${resolusi.reportTitle}",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(190.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        fotoDibuka = url to "Foto bukti ${resolusi.reportTitle}"
+                                    }
+                            )
+                            Text(
+                                text = "Ketuk foto untuk memperbesar",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        if (resolusi.proofPhotoUrl == null && resolusi.note.isNullOrBlank()) {
+                            Text(
+                                text = "Pemilik tidak melampirkan foto maupun catatan bukti.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         Spacer(Modifier.height(6.dp))
                         TextButton(
                             onClick = { onOpenChat(resolusi.reportId) },
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                         ) {
-                            Text("Chat dengan pemilik (minta bukti)")
+                            Text("Chat dengan pemilik")
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
@@ -170,13 +211,18 @@ fun AdminResolusiScreen(
 
     memutuskan?.let { target ->
         AlertDialog(
+            modifier = Modifier.imePadding(),
+            properties = DialogProperties(decorFitsSystemWindows = false),
             onDismissRequest = { memutuskan = null },
             title = { Text(if (setuju) "Setujui pengajuan?" else "Tolak pengajuan?") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Text(
                         text = if (setuju) {
-                            "Pastikan bukti sudah diperiksa lewat chat. Laporan akan ditutup " +
+                            "Pastikan foto/catatan bukti sudah diperiksa. Laporan akan ditutup " +
                                 "sebagai selesai dan tidak bisa diajukan lagi."
                         } else {
                             "Tulis alasan agar pemilik tahu apa yang harus dilengkapi. " +
@@ -206,6 +252,14 @@ fun AdminResolusiScreen(
             dismissButton = {
                 TextButton(onClick = { memutuskan = null }) { Text("Batal") }
             }
+        )
+    }
+
+    fotoDibuka?.let { (url, judul) ->
+        FotoZoomDialog(
+            uri = url,
+            judul = judul,
+            onDismiss = { fotoDibuka = null }
         )
     }
 }

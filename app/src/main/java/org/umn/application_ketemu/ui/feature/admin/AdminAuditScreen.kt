@@ -63,9 +63,7 @@ import java.util.Locale
 @Composable
 fun AdminAuditScreen(
     viewModel: AdminAuditViewModel,
-    onBack: () -> Unit,
-    onNavigate: (PanelTab) -> Unit = {},
-    onExitPanel: () -> Unit = {}
+    onBack: (() -> Unit)? = null
 ) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     val allowed by viewModel.isAllowed.collectAsStateWithLifecycle()
@@ -91,14 +89,7 @@ fun AdminAuditScreen(
     val dayGroups = remember(visibleEntries) { groupAuditByDate(visibleEntries) }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            PanelNavBar(
-                current = PanelTab.LOG,
-                onSelect = onNavigate,
-                onExitApp = onExitPanel
-            )
-        }
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         LazyColumn(
             modifier = Modifier

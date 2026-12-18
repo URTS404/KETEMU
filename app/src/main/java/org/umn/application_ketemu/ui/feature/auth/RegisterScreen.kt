@@ -178,7 +178,7 @@ fun RegisterScreen(
                             text = "Kode ini diberikan admin kampus. Pemakaian pertama sekaligus " +
                                 "mengaktifkan akun satpammu.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = androidx.compose.ui.graphics.Color(0xFF9A4D00),
+                            color = androidx.compose.ui.graphics.Color(0xFF9A5817),
                             modifier = Modifier.padding(12.dp)
                         )
                     }

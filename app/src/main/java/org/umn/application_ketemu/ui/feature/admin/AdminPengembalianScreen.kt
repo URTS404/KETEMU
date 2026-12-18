@@ -53,7 +53,7 @@ import org.umn.application_ketemu.ui.theme.BrandTeal
 import org.umn.application_ketemu.ui.theme.BrandTealDark
 
 /** Warna tetap untuk kategori tren agar legenda dan batang tidak berbeda. */
-private val WarnaSelesai = Color(0xFF059669)
+private val WarnaSelesai = BrandTeal
 
 /**
  * Halaman statistik "Tingkat pengembalian".
@@ -65,7 +65,7 @@ private val WarnaSelesai = Color(0xFF059669)
 @Composable
 fun AdminPengembalianScreen(
     viewModel: AdminPengembalianViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     onOpenReport: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {

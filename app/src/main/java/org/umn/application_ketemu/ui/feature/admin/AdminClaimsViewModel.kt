@@ -16,6 +16,7 @@ import org.umn.application_ketemu.domain.model.AuditAction
 import org.umn.application_ketemu.domain.model.AuditLogEntry
 import org.umn.application_ketemu.domain.model.AppNotification
 import org.umn.application_ketemu.domain.model.AppNotificationType
+import org.umn.application_ketemu.domain.model.ButirVerifikasiKlaim
 import org.umn.application_ketemu.domain.model.Claim
 import org.umn.application_ketemu.domain.model.ClaimStatus
 import org.umn.application_ketemu.domain.model.Report
@@ -104,7 +105,10 @@ class AdminClaimsViewModel(
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
-    fun approve(claimId: String) = decide(claimId, approve = true, note = null)
+    fun approve(
+        claimId: String,
+        checklist: Map<String, Boolean> = ButirVerifikasiKlaim.entries.associate { it.kode to true }
+    ) = decide(claimId, approve = true, note = null, checklist = checklist)
 
     fun reject(claimId: String, code: String? = null, note: String? = null) =
         decide(claimId, approve = false, note = note, rejectCode = code)
@@ -113,7 +117,8 @@ class AdminClaimsViewModel(
         claimId: String,
         approve: Boolean,
         note: String?,
-        rejectCode: String? = null
+        rejectCode: String? = null,
+        checklist: Map<String, Boolean> = emptyMap()
     ) = viewModelScope.launch {
         val actor = session.currentUser.value
         if (!actor.role.canModerate) {
@@ -122,11 +127,13 @@ class AdminClaimsViewModel(
         }
 
         try {
-            val claim = claimRepository.decide(
+            val claim = claimRepository.putuskanKlaim(
                 claimId = claimId,
                 approve = approve,
                 decidedBy = actor.fullName,
-                note = note, rejectCode = rejectCode
+                note = note,
+                rejectCode = rejectCode,
+                checklist = checklist
             ) ?: run {
                 _message.value = AdminUiText.CLAIM_NOT_FOUND
                 return@launch
@@ -183,7 +190,12 @@ class AdminClaimsViewModel(
      * @param code kode pengambilan yang disebut pemilik; boleh kosong bila
      *   petugas memeriksa KTM secara manual.
      */
-    fun completeHandover(claim: Claim, code: String? = null) = viewModelScope.launch {
+    fun completeHandover(
+        claim: Claim,
+        code: String? = null,
+        identityType: String = "KTM",
+        identityNote: String = "Diperiksa manual petugas"
+    ) = viewModelScope.launch {
         val actor = session.currentUser.value
         if (!actor.role.canModerate) {
             _message.value = AdminUiText.ACCESS_DENIED
@@ -191,7 +203,12 @@ class AdminClaimsViewModel(
         }
 
         try {
-            val hasil = claimRepository.completeHandover(claim.id, code)
+            val hasil = claimRepository.serahTerima(
+                claimId = claim.id,
+                code = code,
+                identityType = identityType,
+                identityNote = identityNote
+            )
             if (!hasil.berhasil) {
                 _message.value = AdminUiText.HANDOVER_FAILED
                 return@launch

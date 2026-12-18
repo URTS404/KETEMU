@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -48,6 +50,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.core.util.RelativeTime
@@ -70,9 +73,7 @@ import org.umn.application_ketemu.domain.model.Report
 @Composable
 fun AdminClaimsScreen(
     viewModel: AdminClaimsViewModel,
-    onBack: () -> Unit,
-    onNavigate: (PanelTab) -> Unit = {},
-    onExitPanel: () -> Unit = {}
+    onBack: (() -> Unit)? = null
 ) {
     val claims by viewModel.pendingClaims.collectAsStateWithLifecycle()
     val siapDiambil by viewModel.readyForPickup.collectAsStateWithLifecycle()
@@ -103,13 +104,6 @@ fun AdminClaimsScreen(
     val tones = rememberAdminTones()
 
     Scaffold(
-        bottomBar = {
-            PanelNavBar(
-                current = PanelTab.KLAIM,
-                onSelect = onNavigate,
-                onExitApp = onExitPanel
-            )
-        },
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { PesanSnackbarHost(hostState = snackbarHostState) }
     ) { padding ->
@@ -235,8 +229,8 @@ fun AdminClaimsScreen(
         ClaimReviewDialog(
             claim = claim,
             report = reportsById[claim.reportId],
-            onApprove = {
-                viewModel.approve(claim.id)
+            onApprove = { checklist ->
+                viewModel.approve(claim.id, checklist)
                 selected = null
             },
             onReject = { code, note ->
@@ -251,8 +245,8 @@ fun AdminClaimsScreen(
         HandoverDialog(
             claim = claim,
             posName = reportsById[claim.reportId]?.pos?.name,
-            onConfirm = { code ->
-                viewModel.completeHandover(claim, code)
+            onConfirm = { code, identitas, catatan ->
+                viewModel.completeHandover(claim, code, identitas, catatan)
                 handoverTarget = null
             },
             onDismiss = { handoverTarget = null }
@@ -381,20 +375,29 @@ private fun PickupCard(
  * identitas sudah diperiksa lewat KTM. Validasi kode dilakukan database, jadi
  * dialog ini tidak menebak sendiri sah/tidaknya.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HandoverDialog(
     claim: Claim,
     posName: String?,
-    onConfirm: (String?) -> Unit,
+    onConfirm: (String?, String, String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var code by remember(claim.id) { mutableStateOf("") }
+    var idType by remember(claim.id) { mutableStateOf("KTM") }
+    var idNote by remember(claim.id) { mutableStateOf("") }
+    var pilihJenis by remember(claim.id) { mutableStateOf(false) }
 
     AlertDialog(
+        modifier = Modifier.imePadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         onDismissRequest = onDismiss,
         title = { Text(text = stringResource(R.string.admin_pickup_dialog_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
                     text = claim.reportTitle,
                     style = MaterialTheme.typography.titleSmall,
@@ -412,9 +415,8 @@ private fun HandoverDialog(
                 }
                 OutlinedTextField(
                     value = code,
-                    onValueChange = { code = it.uppercase().take(6) },
-                    label = { Text(stringResource(R.string.admin_pickup_code_label)) },
-                    placeholder = { Text(stringResource(R.string.admin_pickup_code_placeholder)) },
+                    onValueChange = { code = it.uppercase().take(8) },
+                    label = { Text("Kode pengambilan (6–8 karakter)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -423,10 +425,56 @@ private fun HandoverDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Text(
+                    text = "Identitas yang dicocokkan (wajib, tercatat di audit):",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                ExposedDropdownMenuBox(
+                    expanded = pilihJenis,
+                    onExpandedChange = { pilihJenis = !pilihJenis }
+                ) {
+                    OutlinedTextField(
+                        value = idType,
+                        onValueChange = {},
+                        readOnly = true,
+                        singleLine = true,
+                        label = { Text("Jenis identitas") },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = pilihJenis)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = pilihJenis,
+                        onDismissRequest = { pilihJenis = false }
+                    ) {
+                        listOf("KTM", "NIM", "EMAIL", "LAINNYA").forEach { jenis ->
+                            DropdownMenuItem(
+                                text = { Text(jenis) },
+                                onClick = {
+                                    idType = jenis
+                                    pilihJenis = false
+                                }
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = idNote,
+                    onValueChange = { idNote = it },
+                    label = { Text("Nama / NIM / email yang dicek") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(code.trim().ifEmpty { null }) }) {
+            Button(
+                onClick = { onConfirm(code.trim().ifEmpty { null }, idType, idNote.trim()) },
+                enabled = idNote.trim().length >= 4 && code.trim().length >= 6
+            ) {
                 Text(text = stringResource(R.string.admin_pickup_confirm))
             }
         },
@@ -603,15 +651,23 @@ private fun ClaimCard(
 private fun ClaimReviewDialog(
     claim: Claim,
     report: Report?,
-    onApprove: () -> Unit,
+    onApprove: (Map<String, Boolean>) -> Unit,
     onReject: (String?, String?) -> Unit,
     onDismiss: () -> Unit
 ) {
     var rejectNote by remember(claim.id) { mutableStateOf("") }
     var rejectCode by remember(claim.id) { mutableStateOf(AlasanTolakKlaim.BUKTI_KURANG.kode) }
     var pilihAlasan by remember(claim.id) { mutableStateOf(false) }
+    var checklist by remember(claim.id) {
+        mutableStateOf(
+            org.umn.application_ketemu.domain.model.ButirVerifikasiKlaim.entries
+                .associate { it.kode to false }
+        )
+    }
 
     AlertDialog(
+        modifier = Modifier.imePadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         onDismissRequest = onDismiss,
         title = { Text(text = claim.reportTitle) },
         text = {
@@ -621,7 +677,7 @@ private fun ClaimReviewDialog(
             ) {
                 ClaimInfoRow(
                     label = stringResource(R.string.admin_claim_item_label),
-                    value = report?.description ?: claim.reportTitle
+                    value = report?.description?.ifBlank { report.title } ?: claim.reportTitle
                 )
                 report?.pos?.let { pos ->
                     ClaimInfoRow(
@@ -643,6 +699,39 @@ private fun ClaimReviewDialog(
                     label = stringResource(R.string.admin_claim_answer_label),
                     value = claim.answer
                 )
+                ClaimInfoRow(
+                    label = "Bukti kepemilikan",
+                    value = buildString {
+                        append(if (claim.lostReportId != null) "Laporan hilang ditautkan" else "Tanpa laporan hilang")
+                        append(" · ")
+                        append(if (!claim.proofPhotoPath.isNullOrBlank()) "Ada foto bukti" else "Tanpa foto bukti")
+                    }
+                )
+                // Checklist verifikasi (db/0051): semua wajib dicentang agar
+                // keputusan setuju punya dasar yang bisa diaudit.
+                Text(
+                    text = "Checklist verifikasi petugas",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                org.umn.application_ketemu.domain.model.ButirVerifikasiKlaim.entries.forEach { butir ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        androidx.compose.material3.Checkbox(
+                            checked = checklist[butir.kode] == true,
+                            onCheckedChange = { centang ->
+                                checklist = checklist + (butir.kode to centang)
+                            }
+                        )
+                        Text(
+                            text = butir.label,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
                 // Alasan tetap dulu, catatan bebas sebagai penjelas tambahan.
                 // Kode inilah yang diterjemahkan di layar pemilik barang.
                 ExposedDropdownMenuBox(
@@ -693,7 +782,10 @@ private fun ClaimReviewDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onApprove) {
+            Button(
+                onClick = { onApprove(checklist) },
+                enabled = org.umn.application_ketemu.domain.model.checklistLengkap(checklist)
+            ) {
                 Text(text = stringResource(R.string.admin_action_approve))
             }
         },

@@ -116,7 +116,7 @@ class AdminModerationViewModel(
         }
     }
 
-    fun archive(reportId: String) = viewModelScope.launch {
+    fun archive(reportId: String, alasan: String? = null) = viewModelScope.launch {
         val actor = session.currentUser.value
         if (!actor.role.canModerate) {
             _message.value = AdminUiText.ACCESS_DENIED
@@ -126,16 +126,24 @@ class AdminModerationViewModel(
             _message.value = AdminUiText.REPORT_NOT_FOUND
             return@launch
         }
+        val catatan = alasan?.trim()?.takeIf { it.isNotEmpty() }
 
         try {
-            reportRepository.setArchived(reportId, archived = true)
-            record(actor.id, actor.fullName, AuditAction.ARSIP_LAPORAN, report.id, report.title)
+            reportRepository.setArchived(reportId, archived = true, alasan = catatan)
+            record(
+                actorId = actor.id,
+                actorName = actor.fullName,
+                action = AuditAction.ARSIP_LAPORAN,
+                targetId = report.id,
+                note = if (catatan != null) "${report.title} — alasan: $catatan" else report.title
+            )
             notifyOwner(
                 report = report,
                 actorId = actor.id,
                 title = "Laporan Anda diarsipkan",
-                message = "Laporan \"${report.title}\" disembunyikan dari Beranda. " +
-                    "Hubungi Pos Barang Temuan bila Anda butuh penjelasan."
+                message = "Laporan \"${report.title}\" disembunyikan dari Beranda." +
+                    (catatan?.let { " Alasan: $it." } ?: "") +
+                    " Hubungi Pos Barang Temuan bila Anda butuh penjelasan."
             )
             _message.value = "\"${report.title}\" diarsipkan dari Beranda."
         } catch (e: Exception) {

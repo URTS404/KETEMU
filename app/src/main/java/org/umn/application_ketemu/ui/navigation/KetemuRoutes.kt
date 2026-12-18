@@ -5,9 +5,13 @@ import org.umn.application_ketemu.domain.model.ItemType
 /**
  * Daftar rute navigasi aplikasi.
  *
- * Rute khusus Staff/Admin akan ditambahkan pada fase M5 dan dijaga di dua lapis:
- * tidak dirender untuk peran yang salah, dan ditolak oleh Row Level Security
- * di Supabase bila tetap dicoba lewat API.
+ * Rute khusus Staff/Admin dijaga di dua lapis: tidak dirender untuk peran yang
+ * salah, dan ditolak oleh Row Level Security di Supabase bila tetap dicoba
+ * lewat API.
+ *
+ * Sejak konsolidasi panel (db/0053), seluruh Panel Admin & Panel Satpam hanya
+ * memakai SATU rute [ADMIN]. Navigasi di dalam panel memakai tab datar
+ * (`PanelNavBar` per peran) + tab dalam layar (hub), bukan rute per fitur.
  */
 object KetemuRoutes {
     const val HOME = "home"
@@ -26,31 +30,8 @@ object KetemuRoutes {
     const val REPORT_DETAIL = "report_detail/{reportId}"
     const val CONVERSATION = "conversation/{threadId}"
 
-    // Panel admin (khusus STAFF/ADMIN). Dijaga di UI dan di ViewModel; nanti
-    // aturan yang sama ditegakkan lagi oleh Row Level Security di Supabase.
+    /** Satu-satunya pintu masuk Panel Admin & Panel Satpam (khusus STAFF/ADMIN/SATPAM). */
     const val ADMIN = "admin"
-    const val ADMIN_MODERATION = "admin/moderation"
-    const val ADMIN_ARSIP = "admin/arsip"
-    const val ADMIN_CLAIMS = "admin/claims"
-    const val ADMIN_AUDIT = "admin/audit"
-    const val ADMIN_USERS = "admin/users"
-    const val ADMIN_KEYS = "admin/keys"
-    const val ADMIN_MASTER = "admin/master"
-    const val ADMIN_KATEGORI = "admin/kategori"
-    const val ADMIN_SHIFT = "admin/shift"
-    const val ADMIN_PENGATURAN = "admin/pengaturan"
-    const val ADMIN_PENGUMUMAN = "admin/pengumuman"
-
-    /** Master lokasi + usulan pengguna (db/0042). */
-    const val ADMIN_LOKASI = "admin/lokasi"
-
-    /** Antrean verifikasi "barang sudah ketemu" (db/0041). */
-    const val ADMIN_RESOLUSI = "admin/resolusi"
-    const val ADMIN_SERAH_TERIMA = "admin/serah-terima"
-    const val ADMIN_PENGEMBALIAN = "admin/pengembalian"
-
-    // Layar penebusan kunci staf untuk pengguna biasa.
-    const val STAFF_KEY = "staff_key"
 
     const val ARG_REPORT_ID = "reportId"
     const val ARG_THREAD_ID = "threadId"

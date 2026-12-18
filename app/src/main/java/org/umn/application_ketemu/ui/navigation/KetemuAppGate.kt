@@ -52,11 +52,23 @@ fun KetemuAppGate(modifier: Modifier = Modifier) {
     )
     val isLoggedIn by mainViewModel.isLoggedIn.collectAsStateWithLifecycle()
     val sesiSiap by mainViewModel.isSessionReady.collectAsStateWithLifecycle()
+    val akunDiblokir by mainViewModel.akunDiblokir.collectAsStateWithLifecycle()
 
     if (!sesiSiap) {
         // Selama sesi tersimpan diperiksa, tampilkan layar kosong. Tanpa ini
         // layar Login sempat muncul lalu berganti ke Beranda (kedip).
         androidx.compose.foundation.layout.Box(modifier = modifier.fillMaxSize())
+        return
+    }
+
+    // Akun diblokir admin (terdeteksi saat aplikasi dibuka atau oleh polling
+    // status akun) langsung dtahan di layar blokir — tanpa menunggu login ulang.
+    if (akunDiblokir != null) {
+        org.umn.application_ketemu.ui.feature.auth.LayarAkunDiblokir(
+            alasan = akunDiblokir?.takeIf { it.isNotBlank() },
+            onKembali = { container.session.bersihkanStatusBlokir() },
+            modifier = modifier
+        )
         return
     }
 

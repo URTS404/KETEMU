@@ -1,7 +1,6 @@
 package org.umn.application_ketemu.ui.feature.admin
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,13 +11,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,10 +40,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.domain.model.KategoriBarang
-import org.umn.application_ketemu.ui.theme.BrandTeal
+import org.umn.application_ketemu.domain.model.adalahLainnya
 import org.umn.application_ketemu.ui.theme.BrandTealDeep
 import org.umn.application_ketemu.ui.theme.BrandTealSoft
 
@@ -46,19 +53,23 @@ import org.umn.application_ketemu.ui.theme.BrandTealSoft
  * Layar "Kategori barang" pada panel admin.
  *
  * Kategori disimpan di tabel `categories` dan dipakai formulir laporan serta
- * filter Beranda. Kategori yang sudah dipakai laporan tidak boleh dihapus
- * (foreign key), jadi tombolnya menonaktifkan — laporan lama tetap terbaca,
- * kategori itu hanya berhenti muncul untuk laporan baru.
+ * filter Beranda. Admin dapat:
+ *  - menambah kategori (nomor urut otomatis max+1, mulai 0 — trigger db/0054),
+ *  - mengubah nama sekaligus nomor urut tampil,
+ *  - menghapus kategori yang belum dipakai laporan (yang masih dipakai ditolak
+ *    foreign key `reports_category_id_fkey` dan diarahkan ke "Nonaktifkan"),
+ *  - menonaktifkan / mengaktifkan kategori.
  */
 @Composable
 fun AdminKategoriScreen(
     viewModel: AdminKategoriViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var dialogTambah by remember { mutableStateOf(false) }
     var sedangDiubah by remember { mutableStateOf<KategoriBarang?>(null) }
+    var akanDihapus by remember { mutableStateOf<KategoriBarang?>(null) }
 
     AdminScaffold(title = "Kategori barang", onBack = onBack) { padding ->
         Column(
@@ -69,14 +80,14 @@ fun AdminKategoriScreen(
         ) {
             AdminScreenHeader(
                 title = "Kategori barang",
-                subtitle = "Dipakai formulir laporan dan filter Beranda. " +
-                    "Nonaktifkan kategori yang tidak dipakai lagi.",
+                subtitle = "Dipakai formulir laporan dan filter Beranda. Urutan 0 tampil paling atas; " +
+                    "kategori yang masih dipakai laporan tidak bisa dihapus — nonaktifkan saja.",
                 onBack = onBack
             )
 
             Spacer(Modifier.height(14.dp))
 
-            androidx.compose.material3.Button(
+            Button(
                 onClick = { dialogTambah = true },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -121,12 +132,13 @@ fun AdminKategoriScreen(
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 96.dp)
+                contentPadding = PaddingValues(bottom = 120.dp)
             ) {
                 items(state.daftar, key = { it.id }) { kategori ->
                     KategoriAdminRow(
                         kategori = kategori,
                         onUbah = { sedangDiubah = kategori },
+                        onHapus = { akanDihapus = kategori },
                         onToggleAktif = { viewModel.setAktif(kategori) }
                     )
                 }
@@ -144,11 +156,13 @@ fun AdminKategoriScreen(
     }
 
     if (dialogTambah) {
-        DialogNamaKategori(
+        DialogKategori(
             judul = "Tambah kategori",
-            awal = "",
+            awalNama = "",
+            awalUrutan = null,
+            kunciUrutan = false,
             onDismiss = { dialogTambah = false },
-            onSimpan = { nama ->
+            onSimpan = { nama, _ ->
                 dialogTambah = false
                 viewModel.tambah(nama)
             }
@@ -156,13 +170,39 @@ fun AdminKategoriScreen(
     }
 
     sedangDiubah?.let { kategori ->
-        DialogNamaKategori(
+        DialogKategori(
             judul = "Ubah kategori",
-            awal = kategori.nama,
+            awalNama = kategori.nama,
+            awalUrutan = kategori.urutan,
+            kunciUrutan = kategori.adalahLainnya(),
             onDismiss = { sedangDiubah = null },
-            onSimpan = { nama ->
+            onSimpan = { nama, urutan ->
                 sedangDiubah = null
-                viewModel.ubah(kategori.id, nama)
+                viewModel.ubah(kategori.id, nama, if (kategori.adalahLainnya()) null else urutan)
+            }
+        )
+    }
+
+    akanDihapus?.let { kategori ->
+        AlertDialog(
+            onDismissRequest = { akanDihapus = null },
+            title = { Text("Hapus kategori?") },
+            text = {
+                Text(
+                    "\"${kategori.nama}\" akan dihapus permanen. Kategori yang masih dipakai " +
+                        "laporan tidak bisa dihapus — pilih Nonaktifkan bila masih diperlukan."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    akanDihapus = null
+                    viewModel.hapus(kategori)
+                }) {
+                    Text("Hapus")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { akanDihapus = null }) { Text("Batal") }
             }
         )
     }
@@ -172,6 +212,7 @@ fun AdminKategoriScreen(
 private fun KategoriAdminRow(
     kategori: KategoriBarang,
     onUbah: () -> Unit,
+    onHapus: () -> Unit,
     onToggleAktif: () -> Unit
 ) {
     Surface(
@@ -183,7 +224,7 @@ private fun KategoriAdminRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -195,7 +236,13 @@ private fun KategoriAdminRow(
                     else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "${kategori.id} · ${if (kategori.aktif) "aktif" else "nonaktif"}",
+                    text = if (kategori.adalahLainnya()) {
+                        "Selalu terakhir (otomatis) · ${kategori.id} · " +
+                            (if (kategori.aktif) "aktif" else "nonaktif")
+                    } else {
+                        "Urutan ${kategori.urutan} · ${kategori.id} · " +
+                            (if (kategori.aktif) "aktif" else "nonaktif")
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -204,34 +251,74 @@ private fun KategoriAdminRow(
                 Text(if (kategori.aktif) "Nonaktifkan" else "Aktifkan")
             }
             IconButton(onClick = onUbah) {
-                Icon(Icons.Default.Edit, contentDescription = "Ubah nama")
+                Icon(Icons.Default.Edit, contentDescription = "Ubah nama dan urutan")
+            }
+            if (!kategori.adalahLainnya()) {
+                IconButton(onClick = onHapus) {
+                    Icon(Icons.Default.Delete, contentDescription = "Hapus kategori")
+                }
             }
         }
     }
 }
 
 @Composable
-private fun DialogNamaKategori(
+private fun DialogKategori(
     judul: String,
-    awal: String,
+    awalNama: String,
+    awalUrutan: Int?,
+    kunciUrutan: Boolean,
     onDismiss: () -> Unit,
-    onSimpan: (String) -> Unit
+    onSimpan: (String, Int?) -> Unit
 ) {
-    var nama by remember { mutableStateOf(awal) }
+    var nama by remember(awalNama) { mutableStateOf(awalNama) }
+    var urutanTeks by remember(awalUrutan) { mutableStateOf(awalUrutan?.toString() ?: "") }
+    val urutanBoleh = awalUrutan != null && !kunciUrutan
+    val urutanNilai = urutanTeks.toIntOrNull()
+    val valid = nama.trim().length >= 2 &&
+        (!urutanBoleh || (urutanNilai != null && urutanNilai >= 0))
+
     AlertDialog(
+        modifier = Modifier.imePadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         onDismissRequest = onDismiss,
         title = { Text(judul) },
         text = {
-            OutlinedTextField(
-                value = nama,
-                onValueChange = { nama = it },
-                singleLine = true,
-                label = { Text("Nama kategori") },
-                modifier = Modifier.fillMaxWidth()
-            )
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = nama,
+                    onValueChange = { nama = it },
+                    singleLine = true,
+                    label = { Text("Nama kategori") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (urutanBoleh) {
+                    OutlinedTextField(
+                        value = urutanTeks,
+                        onValueChange = { teks -> urutanTeks = teks.filter { it.isDigit() } },
+                        singleLine = true,
+                        label = { Text("Urutan tampil") },
+                        supportingText = { Text("Angka kecil muncul lebih atas (mulai 0)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else if (kunciUrutan) {
+                    Text(
+                        text = "Kategori \"Lainnya\" selalu otomatis di urutan terakhir.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         },
         confirmButton = {
-            TextButton(onClick = { onSimpan(nama) }, enabled = nama.trim().length >= 2) {
+            TextButton(
+                onClick = { onSimpan(nama.trim(), urutanNilai) },
+                enabled = valid
+            ) {
                 Text("Simpan")
             }
         },

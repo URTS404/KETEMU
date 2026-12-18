@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.domain.model.GeoPoint
@@ -273,12 +274,13 @@ private fun ReportForm(
     // tampilnya pesan error per-field (isError + supportingText).
     var showErrors by rememberSaveable { mutableStateOf(false) }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 112.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
         if (!isOnline) {
@@ -408,10 +410,15 @@ private fun ReportForm(
 
         if (showUsulanDialog) {
             AlertDialog(
+                modifier = Modifier.imePadding(),
+                properties = DialogProperties(decorFitsSystemWindows = false),
                 onDismissRequest = { showUsulanDialog = false },
                 title = { Text("Usulkan lokasi baru") },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         Text(
                             "Usulan dikirim ke ADMIN untuk ditambahkan. Setelah " +
                                 "disetujui, lokasi muncul di dropdown semua pengguna.",
@@ -462,9 +469,9 @@ private fun ReportForm(
 
         }
 
-        // Tombol simpan ditempel di bawah layar, bukan di ujung daftar yang
-        // panjang: pada form TEMUAN (foto + pos) tombol lama sering berada di
-        // bawah keyboard/terlalu jauh sehingga terasa "tidak bisa ditekan".
+        // Tombol simpan berada di bawah area scroll (bukan menumpuk di atasnya).
+        // Dengan begitu kolom fokus selalu digulir ke ruang yang benar-benar
+        // terlihat: di atas tombol dan di atas keyboard.
         Button(
             onClick = {
                 // Submission diblokir sampai field wajib valid; bila belum,
@@ -491,10 +498,8 @@ private fun ReportForm(
                 }
             },
             modifier = Modifier
-                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .imePadding(),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             enabled = !isSubmitting,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.tertiary,

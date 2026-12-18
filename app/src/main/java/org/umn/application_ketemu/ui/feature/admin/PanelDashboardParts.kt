@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import org.umn.application_ketemu.R
 import org.umn.application_ketemu.domain.model.ReportStatus
 import org.umn.application_ketemu.domain.model.UserRole
+import org.umn.application_ketemu.ui.theme.BrandGoldInk
 import org.umn.application_ketemu.ui.theme.BrandFontFamily
 import org.umn.application_ketemu.ui.theme.BrandGold
 import org.umn.application_ketemu.ui.theme.BrandOrange
@@ -61,8 +62,7 @@ fun PanelHeader(
     peran: UserRole,
     subjudul: String,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-    onBukaMenu: (() -> Unit)? = null
+    modifier: Modifier = Modifier
 ) {
     val gradasi = if (peran == UserRole.ADMIN) {
         listOf(BrandTealDeep, BrandTealDark, BrandTeal)
@@ -127,10 +127,6 @@ fun PanelHeader(
                     color = Color.White.copy(alpha = 0.9f),
                     maxLines = 1
                 )
-            }
-            // Menu daftar: satu tombol di kanan atas, isinya baris menu.
-            if (onBukaMenu != null) {
-                TombolMenuPanel(onClick = onBukaMenu)
             }
         }
     }
@@ -311,13 +307,13 @@ fun PanelPeringatanMengendap(
                 text = "⚠ $jumlah barang mengendap > $ambangHari hari",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Black,
-                color = Color(0xFF9A4D00)
+                color = BrandGoldInk
             )
             Spacer(Modifier.height(3.dp))
             Text(
                 text = "Barang lama menahan loker pos. Tinjau untuk diarsipkan atau dihubungi pemiliknya.",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFFB45309)
+                color = BrandGoldInk
             )
             Spacer(Modifier.height(8.dp))
             Text(

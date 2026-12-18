@@ -3,15 +3,7 @@ package org.umn.application_ketemu.ui.feature.detail
 import org.umn.application_ketemu.ui.components.PesanSnackbarHost
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,7 +23,11 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.AlertDialog
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedButton
@@ -79,6 +77,7 @@ import org.umn.application_ketemu.domain.model.labelAlasanTolak
 import org.umn.application_ketemu.domain.model.StatusResolusi
 import org.umn.application_ketemu.domain.model.ringkasanResolusi
 import org.umn.application_ketemu.ui.components.EmptyState
+import org.umn.application_ketemu.ui.components.FotoZoomDialog
 import org.umn.application_ketemu.ui.components.LoadingSkeletonList
 import org.umn.application_ketemu.ui.components.ReportCard
 import org.umn.application_ketemu.ui.components.ReportLocationSection
@@ -98,9 +97,13 @@ fun ReportDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val candidates by viewModel.candidates.collectAsStateWithLifecycle()
     val myClaim by viewModel.myClaim.collectAsStateWithLifecycle()
+    val klaimKartu by viewModel.klaimKartu.collectAsStateWithLifecycle()
     val canClaim by viewModel.canClaim.collectAsStateWithLifecycle()
     val canChat by viewModel.canChat.collectAsStateWithLifecycle()
     val isOwner by viewModel.isOwner.collectAsStateWithLifecycle()
+    val bolehLihatDetail by viewModel.bolehLihatDetail.collectAsStateWithLifecycle()
+    val laporanHilangSaya by viewModel.laporanHilangSaya.collectAsStateWithLifecycle()
+    val perjalanan by viewModel.perjalanan.collectAsStateWithLifecycle()
     val sedangHapus by viewModel.sedangHapus.collectAsStateWithLifecycle()
     val terhapus by viewModel.terhapus.collectAsStateWithLifecycle()
     val sedangBatalKlaim by viewModel.sedangBatalKlaim.collectAsStateWithLifecycle()
@@ -163,9 +166,10 @@ fun ReportDetailScreen(
     if (showClaimForm && loadedReport != null) {
         ClaimRequestDialog(
             report = loadedReport,
+            laporanHilang = laporanHilangSaya,
             onDismiss = { showClaimForm = false },
-            onSubmit = { answer ->
-                viewModel.submitClaim(answer)
+            onSubmit = { lostId, answer, proofUri ->
+                viewModel.submitClaim(lostId, answer, proofUri)
                 showClaimForm = false
             }
         )
@@ -262,10 +266,12 @@ fun ReportDetailScreen(
             is UiState.Success -> DetailContent(
                 report = state.data,
                 candidates = candidates,
-                myClaim = myClaim,
+                myClaim = klaimKartu,
                 canClaim = canClaim,
                 canChat = canChat,
                 onClaimClick = { showClaimForm = true },
+                bolehLihatDetail = bolehLihatDetail,
+                perjalanan = perjalanan,
                 onOpenReport = onOpenReport,
                 onChatClick = onChatClick,
                 sedangBatalKlaim = sedangBatalKlaim,
@@ -273,7 +279,7 @@ fun ReportDetailScreen(
                 tampilkanResolusi = isOwner && state.data.type == ItemType.LOST,
                 resolusi = resolusiSaya,
                 bisaAjukanResolusi = bisaAjukanResolusi,
-                onAjukanResolusi = { catatan -> viewModel.ajukanResolusi(catatan) },
+                onAjukanResolusi = { catatan, foto -> viewModel.ajukanResolusi(catatan, foto) },
                 bisaUbahPos = bisaUbahPos,
                 onUbahPosClick = { showUbahPosDialog = true },
                 modifier = Modifier.padding(innerPadding)
@@ -369,20 +375,36 @@ private fun HapusLaporanDialog(
  * goresan, dsb.). Prosedur pengambilan tetap dijelaskan di dialog ini agar
  * pengguna tahu bahwa barang baru diserahkan setelah KTM dicocokkan.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 private fun ClaimRequestDialog(
     report: Report,
+    laporanHilang: List<Report>,
     onDismiss: () -> Unit,
-    onSubmit: (String) -> Unit
+    onSubmit: (String?, String, String?) -> Unit
 ) {
     var answer by remember(report.id) { mutableStateOf("") }
-    val isValid = answer.trim().length >= ClaimUiText.MIN_ANSWER_LENGTH
+    var lostId by remember(report.id) { mutableStateOf<String?>(null) }
+    var bukaPilihan by remember(report.id) { mutableStateOf(false) }
+    var fotoBukti by remember(report.id) { mutableStateOf<String?>(null) }
+
+    val pilihFoto = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri -> if (uri != null) fotoBukti = uri.toString() }
+
+    val isValid = !lostId.isNullOrBlank() &&
+        answer.trim().length >= ClaimUiText.MIN_ANSWER_LENGTH
 
     AlertDialog(
+        modifier = Modifier.imePadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.claim_form_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
                     text = stringResource(R.string.claim_info_title),
                     style = MaterialTheme.typography.labelLarge,
@@ -398,21 +420,97 @@ private fun ClaimRequestDialog(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
+
+                // Bukti 1: laporan HILANG milik sendiri (draft 0051).
+                if (laporanHilang.isEmpty()) {
+                    Text(
+                        text = "Belum ada laporan barang hilang milikmu. Buat laporan " +
+                            "\"Saya Kehilangan\" dulu, lalu ajukan klaim ini.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                } else {
+                    Text(
+                        text = "Pilih laporan hilangmu (bukti kepemilikan):",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    ExposedDropdownMenuBox(
+                        expanded = bukaPilihan,
+                        onExpandedChange = { bukaPilihan = !bukaPilihan }
+                    ) {
+                        val terpilih = laporanHilang.firstOrNull { it.id == lostId }
+                        OutlinedTextField(
+                            value = terpilih?.let { "${it.title} · ${it.lastSeenLocation}" } ?: "",
+                            onValueChange = {},
+                            readOnly = true,
+                            singleLine = true,
+                            label = { Text("Laporan hilang saya") },
+                            trailingIcon = {
+                                ExposedDropdownMenuDefaults.TrailingIcon(expanded = bukaPilihan)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .menuAnchor()
+                        )
+                        ExposedDropdownMenu(
+                            expanded = bukaPilihan,
+                            onDismissRequest = { bukaPilihan = false }
+                        ) {
+                            laporanHilang.forEach { laporan ->
+                                DropdownMenuItem(
+                                    text = { Text("${laporan.title} · ${laporan.lastSeenLocation}") },
+                                    onClick = {
+                                        lostId = laporan.id
+                                        bukaPilihan = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Bukti 2: ciri khusus yang tidak tampil di deskripsi publik.
                 OutlinedTextField(
                     value = answer,
                     onValueChange = { answer = it },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.claim_form_answer_label)) },
                     placeholder = { Text(stringResource(R.string.claim_form_answer_placeholder)) },
-                    supportingText = { Text(stringResource(R.string.claim_form_answer_hint)) },
+                    supportingText = {
+                        Text("Minimal ${ClaimUiText.MIN_ANSWER_LENGTH} karakter, tulis dengan kalimatmu sendiri.")
+                    },
                     minLines = 3,
                     maxLines = 5
                 )
+
+                // Bukti 3 (opsional): foto bukti kepemilikan (nota, serial, foto lama).
+                Text(
+                    text = "Foto bukti kepemilikan (opsional, mempercepat verifikasi):",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(onClick = { pilihFoto.launch("image/*") }) {
+                        Text(if (fotoBukti == null) "Pilih foto bukti" else "Ganti foto")
+                    }
+                    if (fotoBukti != null) {
+                        TextButton(onClick = { fotoBukti = null }) { Text("Hapus") }
+                    }
+                }
+                if (fotoBukti != null) {
+                    Text(
+                        text = "Foto bukti siap diunggah.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         },
         confirmButton = {
             Button(
-                onClick = { onSubmit(answer) },
+                onClick = { onSubmit(lostId, answer, fotoBukti) },
                 enabled = isValid
             ) {
                 Text(text = stringResource(R.string.claim_form_submit))
@@ -545,6 +643,8 @@ private fun DetailContent(
     canClaim: Boolean,
     canChat: Boolean,
     onClaimClick: () -> Unit,
+    bolehLihatDetail: Boolean,
+    perjalanan: List<org.umn.application_ketemu.domain.model.TahapPerjalanan>,
     onChatClick: (String) -> Unit,
     onOpenReport: (String) -> Unit,
     sedangBatalKlaim: Boolean,
@@ -552,7 +652,7 @@ private fun DetailContent(
     tampilkanResolusi: Boolean,
     resolusi: ResolusiKetemu?,
     bisaAjukanResolusi: Boolean,
-    onAjukanResolusi: (String) -> Unit,
+    onAjukanResolusi: (String, String?) -> Unit,
     bisaUbahPos: Boolean,
     onUbahPosClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -560,13 +660,33 @@ private fun DetailContent(
     // Dialog pengajuan disimpan di sini agar DetailContent cukup menerima data.
     var showResolusiDialog by remember { mutableStateOf(false) }
     var catatanResolusi by remember { mutableStateOf("") }
+    var fotoBuktiResolusi by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
-        ReportPhoto(report)
+        if (bolehLihatDetail) {
+            ReportPhoto(report)
+        } else {
+            // Detail barang (foto & deskripsi) sensitif: server hanya
+            // mengirimkannya ke pemilik laporan & petugas (db/0051).
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Foto & detail barang hanya terlihat oleh petugas.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(24.dp)
+                )
+            }
+        }
 
         Column(
             modifier = Modifier.padding(16.dp),
@@ -581,12 +701,26 @@ private fun DetailContent(
                     shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.tertiaryContainer
                 ) {
-                    Text(
-                        text = stringResource(R.string.detail_archived_notice),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-                    )
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.detail_archived_notice),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                        // Alasan dari petugas (db/0061) — hanya terisi bila
+                        // petugas menuliskannya saat mengarsipkan.
+                        report.archiveNote?.takeIf { it.isNotBlank() }?.let { alasan ->
+                            Text(
+                                text = stringResource(R.string.detail_archived_reason, alasan),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                    }
                 }
             }
 
@@ -611,7 +745,24 @@ private fun DetailContent(
             }
 
             Text(text = report.title, style = MaterialTheme.typography.headlineSmall)
-            Text(text = report.description, style = MaterialTheme.typography.bodyLarge)
+            if (bolehLihatDetail) {
+                Text(text = report.description, style = MaterialTheme.typography.bodyLarge)
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Text(
+                        text = "Deskripsi & foto lengkap barang ini hanya dapat dilihat oleh " +
+                            "petugas pos. Memilikinya? Tekan \"Ini Barang Saya\" dan sertakan " +
+                            "bukti kepemilikan (laporan hilang Anda + ciri khusus).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
+                }
+            }
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -675,7 +826,7 @@ private fun DetailContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            StatusTimeline(report = report, modifier = Modifier.fillMaxWidth())
+            StatusTimeline(report = report, tahap = perjalanan, modifier = Modifier.fillMaxWidth())
 
             // Pemilik laporan HILANG: pengajuan selesai tidak sepihak. Selama
             // menunggu, tombol diganti kartu status agar tidak dobel.
@@ -685,6 +836,7 @@ private fun DetailContent(
                     bisaAjukan = bisaAjukanResolusi,
                     onAjukan = {
                         catatanResolusi = ""
+                        fotoBuktiResolusi = null
                         showResolusiDialog = true
                     }
                 )
@@ -695,9 +847,11 @@ private fun DetailContent(
                     sedangKirim = false,
                     catatan = catatanResolusi,
                     onCatatanChange = { catatanResolusi = it },
+                    fotoBukti = fotoBuktiResolusi,
+                    onFotoChange = { fotoBuktiResolusi = it },
                     onDismiss = { showResolusiDialog = false },
                     onKonfirmasi = {
-                        onAjukanResolusi(catatanResolusi)
+                        onAjukanResolusi(catatanResolusi, fotoBuktiResolusi)
                         showResolusiDialog = false
                     }
                 )
@@ -849,85 +1003,6 @@ private fun ReportPhoto(report: Report) {
     }
 }
 
-/**
- * Menampilkan foto laporan ukuran penuh: cubit dua jari untuk memperbesar atau
- * memperkecil, geser untuk menggeser, dan ketuk dua kali untuk bolak-balik
- * antara ukuran pas layar dan 2,5x. Latar hitam agar detail foto lebih jelas.
- */
-@Composable
-private fun FotoZoomDialog(uri: String, judul: String, onDismiss: () -> Unit) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        var skala by remember { mutableStateOf(1f) }
-        var geser by remember { mutableStateOf(Offset.Zero) }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-        ) {
-            AsyncImage(
-                model = uri,
-                contentDescription = judul,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(Unit) {
-                        detectTransformGestures { _, pan, zoom, _ ->
-                            skala = (skala * zoom).coerceIn(SKALA_MIN, SKALA_MAKS)
-                            geser = if (skala > 1f) geser + pan else Offset.Zero
-                        }
-                    }
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onDoubleTap = {
-                                if (skala > 1.05f) {
-                                    skala = 1f
-                                    geser = Offset.Zero
-                                } else {
-                                    skala = 2.5f
-                                }
-                            }
-                        )
-                    }
-                    .graphicsLayer {
-                        scaleX = skala
-                        scaleY = skala
-                        translationX = geser.x
-                        translationY = geser.y
-                    }
-            )
-
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.report_photo_close),
-                    tint = Color.White
-                )
-            }
-
-            Text(
-                text = stringResource(R.string.report_photo_zoom_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.8f),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(24.dp)
-            )
-        }
-    }
-}
-
-/** Batas pembesaran foto: 1 = pas layar, 6 = paling dekat. */
-private const val SKALA_MIN = 1f
-private const val SKALA_MAKS = 6f
 
 /**
  * Kartu status pengajuan "barang sudah ketemu" milik pemilik laporan HILANG.
@@ -1045,17 +1120,33 @@ private fun ResolusiAjukanDialog(
     sedangKirim: Boolean,
     catatan: String,
     onCatatanChange: (String) -> Unit,
+    fotoBukti: String?,
+    onFotoChange: (String?) -> Unit,
     onDismiss: () -> Unit,
     onKonfirmasi: () -> Unit
 ) {
+    val pilihFoto = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri -> if (uri != null) onFotoChange(uri.toString()) }
+    // Pratinjau foto bukti tampil terpotong (160dp, Crop); ketuk untuk melihat
+    // seluruh foto sebelum mengirim pengajuan.
+    var tampilZoomFotoBukti by remember { mutableStateOf(false) }
+    val labelPerbesarFoto = stringResource(R.string.report_photo_tap_zoom)
+
     AlertDialog(
+        modifier = Modifier.imePadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
         onDismissRequest = onDismiss,
         title = { Text("Barang sudah ketemu?") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
-                    "Pengajuan ini dikirim ke petugas pos. Mereka akan meminta bukti " +
-                        "lewat chat sebelum menutup laporan — laporan tidak langsung selesai.",
+                    "Pengajuan ini dikirim ke petugas pos. Kamu bisa melampirkan foto bukti " +
+                        "(mis. foto barang di tanganmu) agar petugas tidak perlu lama meminta " +
+                        "bukti lewat chat — laporan tidak langsung selesai.",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 OutlinedTextField(
@@ -1065,6 +1156,47 @@ private fun ResolusiAjukanDialog(
                     minLines = 2,
                     modifier = Modifier.fillMaxWidth()
                 )
+                Text(
+                    text = "Foto bukti (opsional, mempercepat verifikasi):",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                if (fotoBukti != null) {
+                    AsyncImage(
+                        model = fotoBukti,
+                        contentDescription = "Pratinjau foto bukti",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(160.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClickLabel = labelPerbesarFoto) {
+                                tampilZoomFotoBukti = true
+                            }
+                    )
+                    Text(
+                        text = labelPerbesarFoto,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (tampilZoomFotoBukti) {
+                        FotoZoomDialog(
+                            uri = fotoBukti,
+                            judul = "Foto bukti",
+                            onDismiss = { tampilZoomFotoBukti = false }
+                        )
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(onClick = { pilihFoto.launch("image/*") }) {
+                        Text(if (fotoBukti == null) "Pilih foto bukti" else "Ganti foto")
+                    }
+                    if (fotoBukti != null) {
+                        TextButton(onClick = { onFotoChange(null) }) { Text("Hapus") }
+                    }
+                }
             }
         },
         confirmButton = {

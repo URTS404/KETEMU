@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import coil3.compose.AsyncImage
 import org.umn.application_ketemu.R
+import org.umn.application_ketemu.ui.components.FotoZoomDialog
 import java.io.File
 
 /**
@@ -55,6 +57,9 @@ fun PhotoPickerField(
     val context = LocalContext.current
     var message by remember { mutableStateOf<String?>(null) }
     var tampilKamera by remember { mutableStateOf(false) }
+    // Foto pratinjau tampil terpotong (180dp, Crop); ketuk untuk melihat utuh.
+    var tampilZoom by remember { mutableStateOf(false) }
+    val labelPerbesar = stringResource(R.string.report_photo_tap_zoom)
 
     val deniedMessage = stringResource(R.string.create_camera_denied)
     val shape = MaterialTheme.shapes.medium
@@ -105,7 +110,11 @@ fun PhotoPickerField(
                 .fillMaxWidth()
                 .height(180.dp)
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .then(
+                    if (photoUri == null) Modifier
+                    else Modifier.clickable(onClickLabel = labelPerbesar) { tampilZoom = true }
+                ),
             contentAlignment = Alignment.Center
         ) {
             if (photoUri == null) {
@@ -125,6 +134,14 @@ fun PhotoPickerField(
                         .clip(shape)
                 )
             }
+        }
+
+        if (photoUri != null) {
+            Text(
+                text = labelPerbesar,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
 
         OutlinedButton(
@@ -158,6 +175,14 @@ fun PhotoPickerField(
                 color = MaterialTheme.colorScheme.error
             )
         }
+    }
+
+    if (tampilZoom && photoUri != null) {
+        FotoZoomDialog(
+            uri = photoUri,
+            judul = labelPerbesar,
+            onDismiss = { tampilZoom = false }
+        )
     }
 
     if (tampilKamera) {
