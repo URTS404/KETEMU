@@ -245,7 +245,9 @@ internal fun ReportRow.toDomain(): Report? {
         title = title,
         description = privateDetails?.description.orEmpty(),
         category = category,
-        photoUri = privateDetails?.photoUrl,
+        // Foto publik (db/0062) hanya terisi untuk TEMUAN yang sudah diverifikasi
+        // petugas; pemilik & petugas tetap memakai fallback detail privat.
+        photoUri = photoUrl?.takeIf { it.isNotBlank() } ?: privateDetails?.photoUrl,
         lastSeenLocation = lastSeenLocation,
         pos = posLocation?.let { PosLocation(id = it.id, name = it.name, building = it.building) },
         status = runCatching { ReportStatus.valueOf(status) }.getOrDefault(ReportStatus.DILAPORKAN),

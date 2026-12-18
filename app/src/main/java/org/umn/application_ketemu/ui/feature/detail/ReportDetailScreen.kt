@@ -667,7 +667,9 @@ private fun DetailContent(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
-        if (bolehLihatDetail) {
+        // Foto: laporan TEMUAN yang sudah diverifikasi petugas boleh dilihat
+        // semua pengguna (db/0062); selain itu hanya pemilik & petugas (0051).
+        if (bolehLihatDetail || !report.photoUri.isNullOrBlank()) {
             ReportPhoto(report)
         } else {
             // Detail barang (foto & deskripsi) sensitif: server hanya
@@ -754,7 +756,7 @@ private fun DetailContent(
                     color = MaterialTheme.colorScheme.secondaryContainer
                 ) {
                     Text(
-                        text = "Deskripsi & foto lengkap barang ini hanya dapat dilihat oleh " +
+                        text = "Deskripsi lengkap barang ini hanya dapat dilihat oleh " +
                             "petugas pos. Memilikinya? Tekan \"Ini Barang Saya\" dan sertakan " +
                             "bukti kepemilikan (laporan hilang Anda + ciri khusus).",
                         style = MaterialTheme.typography.bodySmall,

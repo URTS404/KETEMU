@@ -27,12 +27,18 @@ internal data class ReportRow(
     @SerialName("archive_note") val archiveNote: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null,
+    /**
+     * Foto laporan yang boleh dilihat semua pengguna (db/0062): hanya terisi
+     * untuk laporan TEMUAN yang sudah diverifikasi petugas (status >=
+     * DISERAHKAN_KE_POS). Laporan HILANG & temuan belum diverifikasi: null.
+     */
+    @SerialName("photo_url") val photoUrl: String? = null,
     @SerialName("pos_locations") val posLocation: PosRow? = null,
     val profiles: ProfileRow? = null,
     /**
      * Detail barang (deskripsi & foto) dari tabel `report_private_details`
      * (db/0051). RLS hanya mengembalikan baris untuk pemilik laporan dan
-     * petugas; pengguna lain menerima null sehingga detailnya tersembunyi.
+     * petugas; pengguna lain menerima null sehingga deskripsinya tersembunyi.
      */
     @SerialName("report_private_details")
     val privateDetails: ReportPrivateRow? = null
@@ -66,7 +72,7 @@ internal data class ProfileRow(
  */
 internal const val REPORT_SELECT_COLUMNS =
     "id,owner_id,type,title,category_id,last_seen_location," +
-        "latitude,longitude,status,is_archived,archive_note,created_at,updated_at," +
+        "latitude,longitude,status,is_archived,archive_note,created_at,updated_at,photo_url," +
         "pos_locations(id,name,building),profiles(full_name)," +
         "report_private_details(description,photo_url)"
 
@@ -79,6 +85,6 @@ internal const val REPORT_SELECT_COLUMNS =
  */
 internal const val REPORT_SELECT_COLUMNS_LAMA =
     "id,owner_id,type,title,category_id,last_seen_location," +
-        "latitude,longitude,status,is_archived,created_at,updated_at," +
+        "latitude,longitude,status,is_archived,created_at,updated_at,photo_url," +
         "pos_locations(id,name,building),profiles(full_name)," +
         "report_private_details(description,photo_url)"
