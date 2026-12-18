@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -54,12 +55,15 @@ import org.umn.application_ketemu.ui.theme.BrandTealSoft
  * alternatif sengaja dihilangkan sesuai permintaan user).
  *
  * [onTutup] dipanggil dengan pilihan "jangan tampilkan lagi hari ini".
+ * [onLihatSemua] (opsional) menutup pop-up lalu membuka tab Pengumuman di
+ * layar Kotak Masuk.
  */
 @Composable
 fun PengumumanPopupDialog(
     pengumuman: Pengumuman,
     sekarang: Long,
-    onTutup: (janganTampilHariIni: Boolean) -> Unit
+    onTutup: (janganTampilHariIni: Boolean) -> Unit,
+    onLihatSemua: (() -> Unit)? = null
 ) {
     var janganHariIni by remember(pengumuman.id) { mutableStateOf(false) }
 
@@ -142,6 +146,26 @@ fun PengumumanPopupDialog(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+
+                    if (onLihatSemua != null) {
+                        TextButton(
+                            onClick = {
+                                onTutup(janganHariIni)
+                                onLihatSemua()
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(44.dp)
+                        ) {
+                            Text(
+                                text = "Lihat semua pengumuman",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = BrandTealDeep
+                            )
+                        }
                     }
 
                     Button(

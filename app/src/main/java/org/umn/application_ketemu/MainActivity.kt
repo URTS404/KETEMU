@@ -5,14 +5,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import org.umn.application_ketemu.core.notification.AndroidChatNotifier
 import org.umn.application_ketemu.core.notification.AndroidSystemNotifier
 import org.umn.application_ketemu.data.AppContainer
 import org.umn.application_ketemu.ui.LocalAppContainer
+import org.umn.application_ketemu.ui.components.insetSampingLayar
 import org.umn.application_ketemu.ui.navigation.KetemuAppGate
 import org.umn.application_ketemu.ui.theme.KetemuTheme
 
@@ -45,7 +51,16 @@ class MainActivity : ComponentActivity() {
                 // bukan lagi mengikuti setelan sistem.
                 val gelap by container.tema.gelap.collectAsStateWithLifecycle()
                 KetemuTheme(darkTheme = gelap) {
-                    KetemuAppGate()
+                    // Inset samping adaptif: di ponsel 0dp (tampilan tidak berubah),
+                    // di tablet/layar lipat terbuka seluruh layar mendapat margin
+                    // tambahan sehingga padding tidak lagi tetap.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = insetSampingLayar())
+                    ) {
+                        KetemuAppGate()
+                    }
                 }
             }
         }
@@ -80,12 +95,21 @@ class MainActivity : ComponentActivity() {
      * tidak terulang saat Activity dibuat ulang (mis. rotasi layar).
      */
     private fun handleNotificationTap(intent: Intent?) {
+        val conversationId = intent
+            ?.getStringExtra(AndroidChatNotifier.EXTRA_OPEN_CONVERSATION)
+            .orEmpty()
+        if (conversationId.isNotBlank()) {
+            intent!!.removeExtra(AndroidChatNotifier.EXTRA_OPEN_CONVERSATION)
+            container.notificationTapRequests.requestConversation(conversationId)
+            return
+        }
+
         val openInbox = intent
             ?.getBooleanExtra(AndroidSystemNotifier.EXTRA_OPEN_NOTIFICATIONS, false)
             ?: false
         if (!openInbox) return
 
-        intent.removeExtra(AndroidSystemNotifier.EXTRA_OPEN_NOTIFICATIONS)
+        intent!!.removeExtra(AndroidSystemNotifier.EXTRA_OPEN_NOTIFICATIONS)
         container.notificationTapRequests.request()
     }
 }

@@ -1,6 +1,7 @@
 package org.umn.application_ketemu.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,7 +45,9 @@ import org.umn.application_ketemu.domain.model.Report
 fun ReportCard(
     report: Report,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    statusTampil: org.umn.application_ketemu.domain.model.ReportStatus = report.status,
+    catatan: String? = null
 ) {
     Card(
         onClick = onClick,
@@ -116,7 +123,16 @@ fun ReportCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    StatusChipRow(status = report.status, syncStatus = report.syncStatus)
+                    StatusChipRow(status = statusTampil, syncStatus = report.syncStatus)
+                }
+
+                if (!catatan.isNullOrBlank()) {
+                    Text(
+                        text = catatan,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
@@ -131,8 +147,12 @@ fun ReportCard(
 @Composable
 private fun ReportThumbnail(report: Report) {
     val shape = MaterialTheme.shapes.small
+    val foto = report.photoUri?.takeIf { it.isNotBlank() }
+    // Ketuk thumbnail untuk memperbesar foto; sisa kartu tetap membuka detail.
+    var tampilZoom by remember { mutableStateOf(false) }
+    val labelPerbesar = stringResource(R.string.report_photo_tap_zoom)
 
-    if (report.photoUri.isNullOrBlank()) {
+    if (foto == null) {
         val containerColor = if (report.type == ItemType.LOST) {
             MaterialTheme.colorScheme.tertiaryContainer
         } else {
@@ -154,12 +174,21 @@ private fun ReportThumbnail(report: Report) {
         }
     } else {
         AsyncImage(
-            model = report.photoUri,
+            model = foto,
             contentDescription = report.title,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(84.dp)
                 .clip(shape)
+                .clickable(onClickLabel = labelPerbesar) { tampilZoom = true }
         )
+
+        if (tampilZoom) {
+            FotoZoomDialog(
+                uri = foto,
+                judul = report.title,
+                onDismiss = { tampilZoom = false }
+            )
+        }
     }
 }
