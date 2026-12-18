@@ -35,7 +35,13 @@ data class Report(
      * deskripsi teks [lastSeenLocation]. Kolom teks tetap dipertahankan karena
      * GPS tidak selalu tersedia (dalam gedung, izin ditolak, perangkat tanpa GPS).
      */
-    val coordinates: GeoPoint? = null
+    val coordinates: GeoPoint? = null,
+    /**
+     * Alasan pengarsipan yang ditulis petugas (db/0061). `null` bila laporan
+     * tidak diarsipkan atau petugas mengarsipkan tanpa catatan; dikosongkan
+     * lagi oleh server saat laporan dipulihkan.
+     */
+    val archiveNote: String? = null
 ) {
     /**
      * Apakah laporan ini layak tampil di Beranda publik.

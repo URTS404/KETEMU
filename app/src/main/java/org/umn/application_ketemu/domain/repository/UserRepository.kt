@@ -3,7 +3,6 @@ package org.umn.application_ketemu.domain.repository
 import kotlinx.coroutines.flow.StateFlow
 import org.umn.application_ketemu.domain.model.UserProfile
 import org.umn.application_ketemu.domain.model.UserRole
-
 /**
  * Manajemen akun untuk panel ADMIN.
  *
@@ -30,16 +29,9 @@ interface UserRepository {
     /** Menyimpan nomor HP akun sendiri dari layar Akun. */
     suspend fun updatePhone(userId: String, phone: String): UserProfile?
 
+    /** Menyimpan nama tampilan akun sendiri (semua peran) dari layar Akun. */
+    suspend fun updateNama(userId: String, nama: String): UserProfile? = null
+
     /** Blokir / buka blokir akun; alasan wajib saat memblokir. */
     suspend fun setBanned(userId: String, banned: Boolean, alasan: String? = null): UserProfile?
-
-    /**
-     * Simpan pos penjagaan dan status shift petugas (khusus SATPAM).
-     * Mengembalikan profil terbaru atau null bila gagal.
-     */
-    suspend fun setPosDanShift(
-        userId: String,
-        posId: String?,
-        shift: org.umn.application_ketemu.domain.model.StatusShift
-    ): UserProfile?
 }

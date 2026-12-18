@@ -29,7 +29,17 @@ data class Claim(
      */
     val reportStatus: ReportStatus? = null,
     /** Waktu petugas benar-benar menyerahkan barang (db/0028), `null` bila belum. */
-    val handedOverAt: Long? = null
+    val handedOverAt: Long? = null,
+    /** Laporan HILANG milik pengklaim yang ditautkan sebagai bukti (db/0051). */
+    val lostReportId: String? = null,
+    /** Path foto bukti kepemilikan di bucket privat `klaim-bukti` (db/0051). */
+    val proofPhotoPath: String? = null,
+    /** Jenis identitas yang dicocokkan petugas saat serah terima (db/0051). */
+    val identityType: String? = null,
+    /** Catatan identitas (nama/NIM/email) yang dicatat petugas (db/0051). */
+    val identityNote: String? = null,
+    /** Path foto bukti serah terima (db/0051). */
+    val handoverPhotoPath: String? = null
 )
 
 /** Alasan penolakan klaim yang dipilih petugas (db/0043). */

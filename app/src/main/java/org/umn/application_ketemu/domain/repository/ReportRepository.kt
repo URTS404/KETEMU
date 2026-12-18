@@ -34,8 +34,14 @@ interface ReportRepository {
      */
     fun observeModerationQueue(): Flow<List<Report>>
 
-    /** Menyembunyikan / memunculkan laporan dari daftar publik (khusus moderator). */
-    suspend fun setArchived(reportId: String, archived: Boolean)
+    /**
+     * Menyembunyikan / memunculkan laporan dari daftar publik (khusus moderator).
+     *
+     * @param alasan catatan petugas saat mengarsipkan (db/0061), mis. "Duplikat".
+     *   Diabaikan saat [archived] = `false`; memulihkan laporan mengosongkan
+     *   catatan lama. Opsional — pengarsipan tetap jalan tanpa catatan.
+     */
+    suspend fun setArchived(reportId: String, archived: Boolean, alasan: String? = null)
 
     /** Laporan milik satu pengguna, terbaru di depan. Dipakai layar "Laporan Saya". */
     fun observeMyReports(ownerId: String): Flow<List<Report>>
@@ -106,6 +112,16 @@ interface ReportRepository {
      * Pos yang diambil dari laporan.
      */
     suspend fun daftarNamaPos(): List<String> = emptyList()
+
+    /**
+     * Riwayat perubahan status laporan (db/0052) untuk timeline "Perjalanan Barang".
+     *
+     * Implementasi default mengembalikan daftar kosong; UI lalu memakai waktu
+     * cadangan dari laporan (createdAt/updatedAt). Supabase mengimplementasikan
+     * query ke tabel `report_status_history`.
+     */
+    suspend fun riwayatStatus(reportId: String): List<org.umn.application_ketemu.domain.model.RiwayatStatus> =
+        emptyList()
 
     suspend fun segarkanDariServer() = Unit
 

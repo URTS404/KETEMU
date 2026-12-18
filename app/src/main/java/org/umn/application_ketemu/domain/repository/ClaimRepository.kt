@@ -51,6 +51,37 @@ interface ClaimRepository {
     ): Claim?
 
     /**
+     * Memutuskan klaim dengan checklist verifikasi (db/0051).
+     *
+     * Implementasi default jatuh ke [decide] agar penyimpanan demo/uji tetap
+     * berjalan; Supabase memanggil RPC `putuskan_klaim` yang menolak persetujuan
+     * bila checklist belum lengkap dan menutup otomatis klaim pesaing.
+     */
+    suspend fun putuskanKlaim(
+        claimId: String,
+        approve: Boolean,
+        decidedBy: String,
+        note: String? = null,
+        rejectCode: String? = null,
+        checklist: Map<String, Boolean> = emptyMap()
+    ): Claim? = decide(claimId, approve, decidedBy, note, rejectCode)
+
+    /**
+     * Serah terima dengan identitas pengambil tercatat (db/0051).
+     *
+     * Implementasi default memakai [completeHandover] untuk mode lokal;
+     * Supabase memanggil RPC `complete_handover` versi baru yang mewajibkan
+     * kode pengambilan dan identitas.
+     */
+    suspend fun serahTerima(
+        claimId: String,
+        code: String?,
+        identityType: String,
+        identityNote: String,
+        photoPath: String? = null
+    ): HandoverResult = completeHandover(claimId, code)
+
+    /**
      * Mencatat serah terima barang kepada pengklaim (tahap terakhir alur).
      *
      * Setelah berhasil: laporan temuan menjadi SELESAI_DIKLAIM, laporan hilang

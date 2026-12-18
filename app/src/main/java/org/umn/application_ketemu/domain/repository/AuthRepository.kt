@@ -52,6 +52,18 @@ sealed interface AuthResult {
 }
 
 /**
+ * Ringkasan status akun yang sedang login, dibaca langsung dari server
+ * (`my_account_status`) untuk pembaruan otomatis di perangkat — verifikasi,
+ * peran, dan blokir berlaku tanpa restart atau login ulang.
+ */
+data class StatusAkunAktif(
+    val isBanned: Boolean = false,
+    val bannedReason: String? = null,
+    val isVerified: Boolean = true,
+    val role: org.umn.application_ketemu.domain.model.UserRole? = null
+)
+
+/**
  * Kontrak autentikasi aplikasi.
  *
  * Layer tampilan hanya bergantung pada interface ini, sehingga implementasi
@@ -82,4 +94,13 @@ interface AuthRepository {
     suspend fun ubahKataSandi(sandiLama: String, sandiBaru: String): AuthResult
 
     suspend fun signOut()
+
+    /**
+     * Cek status akun aktif (blokir / verifikasi / peran) ke server.
+     *
+     * Implementasi default `null` = tidak didukung (mode lokal / fake test)
+     * sehingga pemanggil tidak mengubah apa pun. Supabase mengembalikan data
+     * dari RPC `my_account_status` (db/0045).
+     */
+    suspend fun cekStatusAkun(): StatusAkunAktif? = null
 }

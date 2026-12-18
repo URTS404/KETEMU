@@ -18,7 +18,11 @@ interface ResolusiRepository {
     /** Antrean pengajuan yang masih MENUNGGU, untuk panel satpam/admin. */
     fun observePending(): Flow<List<ResolusiKetemu>>
 
-    suspend fun ajukan(reportId: String, note: String? = null): ResolusiKetemu
+    suspend fun ajukan(
+        reportId: String,
+        note: String? = null,
+        proofPhotoPath: String? = null
+    ): ResolusiKetemu
 
     /** @return pengajuan setelah diputuskan, atau `null` bila id tidak dikenal. */
     suspend fun putuskan(
@@ -39,7 +43,11 @@ class ResolusiMemori : ResolusiRepository {
     override fun observePending(): Flow<List<ResolusiKetemu>> =
         kotlinx.coroutines.flow.flowOf(emptyList())
 
-    override suspend fun ajukan(reportId: String, note: String?): ResolusiKetemu =
+    override suspend fun ajukan(
+        reportId: String,
+        note: String?,
+        proofPhotoPath: String?
+    ): ResolusiKetemu =
         throw UnsupportedOperationException("Pengajuan belum didukung penyimpanan ini.")
 
     override suspend fun putuskan(

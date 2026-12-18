@@ -28,13 +28,34 @@ object KategoriBawaan {
     const val LAINNYA = "LAINNYA"
 
     val DAFTAR: List<KategoriBarang> = listOf(
-        KategoriBarang(ELEKTRONIK, "Elektronik", 10),
-        KategoriBarang(DOKUMEN, "Dokumen", 20),
-        KategoriBarang(AKSESORIS, "Aksesoris", 30),
-        KategoriBarang(LAINNYA, "Lainnya", 40)
+        KategoriBarang(ELEKTRONIK, "Elektronik", 0),
+        KategoriBarang(DOKUMEN, "Dokumen", 1),
+        KategoriBarang(AKSESORIS, "Aksesoris", 2),
+        KategoriBarang(LAINNYA, "Lainnya", Int.MAX_VALUE)
     )
 
     /** Nama tampilan untuk [id], atau id itu sendiri bila bukan kategori bawaan. */
     fun nama(id: String): String =
         DAFTAR.firstOrNull { it.id == id }?.nama ?: id
 }
+
+/**
+ * Urutan tampil kategori: **Lainnya selalu paling akhir** (hardcode, walau
+ * `urutan`-nya kecil/rusak), sisanya urut `urutan` lalu nama A–Z.
+ *
+ * Dipakai semua pembaca (`SupabaseKategoriRepository`, `KategoriStore`,
+ * `AdminKategoriViewModel`) supaya aturan ini konsisten di admin, formulir,
+ * dan chip filter Beranda. Database juga menjaga hal yang sama lewat trigger
+ * `categories_urutan_trg` (db/0055): `LAINNYA` dipaksa `Int.MAX_VALUE`.
+ */
+fun urutkanKategori(daftar: List<KategoriBarang>): List<KategoriBarang> =
+    daftar.sortedWith(
+        compareBy<KategoriBarang>(
+            { it.id == KategoriBawaan.LAINNYA },
+            { it.urutan },
+            { it.nama.lowercase() }
+        )
+    )
+
+/** True untuk kategori sistem "Lainnya" yang selalu di urutan terakhir. */
+fun KategoriBarang.adalahLainnya(): Boolean = id == KategoriBawaan.LAINNYA

@@ -61,6 +61,13 @@ interface ChatRepository {
     suspend fun refresh()
 
     /**
+     * Tandai seluruh pesan masuk pada percakapan ini sudah dibaca oleh
+     * pengguna aktif (server: `tandai_percakapan_dibaca`, db/0059) dan
+     * kosongkan `unreadCount` utas di cache lokal.
+     */
+    suspend fun markRead(conversationId: String) = Unit
+
+    /**
      * Kirim ulang pesan yang tertahan di antrean lokal.
      *
      * Dipanggil otomatis saat jaringan kembali (lihat AppContainer) dan saat

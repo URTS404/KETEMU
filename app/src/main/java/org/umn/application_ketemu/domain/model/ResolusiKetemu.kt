@@ -25,7 +25,11 @@ data class ResolusiKetemu(
     val note: String? = null,
     val decisionNote: String? = null,
     val createdAt: Long,
-    val decidedAt: Long? = null
+    val decidedAt: Long? = null,
+    /** Path foto bukti di bucket privat `resolusi-bukti` (db/0060). */
+    val proofPhotoPath: String? = null,
+    /** URL bertanda tangan sementara untuk menampilkan foto bukti. */
+    val proofPhotoUrl: String? = null
 ) {
     /** Masih menunggu keputusan petugas. */
     val menunggu: Boolean get() = status == StatusResolusi.MENUNGGU

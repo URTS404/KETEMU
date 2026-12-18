@@ -4,7 +4,10 @@ package org.umn.application_ketemu.domain.model
 enum class TargetPengumuman(val label: String) {
     SEMUA("Semua pengguna"),
     PERAN("Peran tertentu"),
-    FAKULTAS("Fakultas tertentu")
+    FAKULTAS("Fakultas tertentu"),
+
+    /** Khusus satu akun (dibuat sistem, mis. pemberitahuan pencabutan satpam). */
+    PENGGUNA("Pengguna tertentu")
 }
 
 /**
@@ -32,6 +35,7 @@ data class Pengumuman(
             TargetPengumuman.SEMUA -> "Semua pengguna"
             TargetPengumuman.PERAN -> "Peran: ${targetNilai ?: "-"}"
             TargetPengumuman.FAKULTAS -> "Fakultas: ${targetNilai ?: "-"}"
+            TargetPengumuman.PENGGUNA -> "Khusus pengguna"
         }
 
     /**
@@ -42,6 +46,7 @@ data class Pengumuman(
     fun labelSasaran(): String = when (target) {
         TargetPengumuman.SEMUA -> "Semua Pengguna"
         TargetPengumuman.PERAN -> labelPeran(targetNilai)
+        TargetPengumuman.PENGGUNA -> "Khusus kamu"
         TargetPengumuman.FAKULTAS -> targetNilai
             ?.replace('_', ' ')
             ?.trim()
@@ -65,11 +70,12 @@ data class Pengumuman(
      * (USER/DOSEN/STAFF/SATPAM/ADMIN); [fakultas] null berarti akun belum
      * mengisi fakultas sehingga pengumuman bertarget fakultas tidak ditampilkan.
      */
-    fun cocokUntuk(roleKode: String, fakultas: String?): Boolean = when (target) {
+    fun cocokUntuk(roleKode: String, fakultas: String?, userId: String? = null): Boolean = when (target) {
         TargetPengumuman.SEMUA -> true
         TargetPengumuman.PERAN -> targetNilai.equals(roleKode, ignoreCase = true)
         TargetPengumuman.FAKULTAS -> !fakultas.isNullOrBlank() &&
             targetNilai.equals(fakultas.trim(), ignoreCase = true)
+        TargetPengumuman.PENGGUNA -> userId != null && targetNilai == userId
     }
 }
 
@@ -82,6 +88,10 @@ data class Pengumuman(
 fun popupPengumuman(daftar: List<Pengumuman>, sudahDilihat: Set<String>): Pengumuman? =
     daftar.firstOrNull { it.id !in sudahDilihat }
 
+/** Jumlah pengumuman yang belum pernah dilihat pengguna ini (untuk badge & aksi "Tandai dilihat"). */
+fun jumlahBelumDilihat(daftar: List<Pengumuman>, sudahDilihat: Set<String>): Int =
+    daftar.count { it.id !in sudahDilihat }
+
 /**
  * Pengumuman yang layak tampil untuk satu pembaca, terbaru lebih dulu.
  *
@@ -92,9 +102,10 @@ fun pengumumanTayang(
     daftar: List<Pengumuman>,
     roleKode: String,
     fakultas: String?,
-    sekarang: Long = System.currentTimeMillis()
+    sekarang: Long = System.currentTimeMillis(),
+    userId: String? = null
 ): List<Pengumuman> = daftar
-    .filter { it.sudahTayang(sekarang) && it.cocokUntuk(roleKode, fakultas) }
+    .filter { it.sudahTayang(sekarang) && it.cocokUntuk(roleKode, fakultas, userId) }
     .sortedByDescending { it.publishAt }
 /** Nama peran yang ramah dibaca; kode tak dikenal dikembalikan apa adanya. */
 fun labelPeran(kode: String?): String = when (kode?.uppercase()) {
@@ -146,8 +157,15 @@ fun akhirHari(sekarang: Long = System.currentTimeMillis()): Long =
  */
 fun pilihanSasaran(target: TargetPengumuman): List<Pair<String, String>> = when (target) {
     TargetPengumuman.SEMUA -> emptyList()
+    // Admin tidak dijadikan sasaran pengumuman: pengirim pengumuman adalah
+    // admin sendiri, dan pengumuman untuk admin hanya membingungkan (admin
+    // tetap bisa membaca semua pengumuman lewat panel/RLS).
     TargetPengumuman.PERAN ->
-        UserRole.entries.map { it.name to it.labelSingkat }
+        UserRole.entries
+            .filter { it != UserRole.ADMIN }
+            .map { it.name to it.labelSingkat }
     TargetPengumuman.FAKULTAS ->
         PilihanProfil.FAKULTAS.map { it to it }
+    // Target pengguna tertentu dibuat sistem, bukan dipilih admin.
+    TargetPengumuman.PENGGUNA -> emptyList()
 }

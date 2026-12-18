@@ -17,7 +17,14 @@ data class ChatThread(
     val partnerRole: String,
     val lastMessage: String,
     val lastMessageAt: Long,
-    val unreadCount: Int = 0
+    val unreadCount: Int = 0,
+    /**
+     * `true` bila pengguna aktif adalah pemilik atau lawan bicara percakapan;
+     * `false` untuk petugas yang sekadar mengawasi semua utas. Dipakai agar
+     * notifikasi chat luar aplikasi hanya dikirim ke pihak yang benar-benar
+     * bercakapan.
+     */
+    val isParticipant: Boolean = true
 )
 
 /** Balasan cepat untuk petugas (opsi 5C yang dipilih user). */
