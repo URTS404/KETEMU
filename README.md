@@ -89,6 +89,6 @@ Aplikasi berbicara langsung ke Supabase, jadi build dari source membutuhkan kred
    ```
 
    (kunci `SUPABASE_ANON_KEY` juga diterima sebagai nama alternatif pada konfigurasi build).
-3. Skrip SQL Supabase (`0001_schema.sql` sampai `0061_alasan_arsip.sql`) **tidak disertakan di repositori** — berkasnya ada pada arsip pengumpulan. Jalankan berurutan di SQL Editor Supabase untuk menyiapkan tabel, enum, Row Level Security, trigger, fungsi RPC, bucket Storage, dan jadwal pengingat (`pg_cron`).
+3. Skrip SQL Supabase (`0001_schema.sql` sampai `0065_batas_klaim_ditolak.sql`) **tidak disertakan di repositori** — berkasnya ada pada arsip pengumpulan. Jalankan berurutan di SQL Editor Supabase untuk menyiapkan tabel, enum, Row Level Security, trigger, fungsi RPC, bucket Storage, dan jadwal pengingat (`pg_cron`).
 
 Tanpa `SUPABASE_URL` dan kunci publik, aplikasi tetap terpasang tetapi layar login menampilkan pesan koneksi server belum disiapkan dan tidak ada data contoh yang diambil dari server. Kunci `service_role`/secret tidak boleh dimasukkan ke aplikasi maupun repositori.

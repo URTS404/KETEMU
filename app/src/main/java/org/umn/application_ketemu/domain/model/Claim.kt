@@ -60,3 +60,35 @@ fun labelAlasanTolak(kode: String?): String? {
     if (bersih.isEmpty()) return null
     return AlasanTolakKlaim.entries.firstOrNull { it.kode == bersih }?.label ?: bersih
 }
+
+/**
+ * Batas pengajuan ulang klaim: pengklaim yang ditolak boleh mencoba lagi
+ * sampai 3 kali ditolak untuk laporan yang sama (db/0065). Setelah itu
+ * klaim untuk laporan itu tidak bisa diajukan lagi (UI + server menolak).
+ */
+const val BATAS_PENOLAKAN_KLAIM = 3
+
+/** Jumlah klaim milik [claimantId] pada [reportId] yang berstatus DITOLAK. */
+fun jumlahKlaimDitolak(claims: List<Claim>, reportId: String, claimantId: String): Int =
+    claims.count {
+        it.reportId == reportId && it.claimantId == claimantId && it.status == ClaimStatus.DITOLAK
+    }
+
+/** Sisa kesempatan mengajukan klaim setelah penolakan; 0 berarti habis. */
+fun sisaKesempatanKlaim(claims: List<Claim>, reportId: String, claimantId: String): Int =
+    (BATAS_PENOLAKAN_KLAIM - jumlahKlaimDitolak(claims, reportId, claimantId)).coerceAtLeast(0)
+
+/**
+ * Urutan penolakan ke-berapa untuk sebuah klaim DITOLAK (1..3), dihitung dari
+ * riwayat klaim DITOLAK pengklaim yang sama pada laporan yang sama.
+ */
+fun urutanPenolakanKlaim(claims: List<Claim>, klaim: Claim): Int {
+    val sama = claims
+        .filter {
+            it.reportId == klaim.reportId &&
+                it.claimantId == klaim.claimantId &&
+                it.status == ClaimStatus.DITOLAK
+        }
+        .sortedWith(compareBy({ it.decidedAt ?: it.createdAt }, { it.createdAt }, { it.id }))
+    return (sama.indexOfFirst { it.id == klaim.id } + 1).coerceAtLeast(1)
+}

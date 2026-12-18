@@ -147,8 +147,24 @@ class ReportDetailViewModel(
         claimRepository.observeClaims(),
         session.currentUser
     ) { claims, user ->
-        claims.firstOrNull { it.reportId == reportId && it.claimantId == user.id }
+        // Klaim terbaru: setelah DITOLAK, pengguna boleh mengajukan ulang
+        // (sampai 3 kali ditolak, db/0065) sehingga yang ditampilkan adalah
+        // baris klaim paling baru, bukan klaim lama.
+        claims.filter { it.reportId == reportId && it.claimantId == user.id }
+            .maxByOrNull { it.createdAt }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Sisa kesempatan mengajukan klaim untuk laporan ini (3 - jumlah ditolak). */
+    val sisaKesempatanLaporan: StateFlow<Int> = combine(
+        claimRepository.observeClaims(),
+        session.currentUser
+    ) { claims, user ->
+        org.umn.application_ketemu.domain.model.sisaKesempatanKlaim(claims, reportId, user.id)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        org.umn.application_ketemu.domain.model.BATAS_PENOLAKAN_KLAIM
+    )
 
     /**
      * Klaim milik pengguna aktif yang menautkan laporan HILANG ini sebagai bukti
@@ -172,6 +188,23 @@ class ReportDetailViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
+     * Sisa kesempatan untuk kartu klaim yang tampil (bisa klaim atas laporan
+     * temuan ini, atau klaim tertaut ke laporan HILANG yang sedang dibuka).
+     */
+    val sisaKesempatanKartu: StateFlow<Int> = combine(
+        claimRepository.observeClaims(),
+        klaimKartu,
+        session.currentUser
+    ) { claims, kartu, user ->
+        val idLaporan = kartu?.reportId ?: reportId
+        org.umn.application_ketemu.domain.model.sisaKesempatanKlaim(claims, idLaporan, user.id)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        org.umn.application_ketemu.domain.model.BATAS_PENOLAKAN_KLAIM
+    )
+
+    /**
      * Menentukan apakah tombol "Ini Barang Saya" layak ditampilkan: barang
      * TEMUAN, sudah dititipkan di pos (atau siap diambil), masih aktif, bukan
      * laporan pengguna sendiri, belum pernah diklaim, dan pengguna bukan petugas
@@ -180,15 +213,18 @@ class ReportDetailViewModel(
     val canClaim: StateFlow<Boolean> = combine(
         uiState,
         myClaim,
-        session.currentUser
-    ) { state, claim, user ->
+        session.currentUser,
+        sisaKesempatanLaporan
+    ) { state, claim, user, sisa ->
         val report = (state as? UiState.Success)?.data ?: return@combine false
         report.type == ItemType.FOUND &&
             !report.isArchived &&
             report.status in CLAIMABLE_STATUSES &&
             report.ownerId != user.id &&
             !user.role.canModerate &&
-            claim == null
+            sisa > 0 &&
+            (claim == null ||
+                claim.status == org.umn.application_ketemu.domain.model.ClaimStatus.DITOLAK)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /**
@@ -327,8 +363,16 @@ class ReportDetailViewModel(
                 return@launch
             }
 
-            myClaim.value != null -> {
+            myClaim.value?.takeIf {
+                it.status == org.umn.application_ketemu.domain.model.ClaimStatus.MENUNGGU ||
+                    it.status == org.umn.application_ketemu.domain.model.ClaimStatus.DISETUJUI
+            } != null -> {
                 _message.value = ClaimUiText.ALREADY_SUBMITTED
+                return@launch
+            }
+
+            sisaKesempatanLaporan.value <= 0 -> {
+                _message.value = ClaimUiText.KESEMPATAN_HABIS
                 return@launch
             }
 
@@ -372,6 +416,8 @@ class ReportDetailViewModel(
             _message.value = when {
                 e.isDuplicateClaim() || mentah.contains("klaim aktif", ignoreCase = true) ->
                     ClaimUiText.ALREADY_ACTIVE
+                mentah.contains("Kesempatan klaim habis", ignoreCase = true) ->
+                    ClaimUiText.KESEMPATAN_HABIS
                 mentah.contains("Terlalu banyak klaim ditolak", ignoreCase = true) ->
                     ClaimUiText.RATE_LIMITED
                 mentah.contains("24 jam", ignoreCase = true) ->

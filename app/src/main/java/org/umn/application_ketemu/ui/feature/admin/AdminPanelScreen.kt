@@ -30,6 +30,7 @@ import org.umn.application_ketemu.ui.di.adminArsipViewModelFactory
 import org.umn.application_ketemu.ui.di.adminAuditViewModelFactory
 import org.umn.application_ketemu.ui.di.adminClaimsViewModelFactory
 import org.umn.application_ketemu.ui.di.adminDashboardViewModelFactory
+import org.umn.application_ketemu.ui.di.adminDitolakViewModelFactory
 import org.umn.application_ketemu.ui.di.adminKategoriViewModelFactory
 import org.umn.application_ketemu.ui.di.adminKeysViewModelFactory
 import org.umn.application_ketemu.ui.di.adminLokasiViewModelFactory
@@ -89,7 +90,7 @@ fun AdminPanelScreen(
 
     val subjudul = when (tabAktif) {
         PanelTab.RINGKASAN -> "Kendali sistem • ringkasan & statistik"
-        PanelTab.OPERASIONAL -> "Verifikasi, klaim, resolusi, dan arsip laporan"
+        PanelTab.OPERASIONAL -> "Verifikasi, klaim, resolusi, arsip, dan riwayat penolakan"
         PanelTab.DATA_AKSES -> "Akun, kunci akses, dan master data"
         PanelTab.SISTEM -> "Pengumuman, pengaturan, dan jejak audit"
         PanelTab.RIWAYAT -> "Arsip laporan & log aktivitas"
@@ -245,7 +246,7 @@ private fun HubOperasional(
 ) {
     val container = LocalAppContainer.current
     HubScaffold(
-        labels = listOf("Verifikasi", "Klaim", "Resolusi", "Arsip"),
+        labels = listOf("Verifikasi", "Klaim", "Resolusi", "Arsip", "Ditolak"),
         sub = sub,
         onSub = onSub
     ) {
@@ -271,11 +272,17 @@ private fun HubOperasional(
                     onOpenChat = onOpenChatReport
                 )
             }
-            else -> {
+            3 -> {
                 val viewModel: AdminArsipViewModel = viewModel(
                     factory = adminArsipViewModelFactory(container)
                 )
                 AdminArsipScreen(viewModel = viewModel)
+            }
+            else -> {
+                val viewModel: AdminDitolakViewModel = viewModel(
+                    factory = adminDitolakViewModelFactory(container)
+                )
+                AdminDitolakScreen(viewModel = viewModel)
             }
         }
     }

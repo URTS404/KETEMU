@@ -99,6 +99,7 @@ fun ReportDetailScreen(
     val myClaim by viewModel.myClaim.collectAsStateWithLifecycle()
     val klaimKartu by viewModel.klaimKartu.collectAsStateWithLifecycle()
     val canClaim by viewModel.canClaim.collectAsStateWithLifecycle()
+    val sisaKesempatanKlaim by viewModel.sisaKesempatanKartu.collectAsStateWithLifecycle()
     val canChat by viewModel.canChat.collectAsStateWithLifecycle()
     val isOwner by viewModel.isOwner.collectAsStateWithLifecycle()
     val bolehLihatDetail by viewModel.bolehLihatDetail.collectAsStateWithLifecycle()
@@ -268,6 +269,7 @@ fun ReportDetailScreen(
                 candidates = candidates,
                 myClaim = klaimKartu,
                 canClaim = canClaim,
+                sisaKesempatanKlaim = sisaKesempatanKlaim,
                 canChat = canChat,
                 onClaimClick = { showClaimForm = true },
                 bolehLihatDetail = bolehLihatDetail,
@@ -536,7 +538,9 @@ private fun MyClaimCard(
     claim: Claim,
     modifier: Modifier = Modifier,
     sedangBatal: Boolean = false,
-    onBatalkan: () -> Unit = {}
+    onBatalkan: () -> Unit = {},
+    sisaKesempatan: Int? = null,
+    onAjukanUlang: (() -> Unit)? = null
 ) {
     val sudahDiambil = claim.handedOverAt != null
     val (statusText, statusColor) = when {
@@ -615,6 +619,24 @@ private fun MyClaimCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (sisaKesempatan != null) {
+                        val batas = org.umn.application_ketemu.domain.model.BATAS_PENOLAKAN_KLAIM
+                        Text(
+                            text = if (sisaKesempatan > 0) {
+                                "Kesempatan klaim ulang: $sisaKesempatan dari $batas kali."
+                            } else {
+                                "Kesempatan klaim habis — klaim untuk barang ini sudah ditolak " +
+                                    "$batas kali. Hubungi petugas pos bila barang benar milik Anda."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (sisaKesempatan > 0) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            }
+                        )
+                    }
                 }
 
                 else -> {
@@ -631,6 +653,24 @@ private fun MyClaimCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
+
+            if (claim.status == ClaimStatus.DITOLAK && onAjukanUlang != null) {
+                Button(
+                    onClick = onAjukanUlang,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.tertiary,
+                        contentColor = MaterialTheme.colorScheme.onTertiary
+                    )
+                ) {
+                    Text(
+                        text = "Ajukan klaim ulang",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
         }
     }
 }
@@ -641,6 +681,7 @@ private fun DetailContent(
     candidates: List<Report>,
     myClaim: Claim?,
     canClaim: Boolean,
+    sisaKesempatanKlaim: Int,
     canChat: Boolean,
     onClaimClick: () -> Unit,
     bolehLihatDetail: Boolean,
@@ -882,14 +923,36 @@ private fun DetailContent(
                 }
             }
 
-            // Satu pengguna satu klaim per barang: setelah klaim dikirim (atau
-            // sudah diputuskan), tombol diganti kartu status supaya tidak ada
-            // pengajuan ganda dan kode pengambilan tetap terlihat.
-            if (myClaim != null) {
+            // Satu pengguna satu klaim aktif per barang. Klaim yang DITOLAK boleh
+            // diajukan ulang sampai 3 kali (db/0065): kartu menampilkan alasan
+            // penolakan, sisa kesempatan, dan tombol ajukan ulang selama
+            // kesempatan masih ada. Setelah 3 kali ditolak, tombolnya tidak muncul.
+            if (myClaim != null && myClaim.status != ClaimStatus.DITOLAK) {
                 MyClaimCard(
                     claim = myClaim,
                     sedangBatal = sedangBatalKlaim,
                     onBatalkan = onBatalkanKlaim
+                )
+            } else if (myClaim != null && myClaim.status == ClaimStatus.DITOLAK) {
+                val bisaAjukanUlang = if (report.type == ItemType.FOUND) {
+                    canClaim
+                } else {
+                    sisaKesempatanKlaim > 0
+                }
+                MyClaimCard(
+                    claim = myClaim,
+                    sisaKesempatan = sisaKesempatanKlaim,
+                    onAjukanUlang = if (bisaAjukanUlang) {
+                        {
+                            if (report.type == ItemType.FOUND) {
+                                onClaimClick()
+                            } else {
+                                // Dari detail laporan HILANG: buka laporan temuan
+                                // tertaut untuk mengajukan klaim ulang di sana.
+                                onOpenReport(myClaim.reportId)
+                            }
+                        }
+                    } else null
                 )
             } else if (canClaim) {
                 Button(

@@ -18,6 +18,10 @@ internal object ClaimUiText {
         "Laporan hilang yang dipilih tidak valid atau sudah diarsipkan."
     const val RATE_LIMITED =
         "Terlalu banyak klaim Anda ditolak dalam 7 hari terakhir. Ajukan klaim langsung ke petugas pos."
+    /** Klaim sudah 3 kali ditolak untuk barang ini (db/0065) — tidak bisa lagi. */
+    const val KESEMPATAN_HABIS =
+        "Kesempatan klaim habis: klaim Anda untuk barang ini sudah ditolak 3 kali. " +
+            "Hubungi petugas pos bila barang benar milik Anda."
     const val BELUM_VERIFIKASI =
         "Akun belum diverifikasi, jadi belum bisa mengajukan klaim. Hubungi admin KETEMU."
     const val OWN_REPORT = "Ini laporan Anda sendiri, jadi tidak perlu diklaim."

@@ -281,6 +281,18 @@ fun adminClaimsViewModelFactory(container: AppContainer): ViewModelProvider.Fact
         }
     }
 
+/** Panel petugas: tab "Ditolak" — klaim & resolusi yang ditolak (db/0065). */
+fun adminDitolakViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
+    viewModelFactory {
+        initializer {
+            org.umn.application_ketemu.ui.feature.admin.AdminDitolakViewModel(
+                claimRepository = container.claimRepository,
+                resolusiRepository = container.resolusiRepository,
+                session = container.session
+            )
+        }
+    }
+
 /** Kotak masuk: Notifikasi + Pengumuman dalam dua tab (lonceng Beranda). */
 fun kotakMasukViewModelFactory(container: AppContainer): ViewModelProvider.Factory =
     viewModelFactory {
