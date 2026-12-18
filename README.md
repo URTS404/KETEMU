@@ -44,7 +44,7 @@ Pengerjaan proyek memakai metodologi **Agile (Iterative Development)** dengan pe
 - Merancang design system dan Custom Material 3 theme (palet teal–emas, mode terang/gelap, tipografi, shape) beserta logo, ikon peluncur, dan splash screen.
 - Membangun layar Beranda, Detail Laporan, Buat Laporan, Pesan/Percakapan, Profil, dan layar autentikasi; juga komponen bersama seperti `BottomDock`, `FotoZoomDialog`, `LayarAdaptif`, dan `PhotoPickerField`.
 - Mengimplementasikan fitur native: kamera (CameraX), lokasi GPS + peta OpenStreetMap, notifikasi sistem, dan pencarian barang dengan foto.
-- Menyiapkan backend Supabase: skema dan migrasi SQL `db/0001`–`0061` (tabel, enum, RLS, trigger, fungsi RPC, bucket Storage, jadwal `pg_cron`) serta integrasi Auth, Postgres, Storage, dan Realtime.
+- Menyiapkan backend Supabase: skema dan migrasi SQL (tabel, enum, RLS, trigger, fungsi RPC, bucket Storage, jadwal `pg_cron`) serta integrasi Auth, Postgres, Storage, dan Realtime.
 
 ### 3. Indra Rizky Raharja (Quality Assurance & Debugging)
 - Melakukan pengujian fungsional pada setiap layar dan alur navigasi, termasuk pengiriman argumen `reportId` dari daftar ke detail serta state yang bergantung pada data server.
@@ -86,6 +86,6 @@ Aplikasi berbicara langsung ke Supabase, jadi build dari source membutuhkan kred
    ```
 
    (kunci `SUPABASE_ANON_KEY` juga diterima sebagai nama alternatif pada konfigurasi build).
-3. Jalankan skrip SQL di folder `db/` secara berurutan di SQL Editor Supabase: `0001_schema.sql` sampai `0061_alasan_arsip.sql`. Skrip tersebut menyiapkan tabel, enum, Row Level Security, trigger, fungsi RPC, bucket Storage, dan jadwal pengingat (`pg_cron`). Daftar lengkap per berkas ada di `db/README.md`.
+3. Skrip SQL Supabase (`0001_schema.sql` sampai `0061_alasan_arsip.sql`) **tidak disertakan di repositori** — berkasnya ada pada arsip pengumpulan. Jalankan berurutan di SQL Editor Supabase untuk menyiapkan tabel, enum, Row Level Security, trigger, fungsi RPC, bucket Storage, dan jadwal pengingat (`pg_cron`).
 
 Tanpa `SUPABASE_URL` dan kunci publik, aplikasi tetap terpasang tetapi layar login menampilkan pesan koneksi server belum disiapkan dan tidak ada data contoh yang diambil dari server. Kunci `service_role`/secret tidak boleh dimasukkan ke aplikasi maupun repositori.
