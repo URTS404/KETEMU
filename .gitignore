@@ -38,3 +38,8 @@ tools/
 README.txt
 # Tangkapan layar pengujian lokal (dibagikan lewat arsip tugas, bukan repo)
 screenshots/
+
+# ===== Berkas lokal (tidak di-push) =====
+design/
+docs/UAS_IF570L_Kelompok5_Ketemu.docx
+docs/KETEMUversi2.md
