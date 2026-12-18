@@ -55,6 +55,13 @@ class SystemNotifyingNotificationRepositoryTest {
         override fun setEnabled(enabled: Boolean) {
             _enabled.value = enabled
         }
+
+        private val _chatEnabled = MutableStateFlow(true)
+        override val chatEnabled: StateFlow<Boolean> = _chatEnabled
+
+        override fun setChatEnabled(enabled: Boolean) {
+            _chatEnabled.value = enabled
+        }
     }
 
     private fun notification(

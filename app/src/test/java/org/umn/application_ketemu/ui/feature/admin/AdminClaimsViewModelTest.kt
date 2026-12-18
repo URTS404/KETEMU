@@ -216,8 +216,13 @@ class AdminClaimsViewModelTest {
         val dasar = InMemoryClaimRepository(listOf(klaim))
         // Meniru jalur RPC db/0028, yang sudah menulis audit_logs sendiri.
         val serverClaims = object : ClaimRepository by dasar {
-            override suspend fun completeHandover(claimId: String, code: String?) =
-                HandoverResult(berhasil = true, auditDiServer = true)
+            override suspend fun serahTerima(
+                claimId: String,
+                code: String?,
+                identityType: String,
+                identityNote: String,
+                photoPath: String?
+            ) = HandoverResult(berhasil = true, auditDiServer = true)
         }
 
         val reports = InMemoryReportRepository(DummyData.reports())

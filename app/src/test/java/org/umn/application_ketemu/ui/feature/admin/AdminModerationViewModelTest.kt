@@ -142,6 +142,35 @@ class AdminModerationViewModelTest {
     }
 
     @Test
+    fun `arsip dengan alasan menyimpan catatan, audit, dan notifikasi`() = runTest {
+        val fixture = fixtureAs(UserRole.SATPAM)
+
+        fixture.viewModel.archive("rpt-001", "Duplikat laporan")
+
+        val report = fixture.reports.getReport("rpt-001")
+        assertEquals(true, report?.isArchived)
+        assertEquals("Duplikat laporan", report?.archiveNote)
+
+        val audit = fixture.audit.observeEntries().first().single()
+        assertTrue(audit.note.orEmpty().contains("Duplikat laporan"))
+
+        val notification = fixture.notifications.observeNotifications().first().single()
+        assertTrue(notification.message.contains("Alasan: Duplikat laporan"))
+    }
+
+    @Test
+    fun `arsip tanpa alasan tidak menyimpan catatan`() = runTest {
+        val fixture = fixtureAs(UserRole.SATPAM)
+
+        fixture.viewModel.archive("rpt-001")
+
+        assertEquals(true, fixture.reports.getReport("rpt-001")?.isArchived)
+        assertEquals(null, fixture.reports.getReport("rpt-001")?.archiveNote)
+        val notification = fixture.notifications.observeNotifications().first().single()
+        assertTrue(!notification.message.contains("Alasan:"))
+    }
+
+    @Test
     fun `peran user tidak boleh memverifikasi`() = runTest {
         val fixture = fixtureAs(UserRole.USER)
 

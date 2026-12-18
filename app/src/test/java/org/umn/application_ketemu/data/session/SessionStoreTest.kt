@@ -69,4 +69,57 @@ class SessionStoreTest {
         assertFalse(session.isLoggedIn.value)
         assertEquals(akunAsli, session.currentUser.value)
     }
+
+    @Test
+    fun verifikasiDanPeranDariServerLangsungMengubahSesiAktif() {
+        val session = SessionStore()
+        session.signIn(akunAsli.copy(isVerified = false))
+
+        // Admin mengaktifkan verifikasi (polling status akun) → sesi ikut berubah.
+        session.perbaruiStatusAkun(isVerified = true, role = UserRole.USER)
+        assertEquals(true, session.currentUser.value.isVerified)
+
+        // Admin mencabut verifikasi → langsung berlaku tanpa login ulang.
+        session.perbaruiStatusAkun(isVerified = false, role = UserRole.USER)
+        assertEquals(false, session.currentUser.value.isVerified)
+
+        // Peran dari server juga ikut diperbarui.
+        session.perbaruiStatusAkun(isVerified = true, role = UserRole.STAFF)
+        assertEquals(UserRole.STAFF, session.currentUser.value.role)
+    }
+
+    @Test
+    fun statusServerTidakMengubahSesiSaatTidakLogin() {
+        val session = SessionStore()
+        session.signIn(akunAsli.copy(isVerified = false))
+        session.signOut()
+
+        session.perbaruiStatusAkun(isVerified = true, role = UserRole.ADMIN)
+
+        assertEquals(false, session.currentUser.value.isVerified)
+        assertEquals(UserRole.USER, session.currentUser.value.role)
+    }
+
+    @Test
+    fun tandaiDiblokirMenutupSesiDanMengunciLayarBlokir() {
+        val session = SessionStore()
+        session.signIn(akunAsli)
+
+        session.tandaiDiblokir("Spam laporan")
+
+        assertFalse(session.isLoggedIn.value)
+        assertEquals("Spam laporan", session.akunDiblokir.value)
+
+        // Kembali dari layar blokir → kembali ke halaman login (login ulang
+        // tetap ditolak server selama masih diblokir).
+        session.bersihkanStatusBlokir()
+        assertEquals(null, session.akunDiblokir.value)
+
+        // Login baru yang sah membersihkan status blokir.
+        session.tandaiDiblokir(null)
+        assertEquals("", session.akunDiblokir.value)
+        session.signIn(akunAsli)
+        assertEquals(null, session.akunDiblokir.value)
+        assertEquals(true, session.isLoggedIn.value)
+    }
 }

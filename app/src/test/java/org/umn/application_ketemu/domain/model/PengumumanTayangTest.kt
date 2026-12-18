@@ -158,12 +158,47 @@ class PengumumanTayangTest {
     }
 
     @Test
+    fun pengumumanKhususPenggunaHanyaTampilUntukAkunSasaran() {
+        val khusus = Pengumuman(
+            id = "khusus",
+            judul = "Akses Petugas KETEMU Dicabut",
+            pesan = "Halo, gunakan kode sementara 12345678.",
+            target = TargetPengumuman.PENGGUNA,
+            targetNilai = "user-a"
+        )
+
+        assertEquals(
+            listOf("khusus"),
+            pengumumanTayang(listOf(khusus), "USER", null, SEKARANG, userId = "user-a").map { it.id }
+        )
+        assertTrue(
+            pengumumanTayang(listOf(khusus), "USER", null, SEKARANG, userId = "user-b").isEmpty()
+        )
+        assertTrue(pengumumanTayang(listOf(khusus), "ADMIN", null, SEKARANG).isEmpty())
+        assertEquals("Khusus kamu", khusus.labelSasaran())
+        assertTrue(pilihanSasaran(TargetPengumuman.PENGGUNA).isEmpty())
+    }
+
+    @Test
+    fun jumlahBelumDilihatUntukBadgeKotakMasuk() {
+        val daftar = listOf(pengumuman("a"), pengumuman("b"), pengumuman("c"))
+
+        assertEquals(3, jumlahBelumDilihat(daftar, emptySet()))
+        assertEquals(1, jumlahBelumDilihat(daftar, setOf("a", "b")))
+        assertEquals(0, jumlahBelumDilihat(daftar, setOf("a", "b", "c")))
+        assertEquals(0, jumlahBelumDilihat(emptyList(), setOf("x")))
+    }
+
+    @Test
     fun pilihanSasaranMemakaiDaftarResmi() {
         // Peran: nilai yang disimpan harus sama dengan kode UserRole, labelnya
         // ramah dibaca. Tidak ada isian bebas yang bisa salah ketik.
+        // Admin TIDAK ada di daftar: pengumuman tidak ditujukan ke pengirimnya.
         val peran = pilihanSasaran(TargetPengumuman.PERAN)
-        assertEquals(UserRole.entries.size, peran.size)
-        assertEquals(UserRole.entries.map { it.name }, peran.map { it.first })
+        val peranSah = UserRole.entries.filter { it != UserRole.ADMIN }
+        assertEquals(peranSah.size, peran.size)
+        assertEquals(peranSah.map { it.name }, peran.map { it.first })
+        assertTrue(peran.none { it.first == UserRole.ADMIN.name })
         assertTrue(peran.all { it.second.isNotBlank() })
 
         // Fakultas: persis daftar resmi yang dipakai saat pendaftaran.

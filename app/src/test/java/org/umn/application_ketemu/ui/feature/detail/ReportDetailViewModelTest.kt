@@ -122,7 +122,7 @@ class ReportDetailViewModelTest {
 
         assertFalse(fixture.viewModel.canClaim.value)
 
-        fixture.viewModel.submitClaim("Barang ini saya sendiri yang titipkan ke pos")
+        fixture.viewModel.submitClaim("rpt-001", "Barang ini saya sendiri yang titipkan ke pos")
         runCurrent()
 
         assertEquals(ClaimUiText.OWN_REPORT, fixture.viewModel.message.value)
@@ -138,7 +138,7 @@ class ReportDetailViewModelTest {
         assertEquals(ClaimStatus.MENUNGGU, fixture.viewModel.myClaim.value?.status)
         assertFalse(fixture.viewModel.canClaim.value)
 
-        fixture.viewModel.submitClaim("Tutup botol penyok di pinggir dan ada nama di bawah")
+        fixture.viewModel.submitClaim("rpt-001", "Tutup botol penyok di pinggir dan ada nama di bawah")
         runCurrent()
 
         assertEquals(ClaimUiText.ALREADY_SUBMITTED, fixture.viewModel.message.value)
@@ -151,7 +151,7 @@ class ReportDetailViewModelTest {
         startCollecting(fixture.viewModel)
         runCurrent()
 
-        fixture.viewModel.submitClaim("Gagang kayu ada inisial R dan tali hitam di ujung")
+        fixture.viewModel.submitClaim("rpt-001", "Gagang kayu ada inisial R dan tali hitam di ujung")
         runCurrent()
 
         val claim = fixture.claims.observeClaims().first()
@@ -170,7 +170,7 @@ class ReportDetailViewModelTest {
         startCollecting(fixture.viewModel)
         runCurrent()
 
-        fixture.viewModel.submitClaim("biru")
+        fixture.viewModel.submitClaim("rpt-001", "biru")
         runCurrent()
 
         assertEquals(ClaimUiText.ANSWER_TOO_SHORT, fixture.viewModel.message.value)

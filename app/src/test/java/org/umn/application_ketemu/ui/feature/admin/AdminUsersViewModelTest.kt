@@ -13,7 +13,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.umn.application_ketemu.data.dummy.DummyData
-import org.umn.application_ketemu.data.repository.InMemoryStaffKeyRepository
 import org.umn.application_ketemu.data.repository.InMemoryUserRepository
 import org.umn.application_ketemu.data.session.SessionStore
 import org.umn.application_ketemu.domain.model.UserRole
@@ -55,7 +54,6 @@ class AdminUsersViewModelTest {
         return Fixture(
             AdminUsersViewModel(
                 users,
-                InMemoryStaffKeyRepository(),
                 org.umn.application_ketemu.data.repository.InMemoryChatRepository(),
                 session
             ),
@@ -96,18 +94,14 @@ class AdminUsersViewModelTest {
     }
 
     @Test
-    fun `kenaikan menjadi STAFF wajib memakai kunci`() = runTest {
+    fun `admin dapat menaikkan peran menjadi STAFF langsung tanpa kunci`() = runTest {
         val fixture = fixtureAs(UserRole.ADMIN)
 
         fixture.viewModel.changeRole(DummyData.student.id, UserRole.STAFF)
 
         val student = fixture.users.observeUsers().value
             .first { it.id == DummyData.student.id }
-        assertEquals(UserRole.USER, student.role)
-        assertEquals(
-            "Pakai kunci staf untuk mengangkat akun menjadi STAFF.",
-            fixture.viewModel.uiState.value.message
-        )
+        assertEquals(UserRole.STAFF, student.role)
     }
 
     @Test

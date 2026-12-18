@@ -27,7 +27,9 @@ class ChatRowMappingTest {
         partnerName = "Siti Uas",
         partnerRole = "USER",
         lastMessage = "Barangnya masih ada?",
-        lastMessageAt = "2026-11-19T10:15:00+00:00"
+        lastMessageAt = "2026-11-19T10:15:00+00:00",
+        unreadCount = 3,
+        isParticipant = true
     )
 
     @Test
@@ -39,6 +41,16 @@ class ChatRowMappingTest {
         assertEquals("Payung Lipat Biru", thread.reportTitle)
         assertEquals("Barangnya masih ada?", thread.lastMessage)
         assertTrue(thread.lastMessageAt > 0L)
+        assertEquals(3, thread.unreadCount)
+        assertTrue(thread.isParticipant)
+    }
+
+    @Test
+    fun `unread count negatif dijepit ke nol dan status partisipan terbawa`() {
+        val thread = row().copy(unreadCount = -2, isParticipant = false).toThread(ownerId)!!
+
+        assertEquals(0, thread.unreadCount)
+        assertFalse(thread.isParticipant)
     }
 
     @Test
