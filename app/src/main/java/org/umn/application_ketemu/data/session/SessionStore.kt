@@ -52,15 +52,54 @@ class SessionStore {
     private val _isLoggedIn = MutableStateFlow(false)
     val isLoggedIn: StateFlow<Boolean> = _isLoggedIn.asStateFlow()
 
+    /**
+     * Status blokir akun yang terdeteksi otomatis (saat sesi dipulihkan atau
+     * polling status). `null` = tidak diblokir; string kosong = diblokir tanpa
+     * alasan tertulis. Non-null menahan aplikasi di layar akun diblokir.
+     */
+    private val _akunDiblokir = MutableStateFlow<String?>(null)
+    val akunDiblokir: StateFlow<String?> = _akunDiblokir.asStateFlow()
+
     /** Membuka sesi memakai profil pengguna yang sudah terautentikasi. */
     fun signIn(user: UserProfile) {
         authenticatedUser = user
         _currentUser.value = user
+        _akunDiblokir.value = null
         _isLoggedIn.value = true
     }
 
     fun signOut() {
         _isLoggedIn.value = false
+        _akunDiblokir.value = null
+    }
+
+    /** Tandai akun diblokir admin: keluar dari sesi dan kunci UI ke layar blokir. */
+    fun tandaiDiblokir(alasan: String?) {
+        _isLoggedIn.value = false
+        _akunDiblokir.value = alasan?.trim().orEmpty()
+    }
+
+    /** Pengguna menekan "Kembali" di layar blokir: pulihkan halaman login. */
+    fun bersihkanStatusBlokir() {
+        _akunDiblokir.value = null
+    }
+
+    /**
+     * Perbarui status verifikasi/peran akun dari server (polling status akun)
+     * supaya aksi yang bergantung pada verifikasi langsung mengikuti perubahan
+     * admin tanpa restart atau login ulang.
+     */
+    fun perbaruiStatusAkun(isVerified: Boolean, role: UserRole?) {
+        if (!_isLoggedIn.value) return
+        val lama = authenticatedUser
+        val baru = lama.copy(
+            isVerified = isVerified,
+            role = role ?: lama.role
+        )
+        if (baru != lama) {
+            authenticatedUser = baru
+            _currentUser.value = baru
+        }
     }
 
     /**

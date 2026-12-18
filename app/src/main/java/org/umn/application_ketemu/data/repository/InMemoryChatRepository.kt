@@ -79,6 +79,12 @@ class InMemoryChatRepository(
 
     override suspend fun refresh() = Unit
 
+    override suspend fun markRead(conversationId: String) {
+        threads.value = threads.value.map {
+            if (it.id == conversationId) it.copy(unreadCount = 0) else it
+        }
+    }
+
     override fun templates(): List<TemplateReply> = listOf(
         TemplateReply("Barang ada di Pos", "Barangnya ada di Pos Basement, silakan datang dengan membawa KTM."),
         TemplateReply("Sedang diperiksa", "Terima kasih informasinya, barang sedang kami periksa di Pos.")

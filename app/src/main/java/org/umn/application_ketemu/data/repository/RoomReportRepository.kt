@@ -37,6 +37,7 @@ import org.umn.application_ketemu.data.local.ReportEntity
 import org.umn.application_ketemu.data.local.toDomain
 import org.umn.application_ketemu.data.local.toEntity
 import org.umn.application_ketemu.data.remote.REPORT_SELECT_COLUMNS
+import org.umn.application_ketemu.data.remote.REPORT_SELECT_COLUMNS_LAMA
 import org.umn.application_ketemu.data.remote.ReportRow
 import org.umn.application_ketemu.data.remote.toDomain
 import org.umn.application_ketemu.domain.model.HasilCariFoto
@@ -156,12 +157,19 @@ class RoomReportRepository(
         sinkronkan()
     }
 
-    override suspend fun setArchived(reportId: String, archived: Boolean) {
-        ubahLokal(reportId) { it.copy(isArchived = archived, syncStatus = SyncStatus.PENDING.name) }
+    override suspend fun setArchived(reportId: String, archived: Boolean, alasan: String?) {
+        val catatan = if (archived) alasan?.trim()?.takeIf { it.isNotEmpty() } else null
+        ubahLokal(reportId) {
+            it.copy(
+                isArchived = archived,
+                archiveNote = catatan,
+                syncStatus = SyncStatus.PENDING.name
+            )
+        }
         antrekan(
             reportId,
             OutboxKind.ARCHIVE,
-            json.encodeToString(ArsipPayload.serializer(), ArsipPayload(archived))
+            json.encodeToString(ArsipPayload.serializer(), ArsipPayload(archived, catatan))
         )
         sinkronkan()
     }
@@ -402,6 +410,37 @@ class RoomReportRepository(
     /** Dipakai pull-to-refresh di Beranda, Aktivitas, dan Pesan. */
     override suspend fun segarkanDariServer() = sinkronkanSekarang()
 
+    /**
+     * Membaca riwayat status laporan (db/0052) dari server untuk timeline detail.
+     * Offline/belum migrasi -> daftar kosong; timeline tetap tampil memakai
+     * waktu cadangan dari model laporan.
+     */
+    override suspend fun riwayatStatus(
+        reportId: String
+    ): List<org.umn.application_ketemu.domain.model.RiwayatStatus> = runCatching {
+        client.postgrest
+            .from(TABLE_RIWAYAT)
+            .select(columns = Columns.raw("status,changed_at,note")) {
+                filter { eq("report_id", reportId) }
+                order("changed_at", Order.ASCENDING)
+            }
+            .decodeList<RiwayatRow>()
+            .mapNotNull { baris ->
+                val status = runCatching { ReportStatus.valueOf(baris.status) }.getOrNull()
+                    ?: return@mapNotNull null
+                val waktu = baris.changedAt?.let { teks ->
+                    runCatching {
+                        java.time.OffsetDateTime.parse(teks).toInstant().toEpochMilli()
+                    }.getOrNull()
+                } ?: return@mapNotNull null
+                org.umn.application_ketemu.domain.model.RiwayatStatus(
+                    status = status,
+                    changedAt = waktu,
+                    note = baris.note
+                )
+            }
+    }.getOrDefault(emptyList())
+
     private suspend fun sinkronkan() {
         if (kunciSinkron.isLocked) return
         kunciSinkron.withLock {
@@ -480,8 +519,8 @@ class RoomReportRepository(
         val url = unggahSaja(entri) ?: return false
 
         val tersimpanDiServer = runCatching {
-            client.postgrest.from(TABLE).update({ set("photo_url", url) }) {
-                filter { eq("id", entri.id) }
+            client.postgrest.from(TABLE_PRIBADI).update({ set("photo_url", url) }) {
+                filter { eq("report_id", entri.id) }
             }
         }.onFailure {
             Log.w(TAG, "simpan photo_url ${entri.id} gagal: ${it.message}")
@@ -554,11 +593,35 @@ class RoomReportRepository(
                 val mentah = json.decodeFromString(LaporanPayload.serializer(), entri.payload)
                 // Foto laporan offline masih berupa berkas di perangkat ini.
                 // Unggah dulu supaya yang masuk ke server adalah URL yang bisa
-                // dibuka semua pengguna; bila gagal, laporan tetap dikirim tanpa
-                // foto (bukan dengan URI lokal) dan perbaikiFotoLokal() menyusul.
+                // dibuka pemilik & petugas; bila gagal, laporan tetap dikirim
+                // tanpa foto (bukan dengan URI lokal) dan perbaikiFotoLokal()
+                // menyusul.
                 val urlFoto = mentah.photoUrl
                     ?: laporan.findById(entri.reportId)?.let { unggahSaja(it) }
-                client.postgrest.from(TABLE).insert(mentah.copy(photoUrl = urlFoto))
+                // Kolom publik (boleh dilihat semua pengguna) masuk ke `reports`.
+                client.postgrest.from(TABLE).insert(
+                    LaporanPublikPayload(
+                        id = mentah.id,
+                        ownerId = mentah.ownerId,
+                        type = mentah.type,
+                        title = mentah.title,
+                        categoryId = mentah.categoryId,
+                        lastSeenLocation = mentah.lastSeenLocation,
+                        latitude = mentah.latitude,
+                        longitude = mentah.longitude,
+                        posId = mentah.posId,
+                        status = mentah.status
+                    )
+                )
+                // Deskripsi & foto masuk tabel privat (db/0051): hanya pemilik
+                // dan petugas yang bisa membacanya lewat RLS.
+                client.postgrest.from(TABLE_PRIBADI).upsert(
+                    DetailPribadiPayload(
+                        reportId = mentah.id,
+                        description = mentah.description,
+                        photoUrl = urlFoto
+                    )
+                )
             }
 
             OutboxKind.UPDATE_STATUS -> {
@@ -570,8 +633,22 @@ class RoomReportRepository(
 
             OutboxKind.ARCHIVE -> {
                 val isi = json.decodeFromString(ArsipPayload.serializer(), entri.payload)
-                client.postgrest.from(TABLE).update({ set("is_archived", isi.archived) }) {
-                    filter { eq("id", entri.reportId) }
+                val catatan = if (isi.archived) isi.alasan?.trim()?.takeIf { it.isNotEmpty() } else null
+                // Kolom archive_note opsional: bila db/0061 belum dijalankan di
+                // server, PostgREST menolak seluruh UPDATE. Ulangi tanpa kolom
+                // itu supaya arsip/pulihkan tetap tersimpan.
+                runCatching {
+                    client.postgrest.from(TABLE).update({
+                        set("is_archived", isi.archived)
+                        set("archive_note", catatan)
+                    }) {
+                        filter { eq("id", entri.reportId) }
+                    }
+                }.onFailure { gagal ->
+                    Log.w(TAG, "simpan archive_note gagal (db/0061 belum jalan?), ulangi tanpa catatan: ${gagal.message}")
+                    client.postgrest.from(TABLE).update({ set("is_archived", isi.archived) }) {
+                        filter { eq("id", entri.reportId) }
+                    }
                 }
             }
 
@@ -598,12 +675,25 @@ class RoomReportRepository(
 
     /** Menimpa cache lokal dengan snapshot server (baris PENDING dipertahankan). */
     private suspend fun tarikDariServer() {
-        val baris = client.postgrest
-            .from(TABLE)
-            .select(columns = Columns.raw(REPORT_SELECT_COLUMNS)) {
-                order("created_at", Order.DESCENDING)
-            }
-            .decodeList<ReportRow>()
+        // Coba daftar kolom terbaru (memuat archive_note, db/0061). Bila server
+        // belum menjalankan migrasinya, PostgREST menolak seluruh SELECT; mundur
+        // ke daftar kolom lama agar Beranda tidak kosong total.
+        val baris = runCatching {
+            client.postgrest
+                .from(TABLE)
+                .select(columns = Columns.raw(REPORT_SELECT_COLUMNS)) {
+                    order("created_at", Order.DESCENDING)
+                }
+                .decodeList<ReportRow>()
+        }.recoverCatching { galat ->
+            Log.w(TAG, "select dengan archive_note gagal (db/0061 belum jalan?), pakai kolom lama: ${galat.message}")
+            client.postgrest
+                .from(TABLE)
+                .select(columns = Columns.raw(REPORT_SELECT_COLUMNS_LAMA)) {
+                    order("created_at", Order.DESCENDING)
+                }
+                .decodeList<ReportRow>()
+        }.getOrThrow()
             .mapNotNull { it.toDomain() }
 
         val tertunda = laporan.pendingIds().toSet()
@@ -624,12 +714,21 @@ class RoomReportRepository(
     }
 
     private suspend fun tarikSatu(id: String) {
-        val row = client.postgrest
-            .from(TABLE)
-            .select(columns = Columns.raw(REPORT_SELECT_COLUMNS)) {
-                filter { eq("id", id) }
-            }
-            .decodeSingleOrNull<ReportRow>() ?: return
+        val row = runCatching {
+            client.postgrest
+                .from(TABLE)
+                .select(columns = Columns.raw(REPORT_SELECT_COLUMNS)) {
+                    filter { eq("id", id) }
+                }
+                .decodeSingleOrNull<ReportRow>()
+        }.recoverCatching {
+            client.postgrest
+                .from(TABLE)
+                .select(columns = Columns.raw(REPORT_SELECT_COLUMNS_LAMA)) {
+                    filter { eq("id", id) }
+                }
+                .decodeSingleOrNull<ReportRow>()
+        }.getOrNull() ?: return
         val domain = row.toDomain() ?: return
         if (domain.id !in laporan.pendingIds()) {
             laporan.upsert(domain.toEntity(SyncStatus.SYNCED))
@@ -639,6 +738,8 @@ class RoomReportRepository(
     private companion object {
         const val TAG = "Reports"
         const val TABLE = "reports"
+        const val TABLE_PRIBADI = "report_private_details"
+        const val TABLE_RIWAYAT = "report_status_history"
         const val REFRESH_INTERVAL_MS = 20_000L
 
         /**
@@ -693,11 +794,42 @@ internal data class LaporanPayload(
     }
 }
 
+/** Isi tabel `reports` untuk kolom yang boleh dibaca semua pengguna (db/0051). */
+@Serializable
+internal data class LaporanPublikPayload(
+    val id: String,
+    @kotlinx.serialization.SerialName("owner_id") val ownerId: String,
+    val type: String,
+    val title: String,
+    @kotlinx.serialization.SerialName("category_id") val categoryId: String,
+    @kotlinx.serialization.SerialName("last_seen_location") val lastSeenLocation: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    @kotlinx.serialization.SerialName("pos_id") val posId: String? = null,
+    val status: String
+)
+
+/** Isi tabel `report_private_details` — deskripsi & foto khusus pemilik/petugas. */
+@Serializable
+internal data class DetailPribadiPayload(
+    @kotlinx.serialization.SerialName("report_id") val reportId: String,
+    val description: String,
+    @kotlinx.serialization.SerialName("photo_url") val photoUrl: String?
+)
+
+/** Satu baris tabel `report_status_history` (db/0052). */
+@Serializable
+private data class RiwayatRow(
+    val status: String = "",
+    @SerialName("changed_at") val changedAt: String? = null,
+    val note: String? = null
+)
+
 @Serializable
 private data class StatusPayload(val status: String)
 
 @Serializable
-private data class ArsipPayload(val archived: Boolean)
+private data class ArsipPayload(val archived: Boolean, val alasan: String? = null)
 
 @Serializable
 private data class SerahTerimaPayload(

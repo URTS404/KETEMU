@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.umn.application_ketemu.domain.model.KategoriBarang
 import org.umn.application_ketemu.domain.model.KategoriBawaan
+import org.umn.application_ketemu.domain.model.urutkanKategori
 
 /**
  * Cache kategori barang untuk seluruh aplikasi.
@@ -23,7 +24,7 @@ object KategoriStore {
 
     /** Menimpa cache; daftar kosong diabaikan agar offline tidak mengosongkan UI. */
     fun simpan(baru: List<KategoriBarang>) {
-        if (baru.isNotEmpty()) _daftar.value = baru
+        if (baru.isNotEmpty()) _daftar.value = urutkanKategori(baru)
     }
 
     fun kembaliKeBawaan() {

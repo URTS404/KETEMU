@@ -2,7 +2,10 @@ package org.umn.application_ketemu.data
 
 import org.umn.application_ketemu.data.repository.PendingChatStore
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.umn.application_ketemu.data.auth.HasilPemulihanSesi
 
 import kotlinx.coroutines.SupervisorJob
 
@@ -34,7 +37,8 @@ import org.umn.application_ketemu.data.repository.MasterOpsiLokal
 import org.umn.application_ketemu.data.local.KetemuDatabase
 import org.umn.application_ketemu.data.repository.RoomReportRepository
 import org.umn.application_ketemu.data.remote.SupabaseChatRepository
-import org.umn.application_ketemu.data.remote.SupabaseStaffKeyRepository
+import kotlinx.coroutines.flow.distinctUntilChanged
+import org.umn.application_ketemu.data.remote.SupabaseKodeSatpamRepository
 import org.umn.application_ketemu.data.remote.SupabaseUserRepository
 import org.umn.application_ketemu.data.repository.InMemoryAuditLogRepository
 import org.umn.application_ketemu.data.repository.InMemoryClaimRepository
@@ -43,7 +47,7 @@ import org.umn.application_ketemu.data.repository.InMemoryMatchRepository
 import org.umn.application_ketemu.data.repository.InMemoryNotificationRepository
 import org.umn.application_ketemu.data.repository.InMemoryReportRepository
 import org.umn.application_ketemu.data.repository.InMemoryChatRepository
-import org.umn.application_ketemu.data.repository.InMemoryStaffKeyRepository
+import org.umn.application_ketemu.domain.repository.InMemoryKodeSatpamRepository
 import org.umn.application_ketemu.data.repository.InMemoryUserRepository
 import org.umn.application_ketemu.data.repository.SystemNotifyingNotificationRepository
 import org.umn.application_ketemu.data.session.SessionStore
@@ -60,8 +64,11 @@ import org.umn.application_ketemu.domain.repository.ReportRepository
 import org.umn.application_ketemu.domain.repository.ResolusiRepository
 import org.umn.application_ketemu.domain.repository.ResolusiMemori
 import org.umn.application_ketemu.domain.repository.ChatRepository
-import org.umn.application_ketemu.domain.repository.StaffKeyRepository
+import org.umn.application_ketemu.domain.repository.KodeSatpamRepository
 import org.umn.application_ketemu.domain.repository.UserRepository
+
+/** Jeda polling status akun aktif (verifikasi/peran/blokir) dari server. */
+private const val STATUS_AKUN_POLL_MS = 5_000L
 
 /**
  * Wadah dependensi aplikasi (pengganti sementara Dependency Injection).
@@ -107,6 +114,22 @@ class AppContainer(context: Context) {
      */
     val unggahFotoLaporan: suspend (String) -> String? = { uri ->
         ReportPhotoUploader.unggah(context, uri)
+    }
+
+    /**
+     * Mengunggah foto bukti kepemilikan klaim ke bucket privat `klaim-bukti`
+     * dan mengembalikan path-nya (bukan URL) — db/0051.
+     */
+    val unggahBuktiKlaim: suspend (String) -> String? = { uri ->
+        org.umn.application_ketemu.data.remote.BuktiKlaimUploader.unggah(context, uri)
+    }
+
+    /**
+     * Mengunggah foto bukti pengajuan "barang sudah ketemu" ke bucket privat
+     * `resolusi-bukti` dan mengembalikan path-nya (db/0060).
+     */
+    val unggahBuktiResolusi: suspend (String) -> String? = { uri ->
+        org.umn.application_ketemu.data.remote.BuktiResolusiUploader.unggah(context, uri)
     }
 
     /**
@@ -253,24 +276,33 @@ class AppContainer(context: Context) {
         InMemoryUserRepository(emptyList())
     }
 
-    /** Percakapan per laporan (db/0019). Realtime hanya saat layar chat terbuka. */
+    /** Pengirim notifikasi chat panel sistem; dipakai pemantau pesan masuk. */
+    val chatNotifier: org.umn.application_ketemu.core.notification.ChatNotifier =
+        org.umn.application_ketemu.core.notification.AndroidChatNotifier(
+            context,
+            systemNotificationSettings,
+            notificationTapRequests
+        )
+
+    /** Percakapan per laporan (db/0019). Realtime layar + pemantau pesan masuk. */
     private val pendingChatStore = PendingChatStore(context)
 
     val chatRepository: ChatRepository = if (SupabaseProvider.isConfigured) {
         SupabaseChatRepository(
             SupabaseProvider.client,
             pendingChatStore,
-            java.io.File(context.filesDir, "chat_outbox")
+            java.io.File(context.filesDir, "chat_outbox"),
+            chatNotifier = chatNotifier
         )
     } else {
         InMemoryChatRepository()
     }
 
-    /** Kunci staf (undangan sekali pakai) — dibaca penuh hanya oleh ADMIN. */
-    val staffKeyRepository: StaffKeyRepository = if (SupabaseProvider.isConfigured) {
-        SupabaseStaffKeyRepository(SupabaseProvider.client)
+    /** Kode satpam (kuota 10 slot) — dibaca penuh hanya oleh ADMIN. */
+    val kodeSatpamRepository: KodeSatpamRepository = if (SupabaseProvider.isConfigured) {
+        SupabaseKodeSatpamRepository(SupabaseProvider.client)
     } else {
-        InMemoryStaffKeyRepository()
+        InMemoryKodeSatpamRepository()
     }
 
     /**
@@ -344,27 +376,57 @@ class AppContainer(context: Context) {
         // Pulihkan sesi Supabase yang tersimpan agar tidak perlu login ulang.
         appScope.launch {
             runCatching {
-                val profil = (authRepository as? SupabaseAuthRepository)?.restoreSession()
-                if (profil != null) {
-                    // Aplikasi ditinggal lebih lama dari batas admin: jangan
-                    // pulihkan sesi, langsung minta masuk lagi.
-                    if (idleSesi.kedaluwarsa()) {
-                        android.util.Log.i("Auth", "sesi kedaluwarsa karena idle")
+                when (val hasil = (authRepository as? SupabaseAuthRepository)?.restoreSession()) {
+                    is HasilPemulihanSesi.Diblokir -> {
+                        // Akun diblokir admin: jangan pulihkan sesi, tampilkan
+                        // layar blokir beserta alasannya (bukan hanya di login).
+                        android.util.Log.i("Auth", "sesi tersimpan diblokir admin")
                         runCatching { authRepository.signOut() }
                         idleSesi.lupakan()
-                    } else {
-                        session.signIn(profil)
-                        android.util.Log.i("Auth", "sesi dipulihkan: " + profil.email)
-                        // Antrean hanya bisa dikirim setelah sesi tersedia; tanpa ini
-                        // pesan/gambar tertunda menunggu sampai jaringan berubah.
-                        runCatching { chatRepository.flushPending() }
-                        android.util.Log.i("Chat", "antrean dikirim setelah sesi dipulihkan")
+                        session.tandaiDiblokir(hasil.alasan)
                     }
+                    is HasilPemulihanSesi.Aktif -> {
+                        val profil = hasil.profil
+                        // Aplikasi ditinggal lebih lama dari batas admin: jangan
+                        // pulihkan sesi, langsung minta masuk lagi.
+                        if (idleSesi.kedaluwarsa()) {
+                            android.util.Log.i("Auth", "sesi kedaluwarsa karena idle")
+                            runCatching { authRepository.signOut() }
+                            idleSesi.lupakan()
+                        } else {
+                            session.signIn(profil)
+                            android.util.Log.i("Auth", "sesi dipulihkan: " + profil.email)
+                            // Antrean hanya bisa dikirim setelah sesi tersedia; tanpa ini
+                            // pesan/gambar tertunda menunggu sampai jaringan berubah.
+                            runCatching { chatRepository.flushPending() }
+                            android.util.Log.i("Chat", "antrean dikirim setelah sesi dipulihkan")
+                        }
+                    }
+                    else -> Unit
                 }
             }.onFailure {
                 android.util.Log.w("Auth", "pemulihan sesi gagal: " + it.message)
             }
             session.markRestored()
+        }
+
+        // Pantau status akun aktif (verifikasi, peran, blokir) selama aplikasi
+        // hidup. Perubahan dari Panel Admin — cabut/aktifkan verifikasi, blokir,
+        // ubah peran — langsung berlaku di perangkat ini tanpa restart/relogin.
+        appScope.launch {
+            while (isActive) {
+                delay(STATUS_AKUN_POLL_MS)
+                if (!session.isLoggedIn.value) continue
+                val status = runCatching { authRepository.cekStatusAkun() }.getOrNull() ?: continue
+                if (status.isBanned) {
+                    android.util.Log.i("Auth", "akun diblokir admin saat aktif — keluar paksa")
+                    runCatching { authRepository.signOut() }
+                    idleSesi.lupakan()
+                    session.tandaiDiblokir(status.bannedReason)
+                } else {
+                    session.perbaruiStatusAkun(status.isVerified, status.role)
+                }
+            }
         }
 
         // Cache batas idle dari app_settings supaya pemeriksaan berikutnya
@@ -379,6 +441,28 @@ class AppContainer(context: Context) {
             networkMonitor.isOnline.collect { online ->
                 if (online) runCatching { chatRepository.flushPending() }
             }
+        }
+
+        // Pantau pesan chat masuk selama proses aplikasi hidup (termasuk saat
+        // aplikasi di latar belakang) untuk memunculkan notifikasi sistem.
+        // Dimulai setelah sesi pulih/login dan dilepas saat keluar.
+        appScope.launch {
+            kotlinx.coroutines.flow.combine(
+                session.isLoggedIn,
+                session.currentUser
+            ) { masuk, pengguna -> if (masuk) pengguna.id else null }
+                .distinctUntilChanged()
+                .collect { userId ->
+                    val repo = chatRepository as? SupabaseChatRepository ?: return@collect
+                    if (userId.isNullOrBlank()) {
+                        repo.stopInboxWatch()
+                    } else {
+                        runCatching { repo.startInboxWatch(userId) }
+                            .onFailure {
+                                android.util.Log.w("Chat", "pemantau chat gagal: " + it.message)
+                            }
+                    }
+                }
         }
     }
 

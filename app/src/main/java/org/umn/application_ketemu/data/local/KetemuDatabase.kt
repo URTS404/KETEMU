@@ -30,7 +30,7 @@ import androidx.room.migration.Migration
  */
 @Database(
     entities = [ReportEntity::class, OutboxEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class KetemuDatabase : RoomDatabase() {
@@ -42,20 +42,19 @@ abstract class KetemuDatabase : RoomDatabase() {
     companion object {
         private const val NAMA_BERKAS = "ketemu.db"
 
+        /** Versi 2 (db/0061): kolom `archive_note` di `reports_cache`. */
+        private val DARI_1_KE_2 = object : Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("alter table reports_cache add column archive_note text")
+            }
+        }
+
         /**
          * Daftar migrasi skema, diurutkan dari versi lama ke baru.
          *
-         * Kosong karena skema masih versi 1. Contoh bentuk nanti:
-         * ```
-         * private val DARI_1_KE_2 = object : Migration(1, 2) {
-         *     override fun migrate(db: SupportSQLiteDatabase) {
-         *         db.execSQL("alter table reports_cache add column catatan text")
-         *     }
-         * }
-         * private val MIGRASI = arrayOf(DARI_1_KE_2)
-         * ```
+         * Setiap perubahan bentuk tabel WAJIB menambah satu `Migration` di sini.
          */
-        private val MIGRASI: Array<Migration> = emptyArray()
+        private val MIGRASI: Array<Migration> = arrayOf(DARI_1_KE_2)
 
         @Volatile
         private var instance: KetemuDatabase? = null

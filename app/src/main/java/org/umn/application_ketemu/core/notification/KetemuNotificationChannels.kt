@@ -22,20 +22,35 @@ object KetemuNotificationChannels {
     /** id kanal; stabil karena preferensi pengguna disimpan berdasarkan id ini. */
     const val UPDATES: String = "ketemu_updates"
 
-    /** Membuat kanal [UPDATES] bila belum ada. Aman dipanggil berulang. */
+    /** Kanal khusus chat: penting tinggi agar muncul sebagai heads-up pop-up. */
+    const val CHAT: String = "ketemu_chat"
+
+    /** Membuat kanal yang belum ada. Aman dipanggil berulang. */
     fun ensure(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(UPDATES) != null) return
 
-        val channel = NotificationChannel(
-            UPDATES,
-            context.getString(R.string.notification_channel_name),
-            // DEFAULT: muncul di panel + suara singkat, tanpa mengagetkan
-            // seperti PRIORITY_HIGH (kabar ini bukan chat/panggilan).
-            NotificationManager.IMPORTANCE_DEFAULT
-        ).apply {
-            description = context.getString(R.string.notification_channel_description)
+        if (manager.getNotificationChannel(UPDATES) == null) {
+            val channel = NotificationChannel(
+                UPDATES,
+                context.getString(R.string.notification_channel_name),
+                // DEFAULT: muncul di panel + suara singkat, tanpa mengagetkan
+                // seperti PRIORITY_HIGH (kabar ini bukan chat/panggilan).
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = context.getString(R.string.notification_channel_description)
+            }
+            manager.createNotificationChannel(channel)
         }
-        manager.createNotificationChannel(channel)
+
+        if (manager.getNotificationChannel(CHAT) == null) {
+            val chat = NotificationChannel(
+                CHAT,
+                context.getString(R.string.notification_channel_chat_name),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = context.getString(R.string.notification_channel_chat_description)
+            }
+            manager.createNotificationChannel(chat)
+        }
     }
 }

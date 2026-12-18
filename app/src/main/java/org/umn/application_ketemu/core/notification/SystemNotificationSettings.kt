@@ -20,4 +20,16 @@ interface SystemNotificationSettings {
 
     /** Menyimpan pilihan pengguna dari halaman Akun > Pengaturan. */
     fun setEnabled(enabled: Boolean)
+
+    /**
+     * Sakelar KHUSUS chat, terpisah dari [enabled].
+     *
+     * `true` = notifikasi chat baru boleh muncul di panel sistem (bila master
+     * [enabled] juga menyala). `false` = chat diminati/mute; badge dan daftar
+     * chat di dalam aplikasi tetap berjalan.
+     */
+    val chatEnabled: StateFlow<Boolean>
+
+    /** Mengubah sakelar notifikasi pesan chat. */
+    fun setChatEnabled(enabled: Boolean)
 }

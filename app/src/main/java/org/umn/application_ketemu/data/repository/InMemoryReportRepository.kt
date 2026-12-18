@@ -90,11 +90,13 @@ class InMemoryReportRepository(
         }
     }
 
-    override suspend fun setArchived(reportId: String, archived: Boolean) {
+    override suspend fun setArchived(reportId: String, archived: Boolean, alasan: String?) {
+        val catatan = if (archived) alasan?.trim()?.takeIf { it.isNotEmpty() } else null
         reports.value = reports.value.map { report ->
             if (report.id == reportId) {
                 report.copy(
                     isArchived = archived,
+                    archiveNote = catatan,
                     updatedAt = System.currentTimeMillis()
                 )
             } else {

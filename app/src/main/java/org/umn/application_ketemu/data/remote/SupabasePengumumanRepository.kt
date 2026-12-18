@@ -3,15 +3,26 @@ package org.umn.application_ketemu.data.remote
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.umn.application_ketemu.domain.model.Pengumuman
 import org.umn.application_ketemu.domain.model.TargetPengumuman
 import org.umn.application_ketemu.domain.repository.PengumumanRepository
 
 private const val TABLE = "announcements"
+private const val TABLE_BACA = "announcement_reads"
+private const val RPC_BACA = "tandai_pengumuman_dibaca"
 private const val TAG = "Pengumuman"
+
+/** Baris `announcement_reads` yang dibutuhkan klien (hanya id pengumuman). */
+@Serializable
+internal data class BacaPengumumanDto(
+    @SerialName("announcement_id") val announcementId: String = ""
+)
 
 @Serializable
 internal data class PengumumanDto(
@@ -69,6 +80,37 @@ class SupabasePengumumanRepository(
         )
     }.map { }.onFailure {
         android.util.Log.w(TAG, "gagal mengirim pengumuman: ${it.message}")
+    }
+
+    /**
+     * Id pengumuman yang sudah dibaca pengguna aktif. RLS `announcement_reads_baca`
+     * (db/0057) sudah menyaring hanya baris milik sendiri, jadi tidak perlu
+     * filter user_id manual.
+     */
+    override suspend fun daftarSudahDibaca(): Set<String> = runCatching {
+        client.postgrest.from(TABLE_BACA)
+            .select(columns = Columns.raw("announcement_id"))
+            .decodeList<BacaPengumumanDto>()
+            .map { it.announcementId }
+            .toSet()
+    }.onFailure {
+        android.util.Log.w(TAG, "gagal memuat status baca pengumuman: ${it.message}")
+    }.getOrDefault(emptySet())
+
+    /**
+     * Menandai satu pengumuman sudah dibaca lewat RPC idempoten
+     * `tandai_pengumuman_dibaca` (insert ON CONFLICT DO NOTHING, user_id dari
+     * auth.uid() di server).
+     */
+    override suspend fun tandaiDibaca(pengumumanId: String): Result<Unit> = runCatching {
+        client.postgrest.rpc(
+            function = RPC_BACA,
+            parameters = buildJsonObject {
+                put("p_announcement_id", pengumumanId)
+            }
+        )
+    }.map { }.onFailure {
+        android.util.Log.w(TAG, "gagal menandai pengumuman dibaca: ${it.message}")
     }
 
     private fun PengumumanDto.keModel() = Pengumuman(

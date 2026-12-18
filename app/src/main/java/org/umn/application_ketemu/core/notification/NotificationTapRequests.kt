@@ -31,4 +31,24 @@ class NotificationTapRequests {
     fun consume() {
         _pending.value = false
     }
+
+    private val _pendingConversation = MutableStateFlow<String?>(null)
+
+    /**
+     * Id percakapan yang harus dibuka karena pengguna mengetuk kartu notifikasi
+     * chat. `null` = tidak ada permintaan. Disimpan sebagai StateFlow agar
+     * ketukan saat aplikasi mati tidak hilang sebelum Compose siap.
+     */
+    val pendingConversation: StateFlow<String?> = _pendingConversation.asStateFlow()
+
+    fun requestConversation(conversationId: String) {
+        _pendingConversation.value = conversationId
+    }
+
+    /** Mengambil lalu menghapus permintaan buka percakapan. */
+    fun consumeConversation(): String? {
+        val id = _pendingConversation.value
+        _pendingConversation.value = null
+        return id
+    }
 }

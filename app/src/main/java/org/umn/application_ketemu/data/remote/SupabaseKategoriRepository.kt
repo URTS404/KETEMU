@@ -6,6 +6,7 @@ import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.umn.application_ketemu.domain.model.KategoriBarang
+import org.umn.application_ketemu.domain.model.urutkanKategori
 import org.umn.application_ketemu.domain.repository.KategoriRepository
 
 private const val TABLE = "categories"
@@ -14,9 +15,11 @@ private const val TAG = "Kategori"
 /**
  * DTO tabel `categories`.
  *
- * Kolom `urutan`/`aktif` baru ditambahkan lewat `db/0039_kategori_barang.sql`.
- * Keduanya diberi nilai default supaya aplikasi tetap jalan sebelum migrasi
- * dijalankan (PostgREST hanya mengirim kolom yang ada).
+ * Kolom `urutan`/`aktif` ditambahkan lewat `db/0039_kategori_barang.sql`;
+ * nomor urut otomatis (mulai 0, tambah +1) diatur trigger
+ * `categories_urutan_trg` di `db/0054_urutan_kategori.sql`. Aplikasi tidak
+ * mengirim `urutan` saat menambah agar penomoran dijaga database (aman dari
+ * dua admin yang menambah bersamaan).
  */
 @Serializable
 internal data class KategoriDto(
@@ -29,7 +32,7 @@ internal data class KategoriDto(
     fun keModel(): KategoriBarang = KategoriBarang(
         id = id,
         nama = name,
-        urutan = urutan ?: 100,
+        urutan = urutan ?: 0,
         aktif = aktif ?: true
     )
 }
@@ -52,14 +55,17 @@ class SupabaseKategoriRepository(
             .decodeList<KategoriDto>()
             .mapNotNull { dto -> dto.keModel().takeIf { it.id.isNotBlank() && it.nama.isNotBlank() } }
             .filter { termasukNonaktif || it.aktif }
-            .sortedWith(compareBy({ it.urutan }, { it.nama.lowercase() }))
+            .let(::urutkanKategori)
     }.onFailure {
         android.util.Log.w(TAG, "gagal memuat kategori: ${it.message}")
     }.getOrDefault(emptyList())
 
     override suspend fun tambah(nama: String): Result<KategoriBarang> = runCatching {
         val bersih = nama.trim()
+        require(bersih.length >= 2) { "Nama kategori minimal 2 huruf" }
         val id = slugKategori(bersih, daftar(termasukNonaktif = true).map { it.id })
+        // `urutan` sengaja tidak dikirim: trigger database mengisi max(urutan)+1
+        // (mulai 0 untuk kategori pertama).
         client.postgrest.from(TABLE).insert(
             KategoriSisip(id = id, name = bersih)
         )
@@ -68,19 +74,38 @@ class SupabaseKategoriRepository(
         android.util.Log.w(TAG, "gagal menambah kategori: ${it.message}")
     }
 
-    override suspend fun ubah(id: String, nama: String): Result<Unit> = runCatching {
-        client.postgrest.from(TABLE).update({ set("name", nama.trim()) }) {
+    override suspend fun ubah(id: String, nama: String, urutan: Int?): Result<Unit> = runCatching {
+        val bersih = nama.trim()
+        require(bersih.length >= 2) { "Nama kategori minimal 2 huruf" }
+        if (urutan != null) require(urutan >= 0) { "Urutan minimal 0" }
+        // "Lainnya" selalu di urutan terakhir (dijaga trigger DB) — jangan kirim urutan.
+        val urutanDipakai = if (id == org.umn.application_ketemu.domain.model.KategoriBawaan.LAINNYA) null else urutan
+        client.postgrest.from(TABLE).update({
+            set("name", bersih)
+            if (urutanDipakai != null) set("urutan", urutanDipakai)
+        }) {
             filter { eq("id", id) }
         }
-    }.map { }.onFailure {
+        Unit
+    }.onFailure {
         android.util.Log.w(TAG, "gagal mengubah kategori: ${it.message}")
+    }
+
+    override suspend fun hapus(id: String): Result<Unit> = runCatching {
+        client.postgrest.from(TABLE).delete {
+            filter { eq("id", id) }
+        }
+        Unit
+    }.onFailure {
+        android.util.Log.w(TAG, "gagal menghapus kategori: ${it.message}")
     }
 
     override suspend fun setAktif(id: String, aktif: Boolean): Result<Unit> = runCatching {
         client.postgrest.from(TABLE).update({ set("aktif", aktif) }) {
             filter { eq("id", id) }
         }
-    }.map { }.onFailure {
+        Unit
+    }.onFailure {
         android.util.Log.w(TAG, "gagal mengubah status kategori: ${it.message}")
     }
 }

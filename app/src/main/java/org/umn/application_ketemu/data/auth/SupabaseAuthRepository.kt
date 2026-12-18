@@ -22,6 +22,19 @@ import org.umn.application_ketemu.core.util.KodeSatpam
 import org.umn.application_ketemu.domain.repository.AuthRepository
 import org.umn.application_ketemu.domain.repository.AuthResult
 import org.umn.application_ketemu.domain.repository.DataDaftar
+import org.umn.application_ketemu.domain.repository.StatusAkunAktif
+
+/** Hasil pemulihan sesi tersimpan saat aplikasi dibuka. */
+sealed interface HasilPemulihanSesi {
+    /** Tidak ada sesi tersimpan. */
+    data object TidakAdaSesi : HasilPemulihanSesi
+
+    /** Sesi sah — profil siap dipakai. */
+    data class Aktif(val profil: UserProfile) : HasilPemulihanSesi
+
+    /** Sesi ada, tetapi akun sudah diblokir admin: token dihapus, tampilkan layar blokir. */
+    data class Diblokir(val alasan: String?) : HasilPemulihanSesi
+}
 
 /**
  * Implementasi [AuthRepository] memakai Supabase Auth (email + kata sandi).
@@ -124,7 +137,7 @@ class SupabaseAuthRepository(
         // tidak ada di tabel kode_satpam atau sudah kedaluwarsa.
         val daftar = signUp(
             DataDaftar(
-                fullName = "Petugas Satpam",
+                fullName = "Petugas KETEMU",
                 email = email,
                 nimNidn = "",
                 phone = "",
@@ -201,19 +214,70 @@ class SupabaseAuthRepository(
     }
 
     /**
-     * Mengembalikan profil bila Supabase masih menyimpan sesi login (token
+     * Mengembalikan status akun bila Supabase masih menyimpan sesi login (token
      * dimuat dari penyimpanan). Dipakai saat aplikasi dibuka agar pengguna
      * tidak perlu login ulang.
+     *
+     * **Blokir diperiksa di sini** (bukan hanya saat login): akun yang diblokir
+     * admin tidak boleh kembali masuk lewat sesi tersimpan. Token dihapus dan
+     * hasilnya [HasilPemulihanSesi.Diblokir] supaya aplikasi menampilkan layar
+     * blokir beserta alasannya.
      */
-    suspend fun restoreSession(): UserProfile? {
+    suspend fun restoreSession(): HasilPemulihanSesi {
         // Tunggu Auth selesai memuat sesi dari penyimpanan; tanpa ini
         // currentUserOrNull() bisa mengembalikan null saat aplikasi baru dibuka.
         runCatching { client.auth.awaitInitialization() }
         val user = runCatching { client.auth.currentUserOrNull() }.getOrNull()
         android.util.Log.i("SupabaseAuth", "restore: user=" + user?.email)
-        if (user == null) return null
+        if (user == null) return HasilPemulihanSesi.TidakAdaSesi
         android.util.Log.i("SupabaseAuth", "sesi tersimpan ditemukan untuk " + user.email)
-        return resolveProfile(user)
+
+        val status = cekStatusAkun()
+        if (status?.isBanned == true) {
+            runCatching { client.auth.signOut() }
+            android.util.Log.i("SupabaseAuth", "sesi tersimpan DIBLOKIR: ${user.email}")
+            return HasilPemulihanSesi.Diblokir(status.bannedReason)
+        }
+
+        val profil = resolveProfile(user)
+        // Sinkronkan verifikasi/peran terbaru supaya UI langsung benar setelah
+        // membuka aplikasi, tanpa menunggu polling pertama.
+        val sinkron = if (status != null) {
+            profil.copy(
+                isVerified = status.isVerified,
+                role = status.role ?: profil.role
+            )
+        } else {
+            profil
+        }
+        return HasilPemulihanSesi.Aktif(sinkron)
+    }
+
+    /**
+     * Status akun aktif dari RPC `my_account_status` (db/0045).
+     *
+     * Mengembalikan null bila RPC belum ada / jaringan gagal — pemanggil
+     * (polling di AppContainer) melewati iterasi itu tanpa mengubah sesi.
+     * Bila RPC belum ada tetapi fungsi lama `my_account_banned` menyatakan
+     * diblokir, tetap laporkan blokir.
+     */
+    override suspend fun cekStatusAkun(): StatusAkunAktif? {
+        val json = statusAkun()
+        if (json == null) {
+            return if (isSelfBanned()) {
+                StatusAkunAktif(isBanned = true, isVerified = true)
+            } else {
+                null
+            }
+        }
+        return StatusAkunAktif(
+            isBanned = json["is_banned"]?.jsonPrimitive?.booleanOrNull == true,
+            bannedReason = json["banned_reason"]?.jsonPrimitive?.contentOrNull,
+            isVerified = json["is_verified"]?.jsonPrimitive?.booleanOrNull ?: true,
+            role = json["role"]?.jsonPrimitive?.contentOrNull?.let { nama ->
+                runCatching { UserRole.valueOf(nama) }.getOrNull()
+            }
+        )
     }
 
     override suspend fun ubahKataSandi(sandiLama: String, sandiBaru: String): AuthResult = try {

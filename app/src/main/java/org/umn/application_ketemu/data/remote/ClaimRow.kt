@@ -17,6 +17,11 @@ internal data class ClaimRow(
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("decided_at") val decidedAt: String? = null,
     @SerialName("handed_over_at") val handedOverAt: String? = null,
+    @SerialName("lost_report_id") val lostReportId: String? = null,
+    @SerialName("proof_photo_path") val proofPhotoPath: String? = null,
+    @SerialName("identity_type") val identityType: String? = null,
+    @SerialName("identity_note") val identityNote: String? = null,
+    @SerialName("handover_photo_path") val handoverPhotoPath: String? = null,
     val reports: ClaimReportRow? = null,
     val profiles: ClaimProfileRow? = null
 )

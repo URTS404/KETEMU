@@ -119,7 +119,7 @@ class LocalAuthRepository(
         }
         val profil = UserProfile(
             id = "satpam-" + bersih,
-            fullName = "Petugas Satpam",
+            fullName = "Petugas KETEMU",
             email = email,
             nimNidn = "",
             phone = "",

@@ -78,6 +78,13 @@ class SupabaseUserRepository(
         return reloadAndFind(userId)
     }
 
+    override suspend fun updateNama(userId: String, nama: String): UserProfile? {
+        client.postgrest
+            .from(TABLE)
+            .update({ set("full_name", nama.trim()) }) { filter { eq("id", userId) } }
+        return reloadAndFind(userId)
+    }
+
     override suspend fun setBanned(userId: String, banned: Boolean, alasan: String?): UserProfile? {
         val adminId = runCatching { client.auth.currentUserOrNull()?.id }.getOrNull()
         val hasil = runCatching {
@@ -125,23 +132,6 @@ class SupabaseUserRepository(
         cache.value = rows.mapNotNull { it.toProfile() }
     }
 
-    override suspend fun setPosDanShift(
-        userId: String,
-        posId: String?,
-        shift: org.umn.application_ketemu.domain.model.StatusShift
-    ): UserProfile? = runCatching {
-        client.postgrest.from(TABLE).update({
-            set("pos_id", posId)
-            set("shift_status", shift.name)
-        }) {
-            filter { eq("id", userId) }
-        }
-        refresh()
-        cache.value.firstOrNull { it.id == userId }
-    }.map { it }.onFailure {
-        android.util.Log.w(TAG, "gagal menyimpan pos/shift $userId: ${it.message}")
-    }.getOrNull()
-
     private fun ProfileDto.toProfile(): UserProfile? {
         val resolvedEmail = email ?: return null
         return UserProfile(
@@ -155,9 +145,7 @@ class SupabaseUserRepository(
             isBanned = isBanned,
             bannedReason = bannedReason,
             fakultas = fakultas,
-            pekerjaan = pekerjaan,
-            posId = posId,
-            shiftStatus = org.umn.application_ketemu.domain.model.StatusShift.dariNama(shiftStatus)
+            pekerjaan = pekerjaan
         )
     }
 
@@ -165,8 +153,8 @@ class SupabaseUserRepository(
         const val TABLE = "profiles"
         const val REFRESH_INTERVAL_MS = 20_000L
         const val SELECT_COLUMNS =
-            "id,email,full_name,nim_nidn,phone,role,is_verified,is_banned,banned_reason,fakultas,pekerjaan,pos_id,shift_status"
+            "id,email,full_name,nim_nidn,phone,role,is_verified,is_banned,banned_reason,fakultas,pekerjaan"
         const val SELECT_COLUMNS_LAMA =
-            "id,email,full_name,nim_nidn,phone,role,is_verified,is_banned,fakultas,pekerjaan,pos_id,shift_status"
+            "id,email,full_name,nim_nidn,phone,role,is_verified,is_banned,fakultas,pekerjaan"
     }
 }

@@ -35,9 +35,23 @@ class SharedPreferencesSystemNotificationSettings(context: Context) : SystemNoti
         _enabled.value = enabled
     }
 
+    private val _chatEnabled = MutableStateFlow(
+        preferences.getBoolean(KEY_CHAT_ENABLED, DEFAULT_CHAT_ENABLED)
+    )
+
+    override val chatEnabled: StateFlow<Boolean> = _chatEnabled.asStateFlow()
+
+    override fun setChatEnabled(enabled: Boolean) {
+        if (_chatEnabled.value == enabled) return
+        preferences.edit { putBoolean(KEY_CHAT_ENABLED, enabled) }
+        _chatEnabled.value = enabled
+    }
+
     private companion object {
         const val PREFERENCES_NAME = "ketemu_settings"
         const val KEY_ENABLED = "system_notifications_enabled"
         const val DEFAULT_ENABLED = true
+        const val KEY_CHAT_ENABLED = "chat_notifications_enabled"
+        const val DEFAULT_CHAT_ENABLED = true
     }
 }

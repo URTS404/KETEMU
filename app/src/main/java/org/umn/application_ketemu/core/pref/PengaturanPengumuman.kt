@@ -21,6 +21,17 @@ class PengaturanPengumuman(context: Context) {
     private val _aktif = MutableStateFlow(preferensi.getBoolean(KUNCI_AKTIF, true))
     val aktif: StateFlow<Boolean> = _aktif.asStateFlow()
 
+    /**
+     * Penanda versi yang naik setiap kali daftar "sudah dilihat" berubah.
+     *
+     * SharedPreferences tidak reaktif; badge lonceng (Beranda & Kotak Masuk)
+     * dan status "Baru" pada kartu pengumuman mengamati flow ini supaya
+     * hitungannya langsung diperbarui setelah pengguna menekan "Tandai dilihat"
+     * atau menutup pop-up.
+     */
+    private val _versi = MutableStateFlow(0)
+    val versi: StateFlow<Int> = _versi.asStateFlow()
+
     /** Penundaan "jangan tampilkan lagi hari ini"; 0 = tidak ditunda. */
     private val _tunda = MutableStateFlow(preferensi.getLong(KUNCI_TUNDA, 0L))
 
@@ -65,6 +76,7 @@ class PengaturanPengumuman(context: Context) {
         if (pengumumanIds.isEmpty()) return
         val baru = (sudahDilihat(userId) + pengumumanIds).toList().takeLast(MAKS_SIMPAN).toSet()
         preferensi.edit().putStringSet(kunciSudah(userId), baru).apply()
+        _versi.value = _versi.value + 1
     }
 
     /** Epoch millis sampai kapan pop-up ditunda (dari centang "hari ini"). */
@@ -82,6 +94,7 @@ class PengaturanPengumuman(context: Context) {
     /** Menghapus penanda (dipakai saat keluar akun / pengujian). */
     fun lupakan(userId: String) {
         preferensi.edit().remove(kunciSudah(userId)).apply()
+        _versi.value = _versi.value + 1
     }
 
     private fun kunciSudah(userId: String) = "$KUNCI_SUDAH$userId"

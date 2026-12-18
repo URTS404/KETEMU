@@ -79,12 +79,16 @@ class SupabaseClaimRepository(
             ?.toDomain()
 
     override suspend fun submit(claim: Claim) {
-        client.postgrest.from(TABLE).insert(
-            ClaimInsert(
-                reportId = claim.reportId,
-                claimantId = claim.claimantId,
-                answer = claim.answer
-            )
+        client.postgrest.rpc(
+            function = "ajukan_klaim",
+            parameters = buildJsonObject {
+                put("p_report_id", claim.reportId)
+                put("p_lost_report_id", claim.lostReportId)
+                put("p_proof_description", claim.answer)
+                claim.proofPhotoPath?.takeIf { it.isNotBlank() }?.let {
+                    put("p_proof_path", it)
+                }
+            }
         )
         refresh()
     }
@@ -95,47 +99,14 @@ class SupabaseClaimRepository(
         decidedBy: String,
         note: String?,
         rejectCode: String?
-    ): Claim? {
-        // `decided_by` bertipe uuid; parameter domain berisi nama moderator, jadi
-        // id-nya dicari dulu. Bila tidak ketemu, kolom dibiarkan null (aksi tetap
-        // tercatat di audit_logs beserta nama pelakunya).
-        val moderatorId = runCatching {
-            client.postgrest
-                .from("profiles")
-                .select(columns = Columns.raw("id")) { filter { eq("full_name", decidedBy) } }
-                .decodeSingleOrNull<ModeratorRow>()
-                ?.id
-        }.getOrNull()
-
-        val decidedAt = OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
-        runCatching {
-            client.postgrest.from(TABLE).update({
-                set("status", if (approve) ClaimStatus.DISETUJUI.name else ClaimStatus.DITOLAK.name)
-                set("decided_by", moderatorId)
-                set("decided_at", decidedAt)
-                set("decision_note", note)
-                set("reject_code", if (approve) null else rejectCode)
-            }) {
-                filter { eq("id", claimId) }
-            }
-        }.onFailure { galat ->
-            val pesan = galat.message.orEmpty()
-            // Sebelum db/0043 dijalankan kolom reject_code belum ada. Keputusan
-            // tetap harus bisa disimpan (tanpa kode) agar petugas tidak macet.
-            if (!pesan.contains("reject_code") && !pesan.contains("PGRST204")) throw galat
-            android.util.Log.w("Claims", "reject_code belum ada, simpan tanpa kode: $pesan")
-            client.postgrest.from(TABLE).update({
-                set("status", if (approve) ClaimStatus.DISETUJUI.name else ClaimStatus.DITOLAK.name)
-                set("decided_by", moderatorId)
-                set("decided_at", decidedAt)
-                set("decision_note", note)
-            }) {
-                filter { eq("id", claimId) }
-            }
-        }
-        refresh()
-        return getClaim(claimId)
-    }
+    ): Claim? = putuskanKlaim(
+        claimId = claimId,
+        approve = approve,
+        decidedBy = decidedBy,
+        note = note,
+        rejectCode = rejectCode,
+        checklist = emptyMap()
+    )
 
     /**
      * Mencatat serah terima barang.
@@ -147,67 +118,78 @@ class SupabaseClaimRepository(
      * hak akses petugas (RLS `reports_update`). Bedanya hanya pencatatan audit di
      * server, sehingga jalur klien ditandai sebagai cadangan, bukan pengganti.
      */
+    override suspend fun putuskanKlaim(
+        claimId: String,
+        approve: Boolean,
+        decidedBy: String,
+        note: String?,
+        rejectCode: String?,
+        checklist: Map<String, Boolean>
+    ): Claim? {
+        val daftar = buildJsonObject {
+            checklist.forEach { (kode, nilai) -> put(kode, nilai) }
+        }
+        client.postgrest.rpc(
+            function = "putuskan_klaim",
+            parameters = buildJsonObject {
+                put("p_claim_id", claimId)
+                put("p_setuju", approve)
+                put("p_reason_code", rejectCode)
+                put("p_note", note)
+                put("p_checklist", daftar)
+            }
+        )
+        refresh()
+        return getClaim(claimId)
+    }
+
     /**
      * Membatalkan pengajuan klaim sendiri dengan menghapus barisnya.
      *
-     * RLS (`claims_delete_own_pending`) menolak tanpa galat — hanya 0 baris —
-     * sehingga hasilnya diperiksa lewat `select(id)` supaya ViewModel tidak
-     * mengira klaim sudah batal padahal masih ada di server.
+     * Penghapusan kini lewat RPC `batalkan_klaim` (db/0051) supaya tercatat di
+     * audit_logs; policy DELETE langsung pada claims sudah dicabut.
      */
     override suspend fun batalkanKlaim(claimId: String) {
-        val terhapus = runCatching {
-            client.postgrest
-                .from(TABLE)
-                .delete {
-                    filter { eq("id", claimId) }
-                    select(Columns.list("id"))
-                }
-                .decodeList<BarisId>()
-        }.getOrElse { galat ->
-            Log.w("Claims", "batalkanKlaim gagal: ${galat.message}")
-            throw galat
-        }
-
-        if (terhapus.isEmpty()) {
-            throw IllegalStateException(
-                "klaim tidak bisa dibatalkan: sudah diputuskan petugas atau bukan milik akun ini"
-            )
-        }
-
+        client.postgrest.rpc(
+            function = "batalkan_klaim",
+            parameters = buildJsonObject { put("p_claim_id", claimId) }
+        )
         Log.d("Claims", "batalkanKlaim: $claimId dibatalkan")
         refresh()
     }
 
-    override suspend fun completeHandover(claimId: String, code: String?): HandoverResult {
+    override suspend fun serahTerima(
+        claimId: String,
+        code: String?,
+        identityType: String,
+        identityNote: String,
+        photoPath: String?
+    ): HandoverResult {
         val kode = code?.trim().orEmpty()
-        val galat = runCatching {
-            client.postgrest.rpc(
-                function = "complete_handover",
-                parameters = buildJsonObject {
-                    put("p_claim_id", claimId)
-                    // Parameter opsional: dikirim hanya bila petugas mengetik kode.
-                    if (kode.isNotEmpty()) put("p_code", kode)
-                }
-            )
-        }.exceptionOrNull()
+        client.postgrest.rpc(
+            function = "complete_handover",
+            parameters = buildJsonObject {
+                put("p_claim_id", claimId)
+                put("p_code", kode)
+                put("p_identity_type", identityType)
+                put("p_identity_note", identityNote)
+                photoPath?.takeIf { it.isNotBlank() }?.let { put("p_handover_photo_path", it) }
+            }
+        )
+        refresh()
+        // Fungsi database sudah menulis audit lengkapnya sendiri.
+        return HandoverResult(berhasil = true, auditDiServer = true)
+    }
 
-        if (galat == null) {
-            refresh()
-            // Fungsi database sudah menulis catatan auditnya sendiri.
-            return HandoverResult(berhasil = true, auditDiServer = true)
-        }
-
-        val pesan = galat.message.orEmpty()
-        android.util.Log.w("Claims", "complete_handover gagal: $pesan", galat)
-        if (!pesan.contains("Could not find the function") &&
-            !pesan.contains("PGRST202") &&
-            !pesan.contains("404")
-        ) {
-            // Aturan bisnis menolak (kode salah, klaim belum disetujui, dsb.).
-            throw galat
-        }
-
-        return HandoverResult(berhasil = serahTerimaDiKlien(claimId, kode))
+    override suspend fun completeHandover(claimId: String, code: String?): HandoverResult {
+        // Jalur lama: dipakai bila pemanggil belum menyertakan identitas.
+        return serahTerima(
+            claimId = claimId,
+            code = code,
+            identityType = "KTM",
+            identityNote = "Diperiksa manual petugas",
+            photoPath = null
+        )
     }
 
     /**
@@ -299,8 +281,10 @@ class SupabaseClaimRepository(
         /** `profiles` harus diberi nama constraint karena tabel ini punya dua FK ke sana. */
         const val SELECT_COLUMNS =
             "id,report_id,claimant_id,answer,status,decision_note,reject_code,pickup_code,created_at,decided_at," +
-                "handed_over_at," +
-                "reports(id,title,status)," +
+                "handed_over_at,lost_report_id,proof_photo_path,identity_type,identity_note,handover_photo_path," +
+                // Dua FK ke reports (report_id dan lost_report_id) membuat embed
+                // `reports(...)` ambigu setelah db/0051 — sebut constraint-nya.
+                "reports!claims_report_id_fkey(id,title,status)," +
                 "profiles!claims_claimant_id_fkey(full_name,email)"
     }
 }
@@ -326,7 +310,12 @@ internal fun ClaimRow.toDomain(): Claim? {
         rejectCode = rejectCode,
         pickupCode = pickupCode,
         reportStatus = reports?.status?.let { runCatching { ReportStatus.valueOf(it) }.getOrNull() },
-        handedOverAt = handedOverAt?.toEpochMillisOrNull()
+        handedOverAt = handedOverAt?.toEpochMillisOrNull(),
+        lostReportId = lostReportId,
+        proofPhotoPath = proofPhotoPath,
+        identityType = identityType,
+        identityNote = identityNote,
+        handoverPhotoPath = handoverPhotoPath
     )
 }
 

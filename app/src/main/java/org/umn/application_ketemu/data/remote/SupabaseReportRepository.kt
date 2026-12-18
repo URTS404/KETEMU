@@ -113,9 +113,20 @@ class SupabaseReportRepository(
         return row?.toDomain()
     }
 
-    override suspend fun setArchived(reportId: String, archived: Boolean) {
-        client.postgrest.from(TABLE).update({ set("is_archived", archived) }) {
-            filter { eq("id", reportId) }
+    override suspend fun setArchived(reportId: String, archived: Boolean, alasan: String?) {
+        val catatan = if (archived) alasan?.trim()?.takeIf { it.isNotEmpty() } else null
+        runCatching {
+            client.postgrest.from(TABLE).update({
+                set("is_archived", archived)
+                set("archive_note", catatan)
+            }) {
+                filter { eq("id", reportId) }
+            }
+        }.onFailure {
+            // db/0061 belum dijalankan: kolom archive_note belum ada.
+            client.postgrest.from(TABLE).update({ set("is_archived", archived) }) {
+                filter { eq("id", reportId) }
+            }
         }
         refresh()
     }
@@ -162,20 +173,26 @@ class SupabaseReportRepository(
     }
 
     override suspend fun addReport(report: Report) {
+        // Kolom publik ke `reports`; deskripsi & foto ke tabel privat (db/0051).
         client.postgrest.from(TABLE).insert(
             ReportInsert(
                 id = report.id,
                 ownerId = report.ownerId,
                 type = report.type.name,
                 title = report.title,
-                description = report.description,
                 categoryId = report.category,
-                photoUrl = report.photoUri,
                 lastSeenLocation = report.lastSeenLocation,
                 latitude = report.coordinates?.latitude,
                 longitude = report.coordinates?.longitude,
                 posId = report.pos?.id,
                 status = report.status.name
+            )
+        )
+        client.postgrest.from("report_private_details").upsert(
+            ReportPrivateInsert(
+                reportId = report.id,
+                description = report.description,
+                photoUrl = report.photoUri
             )
         )
         refresh()
@@ -193,14 +210,20 @@ private data class ReportInsert(
     @kotlinx.serialization.SerialName("owner_id") val ownerId: String,
     val type: String,
     val title: String,
-    val description: String,
     @kotlinx.serialization.SerialName("category_id") val categoryId: String,
-    @kotlinx.serialization.SerialName("photo_url") val photoUrl: String?,
     @kotlinx.serialization.SerialName("last_seen_location") val lastSeenLocation: String,
     val latitude: Double?,
     val longitude: Double?,
     @kotlinx.serialization.SerialName("pos_id") val posId: String?,
     val status: String
+)
+
+/** Detail barang yang hanya dibaca pemilik laporan & petugas (db/0051). */
+@kotlinx.serialization.Serializable
+private data class ReportPrivateInsert(
+    @kotlinx.serialization.SerialName("report_id") val reportId: String,
+    val description: String,
+    @kotlinx.serialization.SerialName("photo_url") val photoUrl: String?
 )
 
 /** Memetakan baris PostgREST ke model domain; baris rusak dilewati (null). */
@@ -220,9 +243,9 @@ internal fun ReportRow.toDomain(): Report? {
         ownerName = profiles?.fullName?.ifBlank { "Pengguna Ketemu" } ?: "Pengguna Ketemu",
         type = runCatching { ItemType.valueOf(type) }.getOrDefault(ItemType.LOST),
         title = title,
-        description = description,
+        description = privateDetails?.description.orEmpty(),
         category = category,
-        photoUri = photoUrl,
+        photoUri = privateDetails?.photoUrl,
         lastSeenLocation = lastSeenLocation,
         pos = posLocation?.let { PosLocation(id = it.id, name = it.name, building = it.building) },
         status = runCatching { ReportStatus.valueOf(status) }.getOrDefault(ReportStatus.DILAPORKAN),
@@ -230,6 +253,7 @@ internal fun ReportRow.toDomain(): Report? {
         createdAt = parsedCreatedAt,
         updatedAt = updatedAt.toEpochMillisOrNull() ?: parsedCreatedAt,
         isArchived = isArchived,
+        archiveNote = archiveNote,
         coordinates = coordinates
     )
 }

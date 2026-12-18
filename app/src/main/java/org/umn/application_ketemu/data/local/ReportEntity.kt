@@ -45,6 +45,8 @@ data class ReportEntity(
     val createdAt: Long,
     val updatedAt: Long,
     @ColumnInfo(name = "is_archived") val isArchived: Boolean,
+    /** Alasan pengarsipan dari petugas (db/0061); null bila tidak ada. */
+    @ColumnInfo(name = "archive_note") val archiveNote: String? = null,
     val latitude: Double?,
     val longitude: Double?
 )
@@ -66,6 +68,7 @@ fun ReportEntity.toDomain(): Report = Report(
     createdAt = createdAt,
     updatedAt = updatedAt,
     isArchived = isArchived,
+    archiveNote = archiveNote,
     coordinates = latitude?.let { lat ->
         longitude?.let { lng -> GeoPoint(latitude = lat, longitude = lng).takeIf { it.isValid } }
     }
@@ -90,6 +93,7 @@ fun Report.toEntity(syncStatus: SyncStatus): ReportEntity = ReportEntity(
     createdAt = createdAt,
     updatedAt = updatedAt,
     isArchived = isArchived,
+    archiveNote = archiveNote,
     latitude = coordinates?.latitude,
     longitude = coordinates?.longitude
 )

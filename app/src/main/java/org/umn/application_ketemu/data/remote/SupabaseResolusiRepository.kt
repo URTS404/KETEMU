@@ -7,6 +7,7 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,6 +25,7 @@ import org.umn.application_ketemu.domain.model.StatusResolusi
 import org.umn.application_ketemu.domain.repository.ResolusiRepository
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.time.Duration.Companion.hours
 
 /**
  * Pengajuan "barang sudah ketemu" di atas tabel `report_resolutions` (db/0041).
@@ -38,6 +40,9 @@ class SupabaseResolusiRepository(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val cache = MutableStateFlow<List<ResolusiKetemu>>(emptyList())
+
+    /** URL bertanda tangan per path; supaya refresh 20 detik tidak membuat ulang URL. */
+    private val signedCache = mutableMapOf<String, Pair<String, Long>>()
 
     init {
         scope.launch {
@@ -55,7 +60,26 @@ class SupabaseResolusiRepository(
                 order("created_at", Order.DESCENDING)
             }
             .decodeList<ResolusiRow>()
-        cache.value = rows.mapNotNull { it.toDomain() }
+        val hasil = buildList {
+            for (row in rows) {
+                val url = row.proofPhotoPath?.takeIf { it.isNotBlank() }?.let { signedUrl(it) }
+                row.toDomain(proofPhotoUrl = url)?.let { add(it) }
+            }
+        }
+        cache.value = hasil
+    }
+
+    /** URL sementara (1 jam) untuk foto bukti di bucket privat `resolusi-bukti`. */
+    private suspend fun signedUrl(path: String): String? {
+        val sekarang = System.currentTimeMillis()
+        signedCache[path]?.let { (url, kedaluwarsa) ->
+            if (kedaluwarsa > sekarang + 5 * 60 * 1000L) return url
+        }
+        val url = runCatching {
+            client.storage.from(BUCKET).createSignedUrl(path, 1.hours)
+        }.getOrNull() ?: return null
+        signedCache[path] = url to (sekarang + 60 * 60 * 1000L)
+        return url
     }
 
     override fun observeMine(): Flow<List<ResolusiKetemu>> =
@@ -64,7 +88,11 @@ class SupabaseResolusiRepository(
     override fun observePending(): Flow<List<ResolusiKetemu>> =
         cache.asStateFlow().onStart { runCatching { refresh() } }
 
-    override suspend fun ajukan(reportId: String, note: String?): ResolusiKetemu {
+    override suspend fun ajukan(
+        reportId: String,
+        note: String?,
+        proofPhotoPath: String?
+    ): ResolusiKetemu {
         val actor = client.auth.currentSessionOrNull()?.user?.id
             ?: error("Sesi berakhir. Masuk ulang untuk mengajukan.")
         runCatching {
@@ -72,7 +100,8 @@ class SupabaseResolusiRepository(
                 ResolusiInsert(
                     reportId = reportId,
                     requestedBy = actor,
-                    note = note?.trim()?.ifBlank { null }
+                    note = note?.trim()?.ifBlank { null },
+                    proofPhotoPath = proofPhotoPath?.trim()?.ifBlank { null }
                 )
             )
         }.onFailure { galat ->
@@ -124,9 +153,11 @@ class SupabaseResolusiRepository(
 
         const val TAG = "Resolusi"
         const val TABLE = "report_resolutions"
+        const val BUCKET = "resolusi-bukti"
         const val REFRESH_INTERVAL_MS = 20_000L
         const val SELECT_COLUMNS =
             "id,report_id,requested_by,status,note,decision_note,created_at,decided_at," +
+                "proof_photo_path," +
                 "reports(title)," +
                 "profiles!report_resolutions_requested_by_fkey(full_name)"
     }
@@ -142,6 +173,7 @@ private data class ResolusiRow(
     @SerialName("decision_note") val decisionNote: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("decided_at") val decidedAt: String? = null,
+    @SerialName("proof_photo_path") val proofPhotoPath: String? = null,
     val reports: ResolusiReportRow? = null,
     val profiles: ResolusiProfileRow? = null
 )
@@ -156,10 +188,11 @@ private data class ResolusiProfileRow(@SerialName("full_name") val fullName: Str
 private data class ResolusiInsert(
     @SerialName("report_id") val reportId: String,
     @SerialName("requested_by") val requestedBy: String,
-    val note: String? = null
+    val note: String? = null,
+    @SerialName("proof_photo_path") val proofPhotoPath: String? = null
 )
 
-private fun ResolusiRow.toDomain(): ResolusiKetemu? {
+private fun ResolusiRow.toDomain(proofPhotoUrl: String? = null): ResolusiKetemu? {
     val dibuat = createdAt?.let {
         runCatching { OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull()
     } ?: return null
@@ -176,6 +209,8 @@ private fun ResolusiRow.toDomain(): ResolusiKetemu? {
         createdAt = dibuat,
         decidedAt = decidedAt?.let {
             runCatching { OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull()
-        }
+        },
+        proofPhotoPath = proofPhotoPath,
+        proofPhotoUrl = proofPhotoUrl
     )
 }

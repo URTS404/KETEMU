@@ -30,6 +30,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.umn.application_ketemu.core.notification.ChatNotifier
 import org.umn.application_ketemu.data.repository.PendingChatStore
 import org.umn.application_ketemu.domain.model.MessageStatus
 import org.umn.application_ketemu.domain.model.ChatMessage
@@ -54,7 +55,8 @@ import java.time.OffsetDateTime
 class SupabaseChatRepository(
     private val client: SupabaseClient,
     private val pendingStore: PendingChatStore,
-    private val pendingDir: java.io.File
+    private val pendingDir: java.io.File,
+    private val chatNotifier: ChatNotifier? = null
 ) : ChatRepository {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -67,6 +69,19 @@ class SupabaseChatRepository(
     /** Kanal Realtime aktif per percakapan (paling banyak satu layar). */
     private val channels = mutableMapOf<String, Pair<RealtimeChannel, Job>>()
 
+    /** Percakapan yang layarnya sedang terbuka (pesan masuk langsung dibaca). */
+    private val activeConversations = mutableSetOf<String>()
+
+    /** Id pesan masuk yang sudah diproses oleh pemantau global (anti-ganda). */
+    private val handledIncomingIds = LinkedHashSet<String>()
+
+    /** Langganan global pesan masuk (notifikasi luar aplikasi). */
+    private var inboxChannel: RealtimeChannel? = null
+    private var inboxJob: Job? = null
+    private var inboxUserId: String? = null
+
+    private val stateLock = Any()
+
     /** Menahan log galat `peer_typing` beruntun agar logcat tidak banjir. */
     private var galatKetikDilaporkan = false
 
@@ -75,15 +90,23 @@ class SupabaseChatRepository(
 
     override fun observeMessages(conversationId: String): Flow<List<ChatMessage>> =
         kotlinx.coroutines.flow.callbackFlow {
+            synchronized(stateLock) { activeConversations.add(conversationId) }
             launch { runCatching { loadMessages(conversationId) } }
             launch { runCatching { flushPending() } }
             launch { runCatching { startRealtime(conversationId) } }
-            kotlinx.coroutines.flow.combine(messagesByThread, outbox) { cache, pending ->
-                gabungPesan(cache[conversationId].orEmpty(), pending.filter { it.threadId == conversationId })
-            }.collect { trySend(it) }
+            // Collect harus dijalankan di coroutine anak; kalau ditulis
+            // langsung sebelum awaitClose, blok tidak pernah mencapai awaitClose
+            // saat collection dibatalkan sehingga kanal & activeConversations
+            // bocor (pesan berikutnya dianggap dibaca terus-menerus).
+            launch {
+                kotlinx.coroutines.flow.combine(messagesByThread, outbox) { cache, pending ->
+                    gabungPesan(cache[conversationId].orEmpty(), pending.filter { it.threadId == conversationId })
+                }.collect { trySend(it) }
+            }
             // Layar ditutup → kanal dilepas. Inilah yang membuat pemakaian
             // Realtime hemat: tidak ada langganan yang menggantung.
             awaitClose {
+                synchronized(stateLock) { activeConversations.remove(conversationId) }
                 scope.launch { stopRealtime(conversationId) }
             }
         }
@@ -414,6 +437,151 @@ class SupabaseChatRepository(
             .onFailure { android.util.Log.e("Chat", "muat utas gagal: ${it.message}") }
     }
 
+    /**
+     * Tandai percakapan sudah dibaca untuk pengguna aktif (db/0059).
+     *
+     * Cache lokal langsung dinolkan agar badge baris chat dan badge bottom nav
+     * turun seketika; server dipanggil lewat RPC `tandai_percakapan_dibaca`.
+     * Kartu notifikasi chat untuk percakapan ini juga dihapus.
+     */
+    override suspend fun markRead(conversationId: String) {
+        runCatching {
+            client.postgrest.rpc(
+                function = "tandai_percakapan_dibaca",
+                parameters = buildJsonObject {
+                    put("p_conversation_id", conversationId)
+                }
+            )
+        }.onFailure {
+            android.util.Log.w("Chat", "tandai_percakapan_dibaca gagal: ${it.message}")
+        }
+        threads.update { list ->
+            list.map { thread ->
+                if (thread.id == conversationId) thread.copy(unreadCount = 0) else thread
+            }
+        }
+        chatNotifier?.clearConversation(conversationId)
+    }
+
+    /**
+     * Mulai pemantauan pesan masuk untuk SELURUH percakapan pengguna (notifikasi
+     * luar aplikasi bergaya WhatsApp). Dipanggil AppContainer saat sesi login
+     * aktif dan dilepas saat keluar.
+     *
+     * Catatan batas platform: langganan Realtime hanya hidup selama proses
+     * aplikasi berjalan (termasuk saat aplikasi di latar belakang). Untuk
+     * notifikasi seketika setelah proses dimatikan paksa tetap diperlukan push
+     * (FCM); pemantau ini adalah jalur terbaik tanpa layanan push tambahan.
+     */
+    suspend fun startInboxWatch(userId: String) {
+        val sudahAda = synchronized(stateLock) {
+            inboxChannel != null && inboxUserId == userId
+        }
+        if (sudahAda) return
+        stopInboxWatch()
+
+        val channel = client.realtime.channel("$INBOX_CHANNEL_PREFIX$userId")
+        val job = channel
+            .postgresChangeFlow<PostgresAction.Insert>(schema = SCHEMA) {
+                table = TABLE_MESSAGES
+            }
+            .onEach { action ->
+                val row = runCatching { action.record.toMessageRow() }.getOrNull() ?: return@onEach
+                scope.launch { prosesPesanMasuk(row) }
+            }
+            .launchIn(scope)
+
+        channel.subscribe()
+        synchronized(stateLock) {
+            inboxChannel = channel
+            inboxJob = job
+            inboxUserId = userId
+        }
+        // Segarkan daftar utas supaya unread_count awal dari server langsung
+        // mengisi badge dock & baris chat.
+        refresh()
+    }
+
+    /** Lepas pemantauan pesan masuk (dipanggil saat keluar / sesi berakhir). */
+    fun stopInboxWatch() {
+        val channel: RealtimeChannel?
+        val job: Job?
+        synchronized(stateLock) {
+            channel = inboxChannel
+            job = inboxJob
+            inboxChannel = null
+            inboxJob = null
+            inboxUserId = null
+            handledIncomingIds.clear()
+        }
+        job?.cancel()
+        channel?.let { ch ->
+            scope.launch { runCatching { client.realtime.removeChannel(ch) } }
+        }
+    }
+
+    /**
+     * Proses satu INSERT pesan dari langganan global:
+     *  - pesan sendiri diabaikan;
+     *  - pesan yang percakapannya sedang terbuka langsung ditandai dibaca;
+     *  - pesan baru di percakapan lain menambah unreadCount lokal lalu
+     *    memunculkan/memperbarui kartu notifikasi (bila pengguna adalah pihak
+     *    percakapan dan sakelar notifikasi chat menyala).
+     */
+    private suspend fun prosesPesanMasuk(row: MessageRow) {
+        val me = client.auth.currentUserOrNull()?.id ?: return
+        if (row.senderId == me) return
+
+        val sedangDibuka = synchronized(stateLock) {
+            if (!handledIncomingIds.add(row.id)) return
+            if (handledIncomingIds.size > 400) {
+                val buang = handledIncomingIds.take(handledIncomingIds.size - 300)
+                buang.forEach { handledIncomingIds.remove(it) }
+            }
+            activeConversations.contains(row.conversationId)
+        }
+
+        val pesan = row.toDomain(me)
+        appendMessage(pesan)
+        touchThread(row.conversationId, row)
+
+        if (sedangDibuka) {
+            // Sedang di layar percakapan ini: pesan otomatis sudah dibaca.
+            runCatching { markRead(row.conversationId) }
+            return
+        }
+
+        var thread = threads.value.firstOrNull { it.id == row.conversationId }
+        if (thread != null) {
+            // Petugas yang hanya mengawasi percakapan tidak dikirimi notifikasi
+            // dan tidak menambah unreadCount.
+            if (!thread.isParticipant) return
+            // Optimistis +1; refresh berikutnya mengganti dengan angka server.
+            threads.update { list ->
+                list.map {
+                    if (it.id == row.conversationId) {
+                        it.copy(unreadCount = it.unreadCount + 1)
+                    } else it
+                }
+            }
+        } else {
+            // Utas baru belum ada di cache: tarik dari view (unread_count sudah
+            // termasuk pesan ini, jadi tidak ditambah lagi).
+            runCatching { refresh() }
+            thread = threads.value.firstOrNull { it.id == row.conversationId }
+            if (thread != null && !thread.isParticipant) return
+        }
+
+        chatNotifier?.notifyIncoming(
+            conversationId = row.conversationId,
+            partnerName = thread?.partnerName ?: "Pengguna",
+            reportTitle = thread?.reportTitle ?: "Percakapan",
+            messageId = row.id,
+            body = row.body.orEmpty(),
+            sentAt = isoToMillis(row.createdAt)
+        )
+    }
+
     override fun templates(): List<TemplateReply> = TEMPLATES
 
     // ---------------------------------------------------------------- baca data
@@ -581,7 +749,9 @@ class SupabaseChatRepository(
         @SerialName("partner_name") val partnerName: String? = null,
         @SerialName("partner_role") val partnerRole: String? = null,
         @SerialName("last_message") val lastMessage: String? = null,
-        @SerialName("last_message_at") val lastMessageAt: String? = null
+        @SerialName("last_message_at") val lastMessageAt: String? = null,
+        @SerialName("unread_count") val unreadCount: Int = 0,
+        @SerialName("is_participant") val isParticipant: Boolean = true
     ) {
         /** View `chat_threads` sudah memilih lawan bicara sesuai pembaca. */
         fun toThread(@Suppress("UNUSED_PARAMETER") currentUserId: String?): ChatThread? {
@@ -597,7 +767,8 @@ class SupabaseChatRepository(
                 partnerRole = partnerRole.orEmpty(),
                 lastMessage = lastMessage.orEmpty(),
                 lastMessageAt = isoToMillis(lastMessageAt),
-                unreadCount = 0
+                unreadCount = unreadCount.coerceAtLeast(0),
+                isParticipant = isParticipant
             )
         }
     }
@@ -632,6 +803,7 @@ class SupabaseChatRepository(
         const val TABLE_MESSAGES = "messages"
         const val SCHEMA = "public"
         const val CHANNEL_PREFIX = "chat-"
+        const val INBOX_CHANNEL_PREFIX = "chat-inbox-"
         const val THREAD_LIMIT = 50
         const val MESSAGE_LIMIT = 200
 
@@ -640,7 +812,7 @@ class SupabaseChatRepository(
 
         const val THREAD_COLUMNS =
             "id,report_id,report_title,report_type,partner_name,partner_role," +
-                "last_message,last_message_at"
+                "last_message,last_message_at,unread_count,is_participant"
 
         const val MESSAGE_COLUMNS =
             "id,conversation_id,sender_id,body,created_at,is_template"

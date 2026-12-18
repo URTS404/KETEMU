@@ -36,14 +36,11 @@ class InMemoryUserRepository(
     override suspend fun updatePhone(userId: String, phone: String): UserProfile? =
         update(userId) { it.copy(phone = phone.trim()) }
 
+    override suspend fun updateNama(userId: String, nama: String): UserProfile? =
+        update(userId) { it.copy(fullName = nama.trim()) }
+
     override suspend fun setBanned(userId: String, banned: Boolean, alasan: String?): UserProfile? =
         update(userId) { it.copy(isBanned = banned, bannedReason = if (banned) alasan else null) }
-
-    override suspend fun setPosDanShift(
-        userId: String,
-        posId: String?,
-        shift: org.umn.application_ketemu.domain.model.StatusShift
-    ): UserProfile? = update(userId) { it.copy(posId = posId, shiftStatus = shift) }
 
     private fun update(userId: String, transform: (UserProfile) -> UserProfile): UserProfile? {
         val current = users.value
