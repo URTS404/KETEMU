@@ -14,6 +14,7 @@
     <string name="nav_message">Pesan</string>
     <string name="nav_profile">Akun</string>
     <string name="nav_scan">Kamera</string>
+    <string name="nav_report">Lapor</string>
     <string name="nav_staff">Verifikasi</string>
 
     <!-- ===== Aksi ===== -->
@@ -57,11 +58,13 @@
     <string name="detail_missing_desc">Laporan ini mungkin sudah dihapus pemiliknya atau disembunyikan petugas, jadi tidak bisa ditampilkan lagi.</string>
     <string name="detail_missing_back">Kembali</string>
     <string name="detail_archived_notice">Laporan ini diarsipkan petugas, jadi tidak tampil lagi di Beranda. Riwayat dan statusnya tetap bisa Anda lihat.</string>
+    <string name="detail_archived_reason">Alasan dari petugas: %1$s</string>
     <string name="report_timeline_title">Perjalanan Barang</string>
     <string name="report_timeline_waiting">Menunggu</string>
     <string name="report_timeline_recorded">Tercatat di sistem</string>
     <string name="report_photo_close">Tutup foto</string>
     <string name="report_photo_zoom_hint">Cubit dua jari untuk memperbesar atau memperkecil, ketuk dua kali untuk kembali</string>
+    <string name="report_photo_tap_zoom">Ketuk foto untuk memperbesar</string>
     <string name="report_photo_empty">Foto belum tersedia</string>
     <string name="report_description_empty">Belum ada deskripsi.</string>
     <string name="report_location_title">Lokasi di peta</string>
@@ -89,6 +92,8 @@
     <!-- ===== Notifikasi panel sistem (Android notification tray) ===== -->
     <string name="notification_channel_name">Kabar Ketemu</string>
     <string name="notification_channel_description">Konfirmasi unggahan, barang temuan baru, perubahan status laporan, dan keputusan klaim.</string>
+    <string name="notification_channel_chat_name">Pesan KETEMU</string>
+    <string name="notification_channel_chat_description">Notifikasi chat baru masuk dari pengguna lain; ketuk untuk membuka percakapan.</string>
 
     <!-- ===== Kotak masuk notifikasi ===== -->
     <string name="notifications_title">Notifikasi</string>
@@ -136,8 +141,8 @@
     <string name="create_photo_hint">Foto membantu pencocokan barang saat diambil di pos.</string>
     <string name="create_field_title">Nama barang</string>
     <string name="create_field_title_hint">Contoh: Tumbler hitam</string>
-    <string name="create_field_description">Ciri-ciri khusus</string>
-    <string name="create_field_description_hint">Warna, merek, stiker, nama pemilik…</string>
+    <string name="create_field_description">Ciri-ciri khusus (rahasia)</string>
+    <string name="create_field_description_hint">Hanya Anda dan petugas yang bisa melihat isian ini.</string>
     <string name="create_field_category">Kategori</string>
     <string name="create_field_location">Lokasi terakhir terlihat / ditemukan</string>
     <string name="create_field_location_hint">Contoh: Gedung B, ruang B-301</string>
@@ -308,6 +313,13 @@
     <string name="admin_handover_hint">Pilih pos tempat barang dititipkan. Pemilik akan menerima notifikasi berisi nama pos ini.</string>
     <string name="admin_handover_confirm">Konfirmasi &amp; teruskan</string>
     <string name="admin_handover_cancel">Batal</string>
+    <string name="admin_archive_title">Arsipkan laporan?</string>
+    <string name="admin_archive_desc">Laporan disembunyikan dari Beranda. Pelapor tetap bisa membukanya di Aktivitas dan melihat alasannya.</string>
+    <string name="admin_archive_note_label">Alasan pengarsipan (opsional)</string>
+    <string name="admin_archive_note_hint">mis. Duplikat, barang sudah diambil langsung</string>
+    <string name="admin_archive_confirm">Arsipkan</string>
+    <string name="admin_archive_cancel">Batal</string>
+    <string name="admin_archive_reason_prefix">Alasan: %1$s</string>
     <string name="admin_claims_empty">Tidak ada klaim menunggu</string>
     <string name="admin_claims_empty_desc">Klaim baru dari pengguna akan muncul di sini.</string>
     <string name="admin_action_review">Tinjau klaim</string>
@@ -504,7 +516,14 @@
     <string name="home_card_done">✓ Barang Telah Dikembalikan ke Pemilik</string>
     <string name="home_card_see_my_report">Lihat Laporan Saya</string>
     <string name="home_card_claim">Ini Barang Saya</string>
+    <string name="home_card_claim_pending">Klaim Sedang Ditinjau</string>
+    <string name="home_card_claim_approved">Ambil Barang — Lihat Kode</string>
+    <string name="home_card_claim_rejected">Klaim Ditolak · Lihat Detail</string>
+    <string name="home_card_already_claimed">Sudah Diklaim Orang Lain</string>
+    <string name="home_card_view_detail">Lihat Detail</string>
     <string name="home_card_see_lost">Saya Melihat Barang Ini</string>
     <string name="profile_settings_announcement_popup">Pop-up pengumuman</string>
     <string name="profile_settings_announcement_popup_desc">Munculkan pengumuman baru sekali saat aplikasi dibuka. Matikan bila mengganggu.</string>
+    <string name="profile_settings_chat_notifications">Notifikasi pesan KETEMU</string>
+    <string name="profile_settings_chat_notifications_desc">Tampilkan pop-up notifikasi saat ada chat baru masuk. Matikan bila mengganggu; badge &amp; daftar Pesan tetap bekerja.</string>
 </resources>
